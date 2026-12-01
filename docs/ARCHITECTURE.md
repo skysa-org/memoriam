@@ -451,6 +451,11 @@ A command is registered again only when what the palette shows of it changes (it
     An export from anywhere notes the day.
     A library that syncs is not reminded: it is kept in the user's own storage as well.
 
+<a id="practice-reminder"></a>
+- **A daily reminder is a calendar file.** A PWA cannot schedule a local notification, and Web Push would need a server that then knows when someone practises.
+  Settings offers a time and downloads an iCalendar file (`packages/core/src/calendar.ts`) for one daily event at that time, in floating local time, whose URL opens the app.
+  The file is built in the browser, nothing is sent anywhere, and the user's own calendar app is what rings.
+
 <a id="security"></a><a id="s9"></a>
 ## 9. Security
 
@@ -799,6 +804,7 @@ packages/core/         framework-free TypeScript: browser, Node and Workers
     appFolder.ts       syncsHidden: the hidden paths the kit's engine syncs all the same
     hash.ts            chunk keys
     day.ts             days as the user counts them, YYYY-MM-DD in local time
+    calendar.ts        a daily reminder as an iCalendar file
     passage/           body grammar, tokenizer, chunker, remap
     progress/          frontmatter codec, passage merge
     names/             a passage's name, slugged; passages.ts for its extension and a copy's name
