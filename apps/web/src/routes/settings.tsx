@@ -3,6 +3,7 @@ import { createFileRoute } from '@tanstack/react-router';
 import { useId } from 'react';
 
 import { Backup } from '../components/Backup.js';
+import { PracticeReminder } from '../components/PracticeReminder.js';
 import { ErrorScreen } from '../components/shell/ErrorScreen.js';
 import { SyncSettings } from '../components/SyncSettings.js';
 import { weekdayName } from '../i18n/dates.js';
@@ -166,6 +167,7 @@ const SettingsScreen = () => {
 			</div>
 			<SyncSettings />
 			<Backup />
+			<PracticeReminder />
 		</main>
 	);
 };
