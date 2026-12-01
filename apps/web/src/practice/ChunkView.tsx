@@ -24,6 +24,33 @@ const stateOf = (typing: Typing, shown: Shown, at: number): State => {
 /** Whether a word's text can be read: everything but a placeholder and the bare top level. */
 const legible = (state: State): boolean => state !== 'placeholder' && state !== 'bare';
 
+/** What to say about the word being typed. An outline does not name it. */
+export type Spoken =
+	| Readonly<{ kind: 'miss'; word: string }>
+	| Readonly<{ kind: 'outline' }>
+	| Readonly<{ kind: 'hint'; word: string }>;
+
+/**
+ * The miss or hint to announce for the word being typed. A wrong key has
+ * shown the word, so the miss names it; an outline says only that a hint
+ * appeared; the word is named when the hint shows it in full. A placeholder
+ * or a bare word is never named.
+ */
+export const spokenOf = (
+	typing: Typing,
+	shown: Shown,
+	word: string | undefined
+): Spoken | undefined => {
+	if (word === undefined || (typing.effect !== 'wrong' && typing.effect !== 'hint')) {
+		return undefined;
+	}
+	const state = stateOf(typing, shown, typing.results.length);
+	if (!legible(state)) return undefined;
+	if (typing.effect === 'wrong') return { kind: 'miss', word };
+	if (typing.hint === 'outline') return { kind: 'outline' };
+	return typing.hint === 'word' ? { kind: 'hint', word } : undefined;
+};
+
 export const ChunkView = ({
 	lines,
 	start,

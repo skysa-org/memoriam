@@ -13,6 +13,7 @@ import {
 	type PassSummary,
 	QWERTY,
 	reviewed,
+	type Shown,
 	startTyping,
 	summarize,
 	type Typing,
@@ -33,7 +34,7 @@ import { deviceId } from '../store/device.js';
 import { recordPass, recordPractice, usualPace } from '../store/practice.js';
 import type { Readied } from '../store/schedule.js';
 import type { Settings } from '../store/settings.js';
-import { ChunkView } from './ChunkView.js';
+import { ChunkView, type Spoken, spokenOf } from './ChunkView.js';
 import { LetterCapture } from './LetterCapture.js';
 import { chunkLines, contextBefore } from './plan.js';
 import { linkAfter, type Pass, passAt, runsAfter, type Task, withRelearning } from './tasks.js';
@@ -311,6 +312,57 @@ const Outcome = ({
 	);
 };
 
+/** The catalog sentence for one announcement. */
+const said = (spoken: Spoken): string => {
+	if (spoken.kind === 'miss') return t('practice.missed', { word: spoken.word });
+	if (spoken.kind === 'outline') return t('practice.hintOutline');
+	return t('practice.hintWord', { word: spoken.word });
+};
+
+/**
+ * A miss or a hint, said politely and kept until the next word. A tick of the
+ * clock clears the typing effect without a new event, and must not take the
+ * sentence away before it is heard. Only a word already on screen is named.
+ */
+const Feedback = ({
+	typing,
+	shown,
+	words,
+	start,
+	pass,
+	started,
+	done,
+}: Readonly<{
+	typing: Typing;
+	shown: readonly Shown[];
+	words: readonly Readonly<{ text: string }>[];
+	start: number;
+	/** Which pass, so the next one does not repeat the last sentence. */
+	pass: number;
+	started: boolean;
+	done: boolean;
+}>) => {
+	const at = typing.results.length;
+	const spoken = spokenOf(typing, shown[at] ?? 'word', words[start + at]?.text);
+	const message = spoken === undefined ? undefined : said(spoken);
+	const [held, setHeld] = useState<Readonly<{ pass: number; at: number; text: string }>>({
+		pass: -1,
+		at: -1,
+		text: '',
+	});
+	// Kept across a tick, which drops the effect and would otherwise unsay it.
+	const text = pass !== held.pass || at !== held.at ? (message ?? '') : (message ?? held.text);
+	if (text !== held.text || pass !== held.pass || at !== held.at) {
+		setHeld({ pass, at, text });
+	}
+	if (!started || done) return null;
+	return (
+		<p className="practice-hint" aria-live="polite" aria-atomic="true">
+			{text}
+		</p>
+	);
+};
+
 export const Session = ({
 	tasks,
 	passages,
@@ -513,6 +565,15 @@ export const Session = ({
 					onTap={() => {
 						input.current?.focus();
 					}}
+				/>
+				<Feedback
+					typing={typed}
+					shown={pass.shown}
+					words={chunked.words}
+					start={pass.span.start}
+					pass={run.count}
+					started={run.started}
+					done={done}
 				/>
 			</div>
 			{!run.started && (

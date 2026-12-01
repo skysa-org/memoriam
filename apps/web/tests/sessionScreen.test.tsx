@@ -77,8 +77,9 @@ describe('the day’s session', () => {
 		expect(await screen.findByText('0 of 1 review')).toBeTruthy();
 		await user.click(screen.getByRole('link', { name: 'Start' }));
 		expect(await screen.findByText(/Review · Part 1 of 1/)).toBeTruthy();
-		// Bare: nothing to see until it is typed.
+		// Bare: nothing to see until it is typed, and the caret is not a word.
 		expect(document.querySelectorAll('.chunk-view .chunk-word')).toHaveLength(0);
+		expect(document.querySelector('.chunk-caret')?.getAttribute('aria-hidden')).toBe('true');
 
 		await user.click(screen.getByRole('button', { name: 'Start' }));
 		await user.keyboard('jw');
@@ -130,6 +131,41 @@ describe('the day’s session', () => {
 			// Its review stays where the lapse put it.
 			expect(entry?.due).toBe(due);
 		});
+	});
+
+	it('announces a miss and a hint without naming a word still hidden', async () => {
+		const user = userEvent.setup();
+		// Level 4 hides every word as a placeholder, so a leak would be on screen.
+		await add('{ level: 4 }');
+		open('/session');
+
+		await user.click(await screen.findByRole('button', { name: 'Start' }));
+		const hidden = () => [...document.querySelectorAll('.chunk-word')];
+		expect(hidden().map((word) => word.getAttribute('aria-hidden'))).toEqual(['true', 'true']);
+		expect(
+			screen.getByRole('textbox', { name: 'Type the first letter of each word' })
+		).toBeTruthy();
+
+		await user.keyboard('x');
+		const missed = await screen.findByText('You missed the word Jesus.');
+		expect(missed.getAttribute('aria-live')).toBe('polite');
+		expect(missed.textContent).not.toContain('wept');
+		const wept = hidden().find((word) => word.textContent === 'wept');
+		expect(wept?.getAttribute('aria-hidden')).toBe('true');
+
+		// The missed word is still typed, then a hint is asked for.
+		await user.keyboard('j');
+		await user.click(screen.getByRole('button', { name: 'Hint' }));
+		const outlined = await screen.findByText('A hint appeared: the word is outlined.');
+		expect(outlined.closest('[aria-live="polite"]')).toBeTruthy();
+		expect(outlined.textContent).not.toContain('wept');
+
+		await user.click(screen.getByRole('button', { name: 'Hint' }));
+		const shown = await screen.findByText('A hint appeared: the word is wept.');
+		expect(shown.getAttribute('aria-live')).toBe('polite');
+		expect(
+			screen.getByRole('textbox', { name: 'Type the first letter of each word' })
+		).toBeTruthy();
 	});
 
 	it('says so when there is nothing to do', async () => {
