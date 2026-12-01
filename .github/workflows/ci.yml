@@ -145,9 +145,11 @@ jobs:
             # The lines and how to raise one are in the script.
             - run: pnpm size
 
-            # Advisory. Both current advisories are dev-only and transitive, so
-            # gating on them would red-light every run without telling us anything
-            # about what ships.
+            # Advisory, not a gate. The Worker's hono is a patched release, so
+            # this report no longer lists it. What remains is undici and terser
+            # through vitest, an optional peer of `@skysa/storage`, and seroval
+            # through `@tanstack/react-router`. Failing the job on them would
+            # red-light every run.
             - run: pnpm audit --prod
               continue-on-error: true
 
