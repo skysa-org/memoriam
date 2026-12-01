@@ -107,17 +107,39 @@ const begins = (entry: string, name: string): boolean =>
 const hasName = (doc: Doc, number: string, name: string): boolean =>
 	ENTRIES[doc].some((entry) => entry.number === number && begins(entry.name, name));
 
+/** A word matched in either case, so `SKYSA-NOTES` and `architecture` are read. */
+const eitherCase = (word: string): string =>
+	[...word]
+		.map((letter) =>
+			letter >= 'a' && letter <= 'z' ? `[${letter}${letter.toUpperCase()}]` : letter
+		)
+		.join('');
+
+/** A backtick, kept out of the raw pattern so the pattern can stay a raw string. */
+const backtick = '`';
+
 /**
  * What names the document a `§` is in: this repo's two, skysa-notes', or
  * another (the shared kit's, an RFC, the ZIP format's note), whose sections are
  * not this test's to check. skysa-notes' are checked only for what moved to the
- * kit ("cites the kit, not skysa-notes"). skysa-notes' name without its
- * ARCHITECTURE's is often its code's ("as skysa-notes' (§10)" is this repo's
- * §10), so it names the document only of a `§` right after it, with no `(` or
- * `:` between.
+ * kit ("cites the kit, not skysa-notes"). Its name is read in either case, and
+ * with punctuation or a bracket between it and its ARCHITECTURE
+ * (`skysa-notes, docs/ARCHITECTURE.md`, `skysa-notes' [ARCHITECTURE …]`).
+ * The name alone is often its code's ("as skysa-notes' (§10)" is this repo's
+ * §10), so it names the document only of a `§` right after it, with no `(`,
+ * `:` or `,` between.
  */
-const MARKER =
-	/(?:([Ss]kysa-notes(?:['’]s?)?)(\s*(?:own\s+)?`?(?:docs\/)?ARCHITECTURE(?:\.md)?`?)?|`?(?:docs\/)?(ARCHITECTURE|research)\.md`?|RFC \d+|OpenID Connect Core|APPNOTE\.TXT|\[kit|\b(?:skysa-)?kit(?:['’]s)?\s*(?:own\s+)?\[?`?(?:docs\/)?ARCHITECTURE(?:\.md)?`?)\s*[,(:]?\s*/gu;
+const MARKER = new RegExp(
+	[
+		String.raw`(?:(\b${eitherCase('skysa-notes')}(?:['’]s?)?)`,
+		String.raw`(\s*(?:[(,:]\s*)?(?:own\s+)?\[?${backtick}?(?:docs\/)?${eitherCase('architecture')}\b(?:\.md)?${backtick}?)?`,
+		String.raw`|${backtick}?(?:docs\/)?(ARCHITECTURE|research)\.md${backtick}?`,
+		String.raw`|RFC \d+|OpenID Connect Core|APPNOTE\.TXT|\[kit`,
+		String.raw`|\b(?:skysa-)?kit(?:['’]s)?\s*(?:own\s+)?\[?${backtick}?(?:docs\/)?ARCHITECTURE(?:\.md)?${backtick}?)`,
+		String.raw`\s*[,(:]?\s*`,
+	].join(''),
+	'gu'
+);
 type Cited = Doc | 'skysa-notes';
 const docOf = (notes: string | undefined, word: string | undefined): Cited | undefined => {
 	if (notes !== undefined) return 'skysa-notes';
@@ -128,40 +150,72 @@ const docOf = (notes: string | undefined, word: string | undefined): Cited | und
 type Citation = Readonly<{ doc: Cited; number: string; name?: string; exact: boolean }>;
 
 /**
+ * The words that may stand between skysa-notes' ARCHITECTURE and a section mark
+ * that still cites it: "see", "in" or "its", with a bracket or a comma before.
+ */
+const BESIDE = /^(?:[(,]\s*)?(?:see|in|its)\s+$/u;
+
+/**
+ * The next mark in the same list, measured from the end of the previous one:
+ * a comma, or `and` or `or`.
+ */
+const LISTED = /^(?:,\s+(?:and\s+|or\s+)?|\s+(?:and|or)\s+)$/u;
+
+/**
  * Each `§` in a text, with what it cites. One right after a document's name is
- * that document's. One standing alone is its own document's in the docs, and in
- * code the last document named above it, which is this repo's ARCHITECTURE when
- * none is: its number is too loose to check there, and only its name is.
- * skysa-notes' name alone is not a document's above anything.
+ * that document's, and so is one a short bridge away from skysa-notes' or the
+ * next in the same list. One standing alone is its own document's in the docs,
+ * and in code the last document named above it, which is this repo's
+ * ARCHITECTURE when none is: its number is too loose to check there, and only
+ * its name is. skysa-notes' name alone is not a document's above anything.
  */
 const citations = (file: string, text: string): readonly Citation[] => {
 	const flat = unwrapped(text);
 	const markers = [...flat.matchAll(MARKER)].flatMap((match) => {
 		const alone = match[1] !== undefined && match[2] === undefined;
-		return alone && /[(:]\s*$/u.test(match[0])
+		return alone && /[,(:]\s*$/u.test(match[0])
 			? []
 			: [{ end: match.index + match[0].length, doc: docOf(match[1], match[3]), alone }];
 	});
-	return [...flat.matchAll(/§(\d+(?:\.\d+)*)(?:,? ["“]([^"”]{3,80})["”])?/gu)].flatMap(
-		(match) => {
+	const sections = [...flat.matchAll(/§(\d+(?:\.\d+)*)(?:,? ["“]([^"”]{3,80})["”])?/gu)];
+	return sections
+		.reduce<readonly (Citation & Readonly<{ at: number }>)[]>((found, match) => {
 			const adjacent = markers.find((marker) => marker.end === match.index);
 			const nearest = markers
 				.filter((marker) => marker.end <= match.index && !marker.alone)
 				.at(-1);
+			const previous = found.at(-1);
+			const beside =
+				nearest?.doc === 'skysa-notes' && BESIDE.test(flat.slice(nearest.end, match.index));
+			const continued =
+				previous?.doc === 'skysa-notes' &&
+				previous.exact &&
+				LISTED.test(flat.slice(previous.at, match.index));
 			const own = DOCS[file];
-			const doc = adjacent ? adjacent.doc : (own ?? (nearest ? nearest.doc : 'ARCHITECTURE'));
-			if (doc === undefined) return [];
+			const doc = adjacent
+				? adjacent.doc
+				: beside || continued
+					? 'skysa-notes'
+					: (own ?? (nearest ? nearest.doc : 'ARCHITECTURE'));
+			if (doc === undefined) return found;
 			const name = match[2]?.replace(/[.,]$/u, '');
 			return [
+				...found,
 				{
 					doc,
 					number: String(match[1]),
 					...(name === undefined ? {} : { name }),
-					exact: adjacent !== undefined || own !== undefined,
+					exact: adjacent !== undefined || beside || continued || own !== undefined,
+					at: match.index + match[0].length,
 				},
 			];
-		}
-	);
+		}, [])
+		.map(({ doc, number, name, exact }) => ({
+			doc,
+			number,
+			...(name === undefined ? {} : { name }),
+			exact,
+		}));
 };
 
 /**
@@ -170,18 +224,28 @@ const citations = (file: string, text: string): readonly Citation[] => {
  * 0018, step 5). Most of its sections hold some of each, and its names for the
  * kit's parts have changed since this repo was ported from it, so a list of
  * those would miss the older ones. What is listed instead is the parts that
- * stayed skysa-notes' own and that this repo cites, by section, as its
- * headings name them. One is added here once skysa-notes' document is checked
- * for it; any other citation of it by section fails.
+ * stayed skysa-notes' own and that this repo cites, by that section's own
+ * number, as its heading names it. A trailing parenthetical may be left off
+ * the heading; a shorter prefix, or a subsection, does not count. One is added
+ * here once skysa-notes' document is checked for it; any other citation of it
+ * by section fails.
  */
 const NOTES_OWN: Readonly<Record<string, readonly string[]>> = {
 	'7': ['IndexedDB schema (Dexie)'],
 };
+
+/** The heading as listed, and the same heading without a trailing parenthetical. */
+const headingForms = (part: string): readonly string[] => {
+	const full = part.toLowerCase();
+	const bare = full.replace(/\s*\([^)]*\)$/u, '');
+	return bare === full ? [full] : [full, bare];
+};
+
 const unlisted = ({ doc, number, name, exact }: Citation): boolean =>
 	doc === 'skysa-notes' &&
 	exact &&
 	(name === undefined ||
-		!(NOTES_OWN[topOf(number)] ?? []).some((part) => begins(part.toLowerCase(), name)));
+		!(NOTES_OWN[number] ?? []).some((part) => headingForms(part).includes(name.toLowerCase())));
 
 /**
  * skysa-notes' name and its ARCHITECTURE, and a section's mark, as the
@@ -192,11 +256,31 @@ const NAME = "skysa-notes'";
 const NOTES = `${NAME} docs/ARCHITECTURE.md`;
 const AT = '§';
 
-/** Each anchor of this repo's ARCHITECTURE a text links to: not the shared kit's, which is its own. */
+/**
+ * Each anchor of this repo's ARCHITECTURE a text links to: not the shared
+ * kit's, nor skysa-notes', which are their own.
+ */
 const citedAnchors = (text: string): readonly string[] =>
-	[...text.matchAll(/(?<!skysa-kit\/blob\/[^/\s)]+\/docs\/)ARCHITECTURE\.md#([a-z0-9-]+)/gu)].map(
+	[
+		...text.matchAll(
+			/(?<!(?:skysa-kit|skysa-notes)\/blob\/[^/\s)]+\/docs\/)ARCHITECTURE\.md#([a-z0-9-]+)/gu
+		),
+	].map(([, id]) => String(id));
+
+/**
+ * Anchors of skysa-notes' ARCHITECTURE this repo may link. The one heading that
+ * stayed its own (NOTES_OWN), read in that document: `indexeddb-schema-dexie`
+ * on "IndexedDB schema (Dexie)". A link to any other id fails.
+ */
+const NOTES_ANCHORS = ['indexeddb-schema-dexie'];
+
+const notesAnchors = (text: string): readonly string[] =>
+	[...text.matchAll(/skysa-notes\/blob\/[^/\s)]+\/docs\/ARCHITECTURE\.md#([a-z0-9-]+)/gu)].map(
 		([, id]) => String(id)
 	);
+
+const lostNotesAnchors = (text: string): readonly string[] =>
+	notesAnchors(text).filter((id) => !NOTES_ANCHORS.includes(id));
 
 /** Each `[…](path)` in a markdown text, outside its code, that points at another file. */
 const links = (text: string): readonly string[] =>
@@ -301,12 +385,54 @@ describe('the docs', () => {
 		expect(citations('a.ts', `the kit's server; see §10, "Push timing"`)).toEqual([
 			{ doc: 'ARCHITECTURE', number: '10', name: 'Push timing', exact: false },
 		]);
+		expect(citations('a.ts', `skysa-notes (\`docs/ARCHITECTURE.md\` ${AT}6)`)).toEqual([
+			{ doc: 'skysa-notes', number: '6', exact: true },
+		]);
+		expect(citations('a.ts', `skysa-notes, docs/ARCHITECTURE.md ${AT}6`)).toEqual([
+			{ doc: 'skysa-notes', number: '6', exact: true },
+		]);
+		expect(citations('a.ts', `skysa-notes: docs/ARCHITECTURE.md ${AT}6`)).toEqual([
+			{ doc: 'skysa-notes', number: '6', exact: true },
+		]);
+		expect(citations('a.ts', `${NAME} architecture ${AT}6`)).toEqual([
+			{ doc: 'skysa-notes', number: '6', exact: true },
+		]);
+		expect(citations('a.ts', `${NAME} [ARCHITECTURE ${AT}6](https://…)`)).toEqual([
+			{ doc: 'skysa-notes', number: '6', exact: true },
+		]);
+		expect(citations('a.ts', `SKYSA-NOTES' ARCHITECTURE.md ${AT}6`)).toEqual([
+			{ doc: 'skysa-notes', number: '6', exact: true },
+		]);
+		expect(citations('a.ts', `Unlike skysa-notes, ${AT}10, "Push timing"`)).toEqual([
+			{ doc: 'ARCHITECTURE', number: '10', name: 'Push timing', exact: false },
+		]);
+		expect(citations('a.ts', `${NOTES} (see ${AT}7, "IndexedDB schema (Dexie)")`)).toEqual([
+			{ doc: 'skysa-notes', number: '7', name: 'IndexedDB schema (Dexie)', exact: true },
+		]);
+		expect(citations('a.ts', `${NOTES}, in ${AT}6`)).toEqual([
+			{ doc: 'skysa-notes', number: '6', exact: true },
+		]);
+		expect(citations('a.ts', `${NOTES} (its ${AT}6)`)).toEqual([
+			{ doc: 'skysa-notes', number: '6', exact: true },
+		]);
+		expect(
+			citations('a.ts', `${NOTES} ${AT}7, "IndexedDB schema (Dexie)", and ${AT}6`)
+		).toEqual([
+			{ doc: 'skysa-notes', number: '7', name: 'IndexedDB schema (Dexie)', exact: true },
+			{ doc: 'skysa-notes', number: '6', exact: true },
+		]);
+		const notesLink = (id: string) =>
+			`https://github.com/skysa-org/skysa-notes/blob/main/docs/ARCHITECTURE.md#${id}`;
 		expect(
 			citedAnchors(
 				'(https://github.com/skysa-org/skysa-kit/blob/main/docs/ARCHITECTURE.md#backend)' +
-					' (https://github.com/skysa-org/skysa-kit/blob/v1.1.0/docs/ARCHITECTURE.md#backend)'
+					' (https://github.com/skysa-org/skysa-kit/blob/v1.1.0/docs/ARCHITECTURE.md#backend)' +
+					` ${notesLink('s9')} ${notesLink('indexeddb-schema-dexie')}`
 			)
 		).toEqual([]);
+		expect(lostNotesAnchors(notesLink('s9'))).toEqual(['s9']);
+		expect(lostNotesAnchors(notesLink('s7'))).toEqual(['s7']);
+		expect(lostNotesAnchors(notesLink('indexeddb-schema-dexie'))).toEqual([]);
 	});
 
 	it('has every citation by number lead to a section', () => {
@@ -334,6 +460,13 @@ describe('the docs', () => {
 		expect(lost).toEqual([]);
 	});
 
+	it('holds a link into skysa-notes’ ARCHITECTURE to a heading that stayed its own', () => {
+		const lost = CITING.flatMap((file) =>
+			lostNotesAnchors(read(file)).map((id) => `${file}: #${id}`)
+		);
+		expect(lost).toEqual([]);
+	});
+
 	it('cites the kit, not skysa-notes, for the design that moved to it', () => {
 		const flagged = (text: string) => citations('a.ts', text).filter(unlisted).length;
 		expect(flagged(`${NOTES} ${AT}6, "Backend"`)).toBe(1);
@@ -349,10 +482,24 @@ describe('the docs', () => {
 		expect(flagged(`skysa-notes's docs/ARCHITECTURE.md ${AT}6`)).toBe(1);
 		expect(flagged(`${NAME} own docs/ARCHITECTURE.md ${AT}6`)).toBe(1);
 		expect(flagged(`${NAME} ARCHITECTURE ${AT}7`)).toBe(1);
+		expect(flagged(`skysa-notes (\`docs/ARCHITECTURE.md\` ${AT}6)`)).toBe(1);
+		expect(flagged(`skysa-notes, docs/ARCHITECTURE.md ${AT}6`)).toBe(1);
+		expect(flagged(`skysa-notes: docs/ARCHITECTURE.md ${AT}6`)).toBe(1);
+		expect(flagged(`${NAME} architecture ${AT}6`)).toBe(1);
+		expect(flagged(`${NAME} [ARCHITECTURE ${AT}6](https://…)`)).toBe(1);
+		expect(flagged(`SKYSA-NOTES' ARCHITECTURE.md ${AT}6`)).toBe(1);
+		expect(flagged(`Unlike skysa-notes, ${AT}10 keeps one library`)).toBe(0);
 		expect(flagged(`${NOTES} ${AT}7, "IndexedDB schema (Dexie)"`)).toBe(0);
 		expect(flagged(`${NOTES} ${AT}7, "IndexedDB schema"`)).toBe(0);
+		expect(flagged(`${NOTES} ${AT}7, "IndexedDB"`)).toBe(1);
 		expect(flagged(`${NOTES} ${AT}7, "IndexedDB schemata"`)).toBe(1);
+		expect(flagged(`${NOTES} ${AT}7.9, "IndexedDB schema"`)).toBe(1);
+		expect(flagged(`${NOTES} ${AT}7.9, "IndexedDB schema (Dexie)"`)).toBe(1);
 		expect(flagged(`${NOTES} ${AT}8, "IndexedDB schema (Dexie)"`)).toBe(1);
+		expect(flagged(`${NOTES} (see ${AT}6)`)).toBe(1);
+		expect(flagged(`${NOTES}, in ${AT}6`)).toBe(1);
+		expect(flagged(`${NOTES} (its ${AT}6)`)).toBe(1);
+		expect(flagged(`${NOTES} ${AT}7, "IndexedDB schema (Dexie)", and ${AT}6`)).toBe(1);
 		expect(flagged(`${NAME} sync/account.ts, as ${AT}10, "Connecting"`)).toBe(0);
 		expect(flagged(`${NOTES} has more.\n * Then ${AT}10`)).toBe(0);
 
