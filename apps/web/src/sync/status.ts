@@ -1,15 +1,12 @@
 import type { SchedulerStatus } from '@skysa/client';
 
 /**
- * A problem that connecting the account again is the answer to: said in
- * Settings as what to do, in the colour of an error, with Connect again
- * (`SyncSettings`). As skysa-notes' `needsReconnect`, and here for the same
- * reason: `runtime.ts` builds the scheduler as it loads, and this imports only
- * the scheduler's types, so a test can ask it without one.
+ * Whether connecting the account again is what this status waits on:
+ * `credential_required`, `credential_revoked` or `reauthorize_required`,
+ * while the phase is `attention`. A message is not a reason.
  */
 export const needsReconnect = (status: SchedulerStatus): boolean =>
 	status.phase === 'attention' &&
 	(status.refusal === 'credential_required' ||
 		status.refusal === 'credential_revoked' ||
-		status.refusal === 'reauthorize_required' ||
-		(status.refusal === undefined && status.error === 'authorization required'));
+		status.refusal === 'reauthorize_required');
