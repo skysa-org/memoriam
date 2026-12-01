@@ -6,6 +6,7 @@ import { Icon } from '../components/Icon.js';
 import { ErrorScreen } from '../components/shell/ErrorScreen.js';
 import { formatDay } from '../i18n/dates.js';
 import { t } from '../i18n/t.js';
+import { SampleOffer } from '../sample/SampleOffer.js';
 import { useLibrary } from '../store/hooks.js';
 import { type Rewards, useRewards } from '../store/rewards.js';
 import { type DayPlan, planCounts, useDayPlan } from '../store/schedule.js';
@@ -100,10 +101,14 @@ const Today = () => {
 			{library.count === 0 && (
 				<>
 					<p className="empty">{t('today.empty')}</p>
-					<Link to="/new" search={{}} className="button primary">
-						<Icon name="plus" />
-						{t('today.add')}
-					</Link>
+					{/* `practice-actions` already stacks these; the size budget has no room for a new rule. */}
+					<div className="practice-actions">
+						<SampleOffer screen="today" />
+						<Link to="/new" search={{}} className="button">
+							<Icon name="plus" />
+							{t('today.add')}
+						</Link>
+					</div>
 				</>
 			)}
 			{library.count > 0 && <Goal plan={plan} rewards={rewards} />}

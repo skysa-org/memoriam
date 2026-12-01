@@ -786,6 +786,7 @@ apps/web/              the PWA
     archive/           zip export and import
     commands/          command registry, chords, palette
     i18n/              t(), rich(), and the English catalog
+    sample/            Psalm 23, offered when the library is empty
     install/           the install banner
     styles/            the stylesheet, a file a part, imported in order by index.css
   tests/               support/ for what the tests share: a fresh database, a connection, the
