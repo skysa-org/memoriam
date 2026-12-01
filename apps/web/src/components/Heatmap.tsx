@@ -7,6 +7,7 @@ import { t } from '../i18n/t.js';
 /**
  * Practice by the day, a column a week (docs/ARCHITECTURE.md §6). The days the
  * streak kept without practice — a freeze, a repair, a rest day — are marked.
+ * Each day is a button named with the tooltip's sentence, so a keyboard can read it.
  */
 
 const KEPT = {
@@ -45,15 +46,20 @@ export const Heatmap = ({
 				aria-label={t('stats.heat.label', { weeks, count: practised })}
 				style={{ gridTemplateColumns: `repeat(${String(weeks)}, 1fr)` }}
 			>
-				{cells.map((cell) => (
-					<span
-						key={cell.day}
-						className="heatmap-cell"
-						data-level={cell.level}
-						data-kept={cell.kept}
-						title={titleOf(cell.day, cell.words, cell.kept)}
-					/>
-				))}
+				{cells.map((cell) => {
+					const name = titleOf(cell.day, cell.words, cell.kept);
+					return (
+						<button
+							key={cell.day}
+							type="button"
+							className="heatmap-cell"
+							data-level={cell.level}
+							data-kept={cell.kept}
+							title={name}
+							aria-label={name}
+						/>
+					);
+				})}
 			</div>
 			<figcaption className="heatmap-legend" aria-hidden="true">
 				<span>{t('stats.heat.less')}</span>
