@@ -9,15 +9,18 @@ const day = (at: number): string => addDays(START, at);
 
 const PRACTICE: DayActivity = { words: 100, passes: 4, reviews: 2, started: 20, ms: 60_000 };
 
-/** Days practised, by their place after START; a number pair gives the words. */
-const practised = (...at: readonly (number | readonly [number, number])[]) =>
+/** Days practised from `start`; a number pair gives the words. */
+const from = (start: string, ...at: readonly (number | readonly [number, number])[]) =>
 	new Map(
 		at.map((each) =>
 			typeof each === 'number'
-				? [day(each), PRACTICE]
-				: [day(each[0]), { ...PRACTICE, words: each[1] }]
+				? [addDays(start, each), PRACTICE]
+				: [addDays(start, each[0]), { ...PRACTICE, words: each[1] }]
 		)
 	);
+
+/** Days practised, by their place after START. */
+const practised = (...at: readonly (number | readonly [number, number])[]) => from(START, ...at);
 
 const range = (from: number, to: number): number[] =>
 	Array.from({ length: to - from + 1 }, (_, at) => from + at);
@@ -94,6 +97,81 @@ describe('streakOf', () => {
 	it('welcomes back practice after a week or more without', () => {
 		expect(streakOf(practised(0, 8), day(8)).comebacks).toEqual([day(8)]);
 		expect(streakOf(practised(0, 7), day(7)).comebacks).toEqual([]);
+	});
+});
+
+/**
+ * A streak that begins on or after this day is banked one freeze
+ * (docs/ARCHITECTURE.md#rewards). Dates before it are the streaks people
+ * already have, and those counts stay as they were earned.
+ */
+const OPENING = '2026-12-01';
+
+describe('a freeze at the start of a streak', () => {
+	it('banks one when the streak begins on or after 2026-12-01, and still holds at most two', () => {
+		expect(streakOf(from(OPENING, 0), OPENING).freezes).toBe(1);
+		// The seventh day earns a second. The fourteenth would be a third.
+		expect(streakOf(from(OPENING, ...range(0, 6)), addDays(OPENING, 6)).freezes).toBe(2);
+		expect(streakOf(from(OPENING, ...range(0, 13)), addDays(OPENING, 13)).freezes).toBe(2);
+	});
+
+	it('spends that freeze on a day missed, and the streak carries on', () => {
+		const streak = streakOf(from(OPENING, 0, 1, 3), addDays(OPENING, 3));
+		expect(streak).toMatchObject({ length: 3, freezes: 0 });
+		expect(streak.kept.get(addDays(OPENING, 2))).toBe('freeze');
+		expect(streak.repair).toBeUndefined();
+		// Seven practised days after it was spent earn one back, and not two.
+		const again = streakOf(from(OPENING, 0, 1, ...range(3, 9)), addDays(OPENING, 9));
+		expect(again).toMatchObject({ length: 9, freezes: 1 });
+		expect(again.kept.get(addDays(OPENING, 2))).toBe('freeze');
+	});
+
+	it('mends the next miss after that freeze is spent, without banking another', () => {
+		const streak = streakOf(from(OPENING, 0, 1, [4, 200]), addDays(OPENING, 4));
+		expect(streak.kept.get(addDays(OPENING, 2))).toBe('freeze');
+		expect(streak.kept.get(addDays(OPENING, 3))).toBe('repair');
+		expect(streak).toMatchObject({ length: 3, freezes: 0 });
+		expect(streak.repair).toBeUndefined();
+	});
+
+	it('offers a repair once that freeze is gone', () => {
+		const streak = streakOf(from(OPENING, 0, 1), addDays(OPENING, 4));
+		expect(streak.kept.get(addDays(OPENING, 2))).toBe('freeze');
+		expect(streak.repair).toEqual({
+			missed: addDays(OPENING, 3),
+			until: addDays(OPENING, 5),
+			words: 200,
+		});
+		expect(streak).toMatchObject({ length: 2, freezes: 0 });
+	});
+
+	it('does not add one to a streak that began before 2026-12-01', () => {
+		// Seven days still earn one, not two, and a miss in the first week is not covered.
+		expect(streakOf(practised(...range(0, 6)), day(6)).freezes).toBe(1);
+		const early = streakOf(practised(0, 1, 3), day(3));
+		expect(early.freezes).toBe(0);
+		expect(early.kept.has(day(2))).toBe(false);
+		expect(early.repair?.missed).toBe(day(2));
+		// Still running on the day the rule begins: the count is the one it earned.
+		const began = addDays(OPENING, -7);
+		const across = streakOf(from(began, ...range(0, 7)), OPENING);
+		expect(across).toMatchObject({ length: 8, freezes: 1 });
+		expect(across.kept.size).toBe(0);
+	});
+
+	it('banks one again when practice comes back after the streak has lapsed', () => {
+		const streak = streakOf(from(OPENING, 0, 1, 10), addDays(OPENING, 10));
+		expect(streak).toMatchObject({ length: 1, freezes: 1 });
+		expect(streak.comebacks).toEqual([addDays(OPENING, 10)]);
+	});
+
+	it('grants one to the next streak after a break, and does not rewrite the days before it', () => {
+		// Three days before the rule, a miss on the day it begins, then the repair lapses.
+		const first = addDays(OPENING, -3);
+		const streak = streakOf(from(first, 0, 1, 2, 5, 6), addDays(first, 6));
+		expect(streak).toMatchObject({ length: 2, freezes: 1, best: 4 });
+		expect(streak.kept.has(addDays(first, 3))).toBe(false);
+		expect(streak.repair).toBeUndefined();
 	});
 });
 

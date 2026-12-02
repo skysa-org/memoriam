@@ -72,7 +72,10 @@ describe('the streak on Today', () => {
 
 	it('offers a way to keep it after a day missed, and never scolds', async () => {
 		await add();
-		await practised(3, 2);
+		// Two days missed: the first can spend the freeze a new streak starts with,
+		// and the second is what a repair mends. A streak from before that rule
+		// offers a repair here as well.
+		await practised(4, 3);
 		open('/');
 		expect(
 			await screen.findByText(/^Your streak can carry on: type 60 words by the end of/)
