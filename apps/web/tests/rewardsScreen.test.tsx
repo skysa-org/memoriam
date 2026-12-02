@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest';
 import { createAppRouter } from '../src/router.js';
 import { db } from '../src/store/db.js';
 import { createPassage, rowFor } from '../src/store/passages.js';
-import { readSettings } from '../src/store/settings.js';
+import { readSettings, saveSetting } from '../src/store/settings.js';
 
 /** The streak, the Progress screen, and badges, through the app's own router. */
 
@@ -165,5 +165,150 @@ describe('the rest day', () => {
 		await waitFor(async () => {
 			expect((await readSettings(db)).restDay).toBeUndefined();
 		});
+	});
+});
+
+/**
+ * Markup and words of the streak and the badges. Quiet mode has none of them,
+ * on any screen, so a surface added later fails here until it is hidden too.
+ */
+const SURFACES = [
+	'.today-streak',
+	'#stats-streak',
+	'#stats-badges',
+	'.badge',
+	'.celebration',
+	'[data-kept]',
+] as const;
+
+const ICONS = [
+	['flame', 'M12 21a6 6 0 0 0 6-6'],
+	['badge', 'M12 15a6 6 0 1 0 0-12'],
+	['freeze', 'M12 3v18'],
+] as const;
+
+const expectQuiet = () => {
+	expect(SURFACES.filter((selector) => document.querySelector(selector) !== null)).toEqual([]);
+	expect(
+		ICONS.flatMap(([name, start]) =>
+			[...document.querySelectorAll('path')].some((path) =>
+				path.getAttribute('d')?.startsWith(start)
+			)
+				? [name]
+				: []
+		)
+	).toEqual([]);
+	expect(
+		[/streak/i, /freeze/i, /badge/i, /word perfect/i].flatMap((phrase) =>
+			screen.queryAllByText(phrase)
+		)
+	).toEqual([]);
+	expect(
+		[...document.querySelectorAll('[title]')].flatMap((el) => {
+			const title = el.getAttribute('title') ?? '';
+			return /streak|freeze|badge|kept by|mended|rest day/i.test(title) ? [title] : [];
+		})
+	).toEqual([]);
+};
+
+describe('quiet mode', () => {
+	it('is off until it is turned on, and stays on', async () => {
+		const user = userEvent.setup();
+		open('/settings');
+		const box = await screen.findByLabelText<HTMLInputElement>('Quiet mode');
+		expect(box.checked).toBe(false);
+		expect((await readSettings(db)).quiet).toBe(false);
+		await user.click(box);
+		await waitFor(async () => {
+			expect((await readSettings(db)).quiet).toBe(true);
+		});
+		expect(screen.getByLabelText<HTMLInputElement>('Quiet mode').checked).toBe(true);
+	});
+
+	it('hides the streak and its freezes, and shows them again once it is off', async () => {
+		const user = userEvent.setup();
+		await saveSetting(db, 'quiet', true);
+		await add();
+		await practised(6, 5, 4, 3, 2, 1, 0);
+		open('/');
+		await screen.findByRole('heading', { name: 'Today' });
+		expectQuiet();
+		await user.click(screen.getByRole('link', { name: 'Settings' }));
+		await user.click(await screen.findByLabelText('Quiet mode'));
+		await waitFor(async () => {
+			expect((await readSettings(db)).quiet).toBe(false);
+		});
+		await user.click(screen.getByRole('link', { name: 'Today' }));
+		expect(await screen.findByText('7-day streak')).toBeTruthy();
+		expect(screen.getByText('1 freeze held')).toBeTruthy();
+	});
+
+	it('hides the offer to carry a streak on, which is still there when it is off', async () => {
+		const user = userEvent.setup();
+		await saveSetting(db, 'quiet', true);
+		await add();
+		await practised(3, 2);
+		open('/');
+		await screen.findByRole('heading', { name: 'Today' });
+		expectQuiet();
+		await user.click(screen.getByRole('link', { name: 'Settings' }));
+		await user.click(await screen.findByLabelText('Quiet mode'));
+		await user.click(screen.getByRole('link', { name: 'Today' }));
+		expect(
+			await screen.findByText(/^Your streak can carry on: type 60 words by the end of/)
+		).toBeTruthy();
+	});
+
+	it('hides the streak, the badges and a kept day, and leaves mastery and practice', async () => {
+		const user = userEvent.setup();
+		await saveSetting(db, 'quiet', true);
+		await add(`{ level: 5, due: ${addDays(today(), 30)}, learnt: ${today()} }`);
+		await practised(9, 8, 7, 6, 5, 4, 3, 1);
+		open('/');
+		await screen.findByRole('heading', { name: 'Today' });
+		await waitFor(async () => {
+			expect((await badgesRecorded()).get('first-learnt')).toBe(today());
+		});
+		expectQuiet();
+		await user.click(screen.getByRole('link', { name: 'Progress' }));
+		await screen.findByRole('heading', { name: 'Practice' });
+		expectQuiet();
+		expect(screen.getByText('100% learnt')).toBeTruthy();
+		expect(screen.getByText('Recall now: about 100%')).toBeTruthy();
+		const heatmap = screen.getByRole('img', { name: /^Practice over the last 26 weeks/ });
+		const practisedDays = [...heatmap.querySelectorAll<HTMLElement>('.heatmap-cell')].filter(
+			(cell) => cell.dataset.level !== '0'
+		);
+		expect(practisedDays.length).toBeGreaterThan(0);
+		await user.click(screen.getByRole('link', { name: 'Library' }));
+		await screen.findByRole('heading', { name: 'Library' });
+		expect(await screen.findByText('100% learnt')).toBeTruthy();
+		expectQuiet();
+		await user.click(screen.getByRole('link', { name: /Jesus wept/ }));
+		await screen.findByRole('heading', { name: 'Jesus wept' });
+		expect(await screen.findByText('Recall now: about 100%')).toBeTruthy();
+		expectQuiet();
+	});
+
+	it('still records a word-perfect run, without saying so', async () => {
+		const user = userEvent.setup();
+		await saveSetting(db, 'quiet', true);
+		const passage = await add(`{ level: 5, due: ${addDays(today(), 30)} }`);
+		open(`/practice/${passage.id}`);
+		await user.click(await screen.findByRole('button', { name: 'Run through it' }));
+		await user.click(await screen.findByRole('button', { name: 'Start' }));
+		await user.keyboard('jw');
+		await screen.findByText('You recalled 2 of 2 words.');
+		await user.keyboard('{Enter}');
+		expect(
+			await screen.findByText(
+				'Every part of this passage is learnt. Each comes up for review when it is due.'
+			)
+		).toBeTruthy();
+		expectQuiet();
+		await waitFor(async () => {
+			expect((await badgesRecorded()).get('clean-run')).toBe(today());
+		});
+		expectQuiet();
 	});
 });

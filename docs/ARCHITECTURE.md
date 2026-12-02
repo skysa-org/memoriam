@@ -26,7 +26,7 @@ Cite by anchor from now on; a citation such as `§10, "Push timing"` still works
 | Phasing | Phase 1: a complete app on one device, with export and import. Phase 2: optional sync to Dropbox, Google Drive or OneDrive, through the shared kit's engine and Worker (§10) |
 | Grading | Fully automatic, from misses, hints and hesitations. The user does not grade themselves |
 | A wrong key | Shows the correct word at once, in red. The user then types its letter, and it counts as one miss |
-| Rewards | Moderate, and informational rather than controlling (`docs/research.md` §5): a forgiving streak, mastery and memory health per passage, a due queue, an activity heat map, milestone badges |
+| Rewards | Moderate, and informational rather than controlling (`docs/research.md` §5): a forgiving streak, mastery and memory health per passage, a due queue, an activity heat map, milestone badges. Quiet mode hides the streak and badges; the counting of both continues |
 | Licence | AGPL-3.0-only, with a CLA (§13) |
 
 <a id="content"></a><a id="s2"></a>
@@ -268,6 +268,7 @@ Once all of it is learnt, it can be run through whole, section by section, in ru
 
 **Settings** are kept per device in `prefs`, like the typist's pace, each one of a few choices: desired retention (0.85, 0.90, 0.95), new words a day (20, 30, 50, 80, 120), the longest interval (90, 180, 365 days), and whether a slip on a touch keyboard is forgiven.
 A value that is none of the choices reads as the default.
+Quiet mode, off unless it is turned on, hides the streak and the badges and leaves the counting of both as it is (§6).
 
 **No derived tables yet.** The day's plan is worked out in memory from the passages each time one changes (`apps/web/src/store/schedule.ts`): each is cut into chunks and its progress laid against them.
 A library would have to be large for this to be slow.
@@ -319,6 +320,11 @@ The app writes each one derived and not yet recorded into this year's activity f
 Both keep still under `prefers-reduced-motion`.
 
 **Progress screen:** the streak and freezes, the practice heat map, totals (words and passages learnt, minutes, passes), each passage's mastery and health, and every badge, earned or how to earn it.
+
+**Quiet mode** (`rewards.quiet` in `prefs`, off by default) hides the streak, its flame and the badges on Today, on Progress, in the notice when a badge is earned, and on a word-perfect run.
+The days are still counted, and a badge is still written down when it is earned, so turning it off shows them as they stand.
+Mastery, memory health and the practice heat map stay.
+A day the streak kept without practice is not marked on the heat map while quiet mode is on.
 
 <a id="local-store-and-the-app"></a><a id="s7"></a>
 ## 7. Local store and the app

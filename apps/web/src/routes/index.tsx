@@ -9,11 +9,12 @@ import { t } from '../i18n/t.js';
 import { useLibrary } from '../store/hooks.js';
 import { type Rewards, useRewards } from '../store/rewards.js';
 import { type DayPlan, planCounts, useDayPlan } from '../store/schedule.js';
+import { useSettings } from '../store/settings.js';
 
 /**
- * What there is to practise today, and the way into it: the streak, the day's
- * goal — the reviews due, and the day's new words (docs/ARCHITECTURE.md §6) —
- * and Start.
+ * What there is to practise today, and the way into it: the streak, unless
+ * quiet mode hides it, the day's goal — the reviews due, and the day's new
+ * words (docs/ARCHITECTURE.md §6) — and Start.
  */
 
 const StreakLine = ({ streak }: Readonly<{ streak: Streak }>) => {
@@ -88,7 +89,13 @@ const Today = () => {
 	const library = useLibrary();
 	const plan = useDayPlan();
 	const rewards = useRewards();
-	if (library === undefined || plan === undefined || rewards === undefined) {
+	const settings = useSettings();
+	if (
+		library === undefined ||
+		plan === undefined ||
+		rewards === undefined ||
+		settings === undefined
+	) {
 		return <main className="screen" aria-busy="true" />;
 	}
 	return (
@@ -96,7 +103,7 @@ const Today = () => {
 			<header className="screen-header">
 				<h1>{t('today.title')}</h1>
 			</header>
-			<StreakLine streak={rewards.streak} />
+			{!settings.quiet && <StreakLine streak={rewards.streak} />}
 			{library.count === 0 && (
 				<>
 					<p className="empty">{t('today.empty')}</p>
