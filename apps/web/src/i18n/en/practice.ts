@@ -9,6 +9,9 @@ export const practice = {
 	how: 'Type the first letter of each word. Words are hidden as you learn them.',
 	start: 'Start',
 	hint: 'Hint',
+	missed: 'You missed the word {word}.',
+	hintOutline: 'A hint appeared: the word is outlined.',
+	hintWord: 'A hint appeared: the word is {word}.',
 	continue: 'Continue',
 	recalled: {
 		one: 'You recalled {recalled} of {count} word.',
