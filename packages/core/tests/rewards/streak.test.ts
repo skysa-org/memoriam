@@ -165,6 +165,23 @@ describe('a freeze at the start of a streak', () => {
 		expect(streak.comebacks).toEqual([addDays(OPENING, 10)]);
 	});
 
+	it('uses an opening freeze on Dec 6 for a new user practising every other day', () => {
+		const streak = streakOf(from('2026-12-01', 0, 2, 4), '2026-12-07');
+		expect(streak.kept.get('2026-12-06')).toBe('freeze');
+		expect(streak).toMatchObject({ length: 1, freezes: 0 });
+		expect(streak.repair).toBeUndefined();
+	});
+
+	it('keeps the opening freeze through a miss for a streak started during a repair window', () => {
+		const days = from('2026-11-30', 0, 2);
+		expect(streakOf(days, '2026-12-03').repair?.missed).toBe('2026-12-01');
+		const streak = streakOf(days, '2026-12-04');
+		expect(streak.kept.get('2026-12-03')).toBe('freeze');
+		expect(streak.kept.has('2026-12-01')).toBe(false);
+		expect(streak).toMatchObject({ length: 1, freezes: 0 });
+		expect(streak.repair).toBeUndefined();
+	});
+
 	it('grants one to the next streak after a break, and does not rewrite the days before it', () => {
 		// Three days before the rule, a miss on the day it begins, then the repair lapses.
 		const first = addDays(OPENING, -3);

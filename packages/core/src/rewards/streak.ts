@@ -187,7 +187,9 @@ export const streakOf = (
 					? before
 					: settle({ ...before, kept: new Map(before.kept).set(day, 'rest') }, day);
 			}
-			return settle(miss(before, day), day);
+			// A new streak's opening freeze can cover the day the old repair window closes.
+			const beforeMiss = banked(before.resumed) > 0 ? settle(before, day) : before;
+			return settle(miss(beforeMiss, day), day);
 		},
 		{
 			length: 0,
