@@ -42,5 +42,14 @@ export const passage = {
 			text: 'What you typed here has not been saved.',
 			confirm: 'Discard',
 		},
+		clean: {
+			title: 'Clean this text?',
+			text: 'Verse numbers, footnote markers, page numbers and a word split by a hyphen can come out. Nothing is changed until you choose.',
+			before: 'As it is',
+			after: 'Cleaned',
+			accept: 'Use the cleaned text',
+			keep: 'Keep the original',
+			open: 'Clean verse numbers and markers',
+		},
 	},
 } as const;

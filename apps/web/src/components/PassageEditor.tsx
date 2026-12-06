@@ -1,9 +1,11 @@
+import { cleanPaste } from '@memoriam/core';
 import { ROOT } from '@skysa/storage';
 import { useBlocker } from '@tanstack/react-router';
-import { type SyntheticEvent, useId, useRef, useState } from 'react';
+import { type ClipboardEvent, type SyntheticEvent, useId, useRef, useState } from 'react';
 
 import { t } from '../i18n/t.js';
 import type { PassageDetails } from '../store/passages.js';
+import { CleanPreview } from './CleanPreview.js';
 import { ConfirmDialog } from './ui/ConfirmDialog.js';
 
 /**
@@ -14,8 +16,18 @@ import { ConfirmDialog } from './ui/ConfirmDialog.js';
  * Saved when the user says so, not as they type: a passage is practised from
  * what was saved, and half an edit is not a passage anyone means to learn.
  * Leaving with changes unsaved asks first — by Cancel, by the bar of screens,
- * or by closing the tab.
+ * or by closing the tab. A paste that carries verse numbers or other furniture
+ * of a page is offered back cleaned, and stays as pasted until that is accepted.
  */
+
+/** A cleaning the user has been shown and has not answered yet. */
+type Offer =
+	| Readonly<{ kind: 'paste'; before: string; after: string; start: number; end: number }>
+	| Readonly<{ kind: 'field'; before: string; after: string }>;
+
+const insert = (text: string, start: number, end: number, next: string): string =>
+	`${text.slice(0, start)}${next}${text.slice(end)}`;
+
 export interface PassageEditorProps {
 	heading: string;
 	initial: PassageDetails;
@@ -48,11 +60,17 @@ export const PassageEditor = ({
 	const [start] = useState(initial);
 	const [details, setDetails] = useState(initial);
 	const [saving, setSaving] = useState(false);
+	// A paste, or the whole field, waiting on the preview. Nothing is written
+	// into the field until the user picks one of the two versions.
+	const [offer, setOffer] = useState<Offer | undefined>(undefined);
 	// Read by the blocker at the moment it is asked, which is after a save has
 	// begun to navigate: state would still say there were changes.
 	const leaving = useRef(false);
 	const ids = { title: useId(), reference: useId(), collection: useId(), text: useId() };
 	const hints = { title: useId(), reference: useId(), text: useId() };
+
+	const cleanedBody = cleanPaste(details.text);
+	const canClean = cleanedBody !== details.text;
 
 	const changed = !same(details, start);
 	const blocker = useBlocker({
@@ -66,6 +84,47 @@ export const PassageEditor = ({
 		(event: { target: { value: string } }): void => {
 			setDetails((now) => ({ ...now, [field]: event.target.value }));
 		};
+
+	// Held, rather than written, when cleaning would change it. A paste that
+	// needs nothing goes in as the browser would have put it.
+	const onPaste = (event: ClipboardEvent<HTMLTextAreaElement>): void => {
+		const pasted =
+			event.clipboardData.getData('text/plain') || event.clipboardData.getData('text');
+		if (pasted === '') return;
+		const cleaned = cleanPaste(pasted);
+		if (cleaned === pasted) return;
+		event.preventDefault();
+		const field = event.currentTarget;
+		setOffer({
+			kind: 'paste',
+			before: pasted,
+			after: cleaned,
+			start: field.selectionStart,
+			end: field.selectionEnd,
+		});
+	};
+
+	const acceptClean = (): void => {
+		if (offer === undefined) return;
+		const next =
+			offer.kind === 'paste'
+				? insert(details.text, offer.start, offer.end, offer.after)
+				: offer.after;
+		setDetails((now) => ({ ...now, text: next }));
+		setOffer(undefined);
+	};
+
+	const keepOriginal = (): void => {
+		if (offer === undefined || offer.kind === 'field') {
+			setOffer(undefined);
+			return;
+		}
+		setDetails((now) => ({
+			...now,
+			text: insert(now.text, offer.start, offer.end, offer.before),
+		}));
+		setOffer(undefined);
+	};
 
 	const submit = (event: SyntheticEvent) => {
 		event.preventDefault();
@@ -148,6 +207,7 @@ export const PassageEditor = ({
 					className="field passage-field"
 					value={details.text}
 					onChange={set('text')}
+					onPaste={onPaste}
 					aria-describedby={hints.text}
 					rows={14}
 					required
@@ -155,6 +215,23 @@ export const PassageEditor = ({
 				<p id={hints.text} className="field-hint">
 					{t('passage.editor.textHint')}
 				</p>
+				{canClean && (
+					<div className="form-actions">
+						<button
+							type="button"
+							className="button ghost"
+							onClick={() => {
+								setOffer({
+									kind: 'field',
+									before: details.text,
+									after: cleanedBody,
+								});
+							}}
+						>
+							{t('passage.editor.clean.open')}
+						</button>
+					</div>
+				)}
 			</div>
 
 			{problem !== undefined && (
@@ -175,6 +252,15 @@ export const PassageEditor = ({
 					{t('common.cancel')}
 				</button>
 			</div>
+
+			{offer !== undefined && (
+				<CleanPreview
+					before={offer.before}
+					after={offer.after}
+					onAccept={acceptClean}
+					onKeep={keepOriginal}
+				/>
+			)}
 
 			{blocker.status === 'blocked' && (
 				<ConfirmDialog
