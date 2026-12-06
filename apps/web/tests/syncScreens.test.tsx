@@ -1063,15 +1063,27 @@ describe('connected', () => {
 		showSettings({ client, scheduler, connectReturn: holding() });
 
 		expect(await screen.findByText('Sync is for members of the reading group.')).toBeTruthy();
-		// The provider wants the account asked again now, which no gate stands in front of.
+		// The provider wants the account asked again, and the run that follows can
+		// start in the same turn. React paints only the last snapshot.
 		act(() => {
 			scheduler.say({ phase: 'attention', refusal: 'reauthorize_required' });
-		});
-		act(() => {
 			scheduler.say({ phase: 'syncing' });
 		});
 		expect(screen.getByRole('button', { name: 'Have a code? Enter it' })).toBeTruthy();
 		expect(screen.queryByText('Sync is for members of the reading group.')).toBeNull();
+
+		// A refusal for another reason, then the run, still in one turn.
+		act(() => {
+			scheduler.say({
+				phase: 'attention',
+				refusal: 'not_entitled',
+				denial: { code: 'lapsed', reason: 'Your membership ended on 1 May.' },
+			});
+			scheduler.say({ phase: 'syncing' });
+		});
+		expect(screen.getByText('Your membership ended on 1 May.')).toBeTruthy();
+		expect(screen.getByText('Sync is for members of the reading group.')).toBeTruthy();
+		expect(screen.queryByRole('button', { name: 'Have a code? Enter it' })).toBeNull();
 	});
 
 	it('says nothing of a policy’s refusal under a provider this app cannot sync with', async () => {

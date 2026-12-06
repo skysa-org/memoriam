@@ -13,7 +13,7 @@ import {
 import type { EntitlementCode, ProviderKind } from '@skysa/protocol';
 import type { SyncProgress } from '@skysa/sync';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 
 import { formatMoment } from '../i18n/dates.js';
 import { t } from '../i18n/t.js';
@@ -226,37 +226,55 @@ const standingOf = (status: SchedulerStatus, syncable: boolean): Standing | unde
 const reasonOf = (standing: Standing): string | undefined =>
 	standing.kind === 'refused' ? standing.reason : undefined;
 
+type Kept = Readonly<{ connectionId: string; standing: Standing }>;
+
+/** The standing to keep after this report, or what was kept through a `syncing` run. */
+const keptAfter = (
+	prev: Kept | undefined,
+	connectionId: string,
+	now: Standing | undefined,
+	phase: SchedulerStatus['phase']
+): Kept | undefined => {
+	if (now !== undefined) {
+		const mine = prev?.connectionId === connectionId ? prev.standing : undefined;
+		if (mine !== undefined && mine.kind === now.kind && reasonOf(mine) === reasonOf(now))
+			return prev;
+		return { connectionId, standing: now };
+	}
+	if (phase === 'syncing') return prev;
+	return undefined;
+};
+
 /**
- * What stands (`standingOf`), kept through the runs that go on meanwhile, each
- * of which starts as `syncing` and says nothing of it: the kit's scheduler
- * still starts one on focus and on edits, clearing the refusal as it starts,
- * so what is shown under it would go with each, and a code half typed with it.
- * Let go once a run ends any other way. The line says how syncing stands as it
- * is. Until the kit keeps a refusal itself (skysa-org/skysa-kit#22), which will
- * also do what this cannot: going offline, or a run that fails on the network,
- * lets it go, and one that gets through keeps it until it ends. Followed in render, as React has
- * state follow a prop. What is kept is the connection's it was kept under, so
- * another starts with nothing kept, and nothing else in the section is drawn
- * again for it.
+ * What stands (`standingOf`), kept through a `syncing` run, which says nothing
+ * of it, and let go once a run ends any other way (docs/ARCHITECTURE.md#sync).
+ * Until the kit keeps a refusal (skysa-org/skysa-kit#22), going offline or a
+ * run that fails lets it go.
  */
 const useStanding = (
-	status: SchedulerStatus,
+	scheduler: Pick<SyncScheduler, 'status' | 'subscribe'>,
 	syncable: boolean,
 	connectionId: string
 ): Standing | undefined => {
-	const now = standingOf(status, syncable);
-	const [kept, setKept] = useState<
-		Readonly<{ connectionId: string; standing: Standing }> | undefined
-	>(undefined);
-	const mine = kept?.connectionId === connectionId ? kept.standing : undefined;
-	if (
-		now !== undefined &&
-		(mine === undefined || mine.kind !== now.kind || reasonOf(mine) !== reasonOf(now))
-	) {
-		setKept({ connectionId, standing: now });
-	}
-	if (now === undefined && status.phase !== 'syncing' && kept !== undefined) setKept(undefined);
-	return now ?? mine;
+	// Written as each report arrives. A render only sees the last of a turn,
+	// and what stood before would stay through the run that follows it.
+	const keptRef = useRef<Kept | undefined>(undefined);
+	const subscribe = useCallback(
+		(onStoreChange: () => void) => scheduler.subscribe(onStoreChange),
+		[scheduler]
+	);
+	const getSnapshot = useCallback((): Standing | undefined => {
+		const said = scheduler.status();
+		const next = keptAfter(
+			keptRef.current,
+			connectionId,
+			standingOf(said, syncable),
+			said.phase
+		);
+		if (next !== keptRef.current) keptRef.current = next;
+		return next?.connectionId === connectionId ? next.standing : undefined;
+	}, [scheduler, connectionId, syncable]);
+	return useSyncExternalStore(subscribe, getSnapshot);
 };
 
 /** Connect again, in a row of its own under what the line says. */
@@ -338,7 +356,7 @@ const Connected = ({
 	const db = useDb();
 	const status = useSyncStatus(scheduler);
 	const syncable = CONNECTABLE.includes(kind);
-	const standing = useStanding(status, syncable, bound.connectionId);
+	const standing = useStanding(scheduler, syncable, bound.connectionId);
 	const reconnect = standing?.kind === 'reconnect';
 	const [asking, setAsking] = useState(false);
 	const [held, setHeld] = useState<Held | undefined>(undefined);
