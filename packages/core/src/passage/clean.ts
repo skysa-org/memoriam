@@ -8,9 +8,7 @@
  */
 
 /** A word the line broke in two. The hyphen and the break go; a capital stays broken. */
-const HYPHEN_BREAK = /(\p{L})[-\u00AD][ \t\u00A0]*(?:\r\n|\n|\r)[ \t\u00A0]*(\p{Ll})/gu;
-
-const SOFT_HYPHEN = /\u00AD/g;
+const HYPHEN_BREAK = /(\p{L})[-\u00AD][ \t\u00A0]*(?:\r\n?|\n)[ \t\u00A0]*(\p{Ll})|\u00AD/gu;
 
 /**
  * Numeric and caret markers, daggers, and letter labels attached to the
@@ -19,88 +17,43 @@ const SOFT_HYPHEN = /\u00AD/g;
 const MARKER = /\[(?:\^?\d{1,3}|(?:\^|(?<=\S\[))(?:[A-Za-z]|[a-z]{2}))\](?![(:])|[†‡]+/g;
 
 /** A superscript footnote before punctuation. A lone ² or ³ is an exponent and stays. */
-const SUP_FOOT =
-	/(?:[\u2070\u00B9\u2074-\u2079]|[\u2070\u00B9\u00B2\u00B3\u2074-\u2079]{2,})(?=[.,;:!?])/gu;
-
-const OPEN = '["\u201C\u2018\u00AB\u00BF\u00A1]*';
-const LETTER = '[\\p{Lu}\\p{Lo}]';
-const SPACE = '[ \\t\\u00A0]';
-const VERSE = '(?:\\d{1,3}:)?\\d{1,3}';
-
-/** A superscript verse number at the start of a line, kept indent and all. */
-const LEADING_SUP = new RegExp(
-	`^(${SPACE}*)[\\u2070\\u00B9\\u00B2\\u00B3\\u2074-\\u2079]+${SPACE}*(?=${OPEN}${LETTER})`,
-	'u'
-);
-
-/** `(1)` at the start of a line, when the verse itself follows. */
-const LEADING_PAREN = new RegExp(`^(${SPACE}*)\\(\\d{1,3}\\)${SPACE}+(?=${OPEN}${LETTER})`, 'u');
+const SUP_FOOT = /(?:[⁰¹⁴-⁹]|[⁰¹²³⁴-⁹]{2,})(?=[.,;:!?])/g;
 
 /**
- * `1`, `1.`, `1)` or `23:1` at the start of a line. One to three digits, so a
- * year is not one, and only when a word in capitals (or a caseless script)
- * follows, so `40 days` is not one either.
+ * A superscript, `(1)`, `1`, `1.`, `1)` or `23:1` at the start of a line.
+ * Keep its indent and require an uppercase or caseless letter after the number.
  */
-const LEADING_VERSE = new RegExp(
-	`^(${SPACE}*)(?:${VERSE})(?:[.)]${SPACE}+|${SPACE}+|(?=${OPEN}${LETTER}))(?=${OPEN}${LETTER})`,
-	'u'
-);
+const LEADING_VERSE =
+	/^([ \t\u00A0]*)(?:[⁰¹²³⁴-⁹]+[ \t\u00A0]*|\(\d{1,3}\)[ \t\u00A0]+|(?:\d{1,3}:)?\d{1,3}(?:[.)][ \t\u00A0]+|[ \t\u00A0]*))(?=["“‘«¿¡]*[\p{Lu}\p{Lo}])/u;
 
 /** The same number after a sentence, skipping decimal points between digits. */
-const INLINE_VERSE = new RegExp(
-	`(?!(?<=\\d)\\.\\d)([.!?])(["\u201D\u2019')\\]]*?)${SPACE}*(?:${VERSE})(?:[.)](?=${SPACE})|${SPACE}+|(?=${OPEN}${LETTER}))(?=${SPACE}*${OPEN}${LETTER})`,
-	'gu'
-);
+const INLINE_VERSE =
+	/(?!(?<=\d)\.\d)([.!?]["”’')\]]*)[ \t\u00A0]*(?:\d{1,3}:)?\d{1,3}(?:[.)](?=[ \t\u00A0])|[ \t\u00A0]*)(?=[ \t\u00A0]*["“‘«¿¡]*[\p{Lu}\p{Lo}])/gu;
 
 /**
  * A line that is nothing but a page number: `14`, `- 14 -`, or `Page 14`.
  * A year on a line of its own is not one.
  */
-const PAGE_LINE = new RegExp(
-	`^(?:${SPACE}*(?:[-–—]${SPACE}*)?\\d{1,3}[.)]?${SPACE}*(?:[-–—]${SPACE}*)?|${SPACE}*page${SPACE}+\\d{1,4}\\.?${SPACE}*|${SPACE}*[-–—]${SPACE}*\\d{1,4}${SPACE}*[-–—]${SPACE}*)$`,
-	'iu'
-);
+const PAGE_LINE = /^(?:[-–—]?\s*\d{1,3}[.)]?\s*[-–—]?|page\s+\d{1,4}\.?|[-–—]\s*\d{4}\s*[-–—])$/i;
 
-const ENDING = /(\r\n|\n|\r)/;
-
-/** Spaces a removed marker leaves behind. Indent, and a space the line began with, stay. */
-const tidySpaces = (before: string, after: string): string => {
-	const tidied = after
-		.replace(/(\S)[ \t\u00A0]{2,}(?=\S)/gu, '$1 ')
-		.replace(/[ \t\u00A0]+([.,;:!?])/gu, '$1');
-	return /^[ \t\u00A0]/u.test(before) ? tidied : tidied.replace(/^[ \t\u00A0]+/u, '');
-};
+const LINE = /([^\r\n]*)(\r\n?|\n|$)/g;
 
 const stripMarkers = (line: string): string => {
 	const next = line.replace(MARKER, '').replace(SUP_FOOT, '');
-	return next === line ? line : tidySpaces(line, next);
+	if (next === line) return line;
+	const tidied = next
+		.replace(/(\S)[ \t\u00A0]{2,}(?=\S)/gu, '$1 ')
+		.replace(/[ \t\u00A0]+([.,;:!?])/gu, '$1');
+	return /^[ \t\u00A0]/u.test(line) ? tidied : tidied.replace(/^[ \t\u00A0]+/u, '');
 };
 
-const cleanLine = (line: string): string =>
-	stripMarkers(line)
-		.replace(LEADING_SUP, '$1')
-		.replace(LEADING_PAREN, '$1')
-		.replace(LEADING_VERSE, '$1')
-		.replace(INLINE_VERSE, '$1$2 ');
-
-/**
- * `undefined` drops the line: a page number, or a line that was only a marker.
- * A blank line stays, because it is a stanza.
- */
-const keptLine = (line: string): string | undefined => {
-	if (PAGE_LINE.test(line)) return undefined;
-	const cleaned = cleanLine(line);
-	return line.trim() !== '' && cleaned.trim() === '' ? undefined : cleaned;
-};
-
-export const cleanPaste = (text: string): string => {
-	const joined = text.replace(HYPHEN_BREAK, '$1$2').replace(SOFT_HYPHEN, '');
-	const parts = joined.split(ENDING);
-	return parts
-		.reduce<readonly string[]>((acc, part, index) => {
-			if (index % 2 === 1) return acc;
-			const kept = keptLine(part);
-			return kept === undefined ? acc : [...acc, kept, parts[index + 1] ?? ''];
-		}, [])
-		.join('');
-};
+export const cleanPaste = (text: string): string =>
+	text.replace(HYPHEN_BREAK, '$1$2').replace(LINE, (_match, line: string, ending: string) => {
+		const content = line.trim();
+		if (PAGE_LINE.test(content)) return '';
+		const cleaned = stripMarkers(line)
+			.replace(LEADING_VERSE, '$1')
+			.replace(INLINE_VERSE, '$1 ');
+		// A blank stanza break stays. A line that contained only a marker goes.
+		return content && !cleaned.trim() ? '' : cleaned + ending;
+	});

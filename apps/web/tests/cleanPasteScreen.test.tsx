@@ -1,6 +1,6 @@
 import { cleanPaste } from '@memoriam/core';
 import { createMemoryHistory, RouterProvider } from '@tanstack/react-router';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
@@ -62,10 +62,11 @@ describe('cleaning a passage', () => {
 		const field = await screen.findByRole('textbox', { name: 'Text' });
 		await user.click(field);
 		await user.paste('1 In the beginning.');
-		await screen.findByRole('dialog', { name: 'Clean this text?' });
+		const dialog = await screen.findByRole('dialog', { name: 'Clean this text?' });
 		expect(textbox().value).toBe('');
 
-		await user.keyboard('{Escape}');
+		// Browsers dispatch cancel when Escape dismisses a native dialog.
+		fireEvent(dialog, new Event('cancel', { cancelable: true }));
 
 		expect(screen.queryByRole('dialog')).toBeNull();
 		expect(textbox().value).toBe('1 In the beginning.');
