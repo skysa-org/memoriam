@@ -1,4 +1,5 @@
-import { addDays, chunkPassage, localDay, MAX_LEVEL, ROOT } from '@memoriam/core';
+import { addDays, chunkPassage, localDay, MAX_LEVEL } from '@memoriam/core';
+import { ROOT } from '@skysa/storage';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import type { MemoriamDatabase } from '../src/store/db.js';
@@ -87,6 +88,10 @@ describe('settings', () => {
 			retention: 0.95,
 			slips: false,
 		});
+		await saveSetting(db, 'quiet', true);
+		expect((await readSettings(db)).quiet).toBe(true);
+		await db.prefs.put({ key: 'rewards.quiet', value: 'yes' });
+		expect((await readSettings(db)).quiet).toBe(false);
 		await db.prefs.put({ key: 'schedule.maxInterval', value: '7' });
 		expect((await readSettings(db)).maxInterval).toBe(DEFAULT_SETTINGS.maxInterval);
 	});

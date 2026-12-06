@@ -1,6 +1,17 @@
-import type { ProviderKind } from '@memoriam/core';
+import {
+	type ApiClient,
+	beginConnect,
+	type Connection,
+	credentialFor,
+	forgetCredential,
+	heldConnectCode,
+	keepCredential,
+	pendingCredential,
+	type Refusal,
+	type Result,
+} from '@skysa/client';
+import type { ProviderKind } from '@skysa/protocol';
 
-import type { ApiClient, Connection, Refusal, Result } from '../api/client.js';
 import {
 	bindingCount,
 	bindLibrary,
@@ -8,13 +19,6 @@ import {
 	rememberAccount,
 	unbindLibrary,
 } from '../store/connection.js';
-import {
-	beginConnect,
-	credentialFor,
-	forgetCredential,
-	keepCredential,
-	pendingCredential,
-} from '../store/credentials.js';
 import type { CredentialRecord, MemoriamDatabase } from '../store/db.js';
 
 /**
@@ -46,6 +50,8 @@ export const PROVIDER_LABELS: Readonly<Record<ProviderKind, string>> = {
 	dropbox: 'Dropbox',
 	onedrive: 'OneDrive',
 	gdrive: 'Google Drive',
+	// Not offered here (`CONNECTABLE`), but a kind the kit's protocol has.
+	webdav: 'WebDAV',
 };
 
 export type AccountState =
@@ -60,7 +66,8 @@ type Client = Pick<ApiClient, 'withCredential'>;
  * Start connecting `provider`: a credential written down, and the address of
  * the provider's consent screen to send the browser to. The credential **must**
  * be written before the browser leaves (`beginConnect`), which is why this is
- * the one way to ask.
+ * the one way to ask. The code an operator's gate took, while this device holds
+ * it, goes too: the policy decides with it at the callback (`connectCode.ts`).
  */
 export const startConnecting = async (
 	db: MemoriamDatabase,
@@ -69,7 +76,7 @@ export const startConnecting = async (
 	returnTo: string
 ): Promise<Result<string>> => {
 	const { credentialHash } = await beginConnect(db, provider);
-	return client.startConnect(provider, credentialHash, returnTo);
+	return client.startConnect(provider, credentialHash, returnTo, heldConnectCode());
 };
 
 /**

@@ -17,7 +17,9 @@ pnpm install
 pnpm dev          # Vite on :5173
 ```
 
-There is no server yet. Everything runs in the browser against IndexedDB.
+Everything but connecting a storage account runs in the browser against IndexedDB. `pnpm dev`
+also starts the Worker that connects one, with `wrangler dev` on :8787, and
+[`docs/self-hosting.md`](docs/self-hosting.md) says what it needs to run.
 
 ## Before you open a pull request
 
@@ -26,8 +28,8 @@ pnpm verify   # format:check + lint + typecheck + knip + test
 ```
 
 CI runs the same checks, plus `pnpm build` and `pnpm size` (the web app's size budget), a check that
-the generated files (the route tree, the Worker's types, the migration snapshots) match their
-sources, the tests again on Node 22.13, and `pnpm audit --prod` for information only.
+the generated files (the route tree, the Worker's types) match their sources, the tests again on
+Node 22.13, and `pnpm audit --prod` for information only.
 
 What a change is expected to carry:
 
@@ -47,10 +49,9 @@ What a change is expected to carry:
 - **Docs are one sentence per line**, so a diff shows the sentence that changed.
 - **No `let`, no loops, no mutation** outside tests; the lint rules say so. The few loops kept (a
   byte scan where recursion would go too deep) sit behind a disable comment that says why. Each
-  workaround has one helper: a value that changes is a `cell()` from `@memoriam/core`
-  (`packages/core/src/cell.ts`), a set of listeners is `createEmitter` or `createStore`
-  (`apps/web/src/store/emitter.ts`), and the latest prop inside a callback is `useLatest`
-  (`apps/web/src/hooks/`).
+  workaround has one helper: a value that changes is a `cell()` from the kit's `@skysa/storage`,
+  a set of listeners is `createEmitter` or `createStore` from the kit's `@skysa/client`, and the
+  latest prop inside a callback is `useLatest` (`apps/web/src/hooks/`).
 
 The hard rules in [`CLAUDE.md`](CLAUDE.md) apply to everyone, not only to the assistant.
 
