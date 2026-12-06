@@ -1063,6 +1063,9 @@ describe('connected', () => {
 		showSettings({ client, scheduler, connectReturn: holding() });
 
 		expect(await screen.findByText('Sync is for members of the reading group.')).toBeTruthy();
+		await act(async () => {
+			// Let the scheduler subscription take effect before sending reports.
+		});
 		// The provider wants the account asked again, and the run that follows can
 		// start in the same turn. React paints only the last snapshot.
 		act(() => {
