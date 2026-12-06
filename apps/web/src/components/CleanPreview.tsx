@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef } from 'react';
+import { type RefObject, useEffect, useId, useRef } from 'react';
 import { createPortal } from 'react-dom';
 
 import { useSuspendShortcuts } from '../commands/context.js';
@@ -14,11 +14,18 @@ import { useFocusBack } from './ui/useFocusBack.js';
 export interface CleanPreviewProps {
 	before: string;
 	after: string;
+	editorField: RefObject<HTMLTextAreaElement | null>;
 	onAccept: () => void;
 	onKeep: () => void;
 }
 
-export const CleanPreview = ({ before, after, onAccept, onKeep }: CleanPreviewProps) => {
+export const CleanPreview = ({
+	before,
+	after,
+	editorField,
+	onAccept,
+	onKeep,
+}: CleanPreviewProps) => {
 	const titleId = useId();
 	const textId = useId();
 	const beforeId = useId();
@@ -26,7 +33,7 @@ export const CleanPreview = ({ before, after, onAccept, onKeep }: CleanPreviewPr
 	const dialog = useRef<HTMLDivElement>(null);
 	const cleaned = useRef<HTMLTextAreaElement>(null);
 	useSuspendShortcuts();
-	useFocusBack();
+	useFocusBack(undefined, { onlyIfLost: true });
 
 	useEffect(() => {
 		cleaned.current?.focus();
@@ -90,7 +97,14 @@ export const CleanPreview = ({ before, after, onAccept, onKeep }: CleanPreviewPr
 					/>
 				</div>
 				<div className="modal-actions">
-					<button type="button" className="button primary" onClick={onAccept}>
+					<button
+						type="button"
+						className="button primary"
+						onClick={() => {
+							onAccept();
+							editorField.current?.focus();
+						}}
+					>
 						{t('passage.editor.clean.accept')}
 					</button>
 					<button type="button" className="button" onClick={onKeep}>

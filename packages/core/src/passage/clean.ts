@@ -13,10 +13,10 @@ const HYPHEN_BREAK = /(\p{L})[-\u00AD][ \t\u00A0]*(?:\r\n|\n|\r)[ \t\u00A0]*(\p{
 const SOFT_HYPHEN = /\u00AD/g;
 
 /**
- * `[1]`, `[a]`, `[aa]`, `[^1]`, and a dagger. Not a link `[a](…)`, a definition
- * `[1]:`, or a bracketed year `[1863]`.
+ * Numeric and caret markers, daggers, and letter labels attached to the
+ * surrounding text. A bracketed word on its own can be part of the passage.
  */
-const MARKER = /\[\^?(?:\d{1,3}|[A-Za-z]|[a-z]{2})\](?![(:])|[†‡]+/g;
+const MARKER = /\[(?:\^?\d{1,3}|(?:\^|(?<=\S\[))(?:[A-Za-z]|[a-z]{2}))\](?![(:])|[†‡]+/g;
 
 /** A superscript footnote before punctuation. A lone ² or ³ is an exponent and stays. */
 const SUP_FOOT =
@@ -46,9 +46,9 @@ const LEADING_VERSE = new RegExp(
 	'u'
 );
 
-/** The same number after a sentence, still only when the next word is capitalised. */
+/** The same number after a sentence, skipping decimal points between digits. */
 const INLINE_VERSE = new RegExp(
-	`([.!?])(["\u201D\u2019')\\]]*?)${SPACE}*(?:${VERSE})(?:[.)](?=${SPACE})|${SPACE}+|(?=${OPEN}${LETTER}))(?=${SPACE}*${OPEN}${LETTER})`,
+	`(?!(?<=\\d)\\.\\d)([.!?])(["\u201D\u2019')\\]]*?)${SPACE}*(?:${VERSE})(?:[.)](?=${SPACE})|${SPACE}+|(?=${OPEN}${LETTER}))(?=${SPACE}*${OPEN}${LETTER})`,
 	'gu'
 );
 

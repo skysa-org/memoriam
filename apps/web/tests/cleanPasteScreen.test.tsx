@@ -108,6 +108,23 @@ describe('cleaning a passage', () => {
 		await user.click(screen.getByRole('button', { name: 'Clean verse numbers and markers' }));
 		await user.click(screen.getByRole('button', { name: 'Use the cleaned text' }));
 		expect(textbox().value).toBe('The Lord.');
+		expect(document.activeElement).toBe(field);
+	});
+
+	it('inserts a second cleaned paste at the cursor after a paste with Windows line endings', async () => {
+		const user = userEvent.setup();
+		open();
+		const field = await screen.findByRole<HTMLTextAreaElement>('textbox', { name: 'Text' });
+		await user.click(field);
+		await user.paste('1 The Lord.\r\n2 He leads.\r3 He restores.');
+		await user.click(await screen.findByRole('button', { name: 'Use the cleaned text' }));
+		expect(field.value).toBe('The Lord.\nHe leads.\nHe restores.');
+
+		const cursor = field.value.indexOf('He leads.');
+		field.setSelectionRange(cursor, cursor);
+		await user.paste('4 Still waters.\n');
+		await user.click(await screen.findByRole('button', { name: 'Use the cleaned text' }));
+		expect(field.value).toBe('The Lord.\nStill waters.\nHe leads.\nHe restores.');
 	});
 
 	it('replaces only the selection a paste was aimed at', async () => {

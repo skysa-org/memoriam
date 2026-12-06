@@ -25,8 +25,13 @@ type Offer =
 	| Readonly<{ kind: 'paste'; before: string; after: string; start: number; end: number }>
 	| Readonly<{ kind: 'field'; before: string; after: string }>;
 
-const insert = (text: string, start: number, end: number, next: string): string =>
-	`${text.slice(0, start)}${next}${text.slice(end)}`;
+const normalizeLineEndings = (text: string): string => text.replace(/\r\n?/g, '\n');
+
+const insert = (text: string, start: number, end: number, next: string): string => {
+	// Textarea selection offsets count each line break as one character.
+	const fieldText = normalizeLineEndings(text);
+	return `${fieldText.slice(0, start)}${next}${fieldText.slice(end)}`;
+};
 
 export interface PassageEditorProps {
 	heading: string;
@@ -63,6 +68,7 @@ export const PassageEditor = ({
 	// A paste, or the whole field, waiting on the preview. Nothing is written
 	// into the field until the user picks one of the two versions.
 	const [offer, setOffer] = useState<Offer | undefined>(undefined);
+	const textField = useRef<HTMLTextAreaElement>(null);
 	// Read by the blocker at the moment it is asked, which is after a save has
 	// begun to navigate: state would still say there were changes.
 	const leaving = useRef(false);
@@ -88,8 +94,9 @@ export const PassageEditor = ({
 	// Held, rather than written, when cleaning would change it. A paste that
 	// needs nothing goes in as the browser would have put it.
 	const onPaste = (event: ClipboardEvent<HTMLTextAreaElement>): void => {
-		const pasted =
-			event.clipboardData.getData('text/plain') || event.clipboardData.getData('text');
+		const pasted = normalizeLineEndings(
+			event.clipboardData.getData('text/plain') || event.clipboardData.getData('text')
+		);
 		if (pasted === '') return;
 		const cleaned = cleanPaste(pasted);
 		if (cleaned === pasted) return;
@@ -203,6 +210,7 @@ export const PassageEditor = ({
 			<div className="field-row">
 				<label htmlFor={ids.text}>{t('passage.editor.text')}</label>
 				<textarea
+					ref={textField}
 					id={ids.text}
 					className="field passage-field"
 					value={details.text}
@@ -257,6 +265,7 @@ export const PassageEditor = ({
 				<CleanPreview
 					before={offer.before}
 					after={offer.after}
+					editorField={textField}
 					onAccept={acceptClean}
 					onKeep={keepOriginal}
 				/>

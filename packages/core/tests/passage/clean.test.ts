@@ -67,6 +67,7 @@ describe('cleanPaste', () => {
 	it('strips bracketed footnote markers and daggers, and leaves the word', () => {
 		expect(cleanPaste('beside the still waters.[a]')).toBe('beside the still waters.');
 		expect(cleanPaste('beside the still waters.[1][b]')).toBe('beside the still waters.');
+		expect(cleanPaste('God [is] love.[aa]')).toBe('God [is] love.');
 		expect(cleanPaste('the still waters [^1] and the soul')).toBe(
 			'the still waters and the soul'
 		);
@@ -131,6 +132,15 @@ describe('cleanPaste', () => {
 		expect(
 			cleanPaste('In 1863, he spoke. 2 He said that 87 years ago, in 1776, they conceived.')
 		).toBe('In 1863, he spoke. He said that 87 years ago, in 1776, they conceived.');
+	});
+
+	it.each([
+		'It runs at 3.14 GHz.',
+		'It cost 1.5 Million.',
+		'God [is] love.',
+		'And [he] went out.',
+	])('keeps the words and numbers in %s', (sentence) => {
+		expect(cleanPaste(sentence)).toBe(sentence);
 	});
 
 	it('keeps a number at the start of a line when the next word is not a verse', () => {
