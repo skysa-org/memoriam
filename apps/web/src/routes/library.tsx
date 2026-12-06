@@ -10,6 +10,7 @@ import { ErrorScreen } from '../components/shell/ErrorScreen.js';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog.js';
 import { NameDialog } from '../components/ui/NameDialog.js';
 import { t } from '../i18n/t.js';
+import { SampleOffer } from '../sample/SampleOffer.js';
 import {
 	createCollection,
 	deleteCollection,
@@ -88,7 +89,13 @@ const Library = () => {
 			<ConflictsBanner />
 
 			{library.count === 0 && library.collections.length === 0 && (
-				<p className="empty">{t('library.empty')}</p>
+				<>
+					<p className="empty">{t('library.empty')}</p>
+					{/* `practice-actions` already stacks a button; the size budget has no room for a new rule. */}
+					<div className="practice-actions">
+						<SampleOffer screen="library" />
+					</div>
+				</>
 			)}
 
 			{library.unfiled.length > 0 && (

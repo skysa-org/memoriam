@@ -5,6 +5,8 @@ export const library = {
 	newCollection: 'New collection',
 	/** Before anything has been added. */
 	empty: 'Your library is empty. Add a passage you want to learn by heart: a poem, a speech, a verse, anything.',
+	/** Offered then: one tap adds it and opens practice. */
+	sample: 'Try it with Psalm 23 (KJV)',
 	/** The passages in no collection, listed first. */
 	unfiled: 'Not in a collection',
 	collectionEmpty: 'Nothing in this collection yet.',
