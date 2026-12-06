@@ -61,7 +61,8 @@ const Practise = ({
 			message={message}
 			note={
 				tally !== undefined &&
-				perfect(tally) && (
+				perfect(tally) &&
+				!settings.quiet && (
 					<p className="practice-learnt">
 						<Icon name="check" />
 						{t('session.perfect')}
