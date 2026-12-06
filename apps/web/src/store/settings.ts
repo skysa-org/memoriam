@@ -11,9 +11,10 @@ import { useDb } from './database.js';
 import type { MemoriamDatabase } from './db.js';
 
 /**
- * How practice is scheduled and typed, as the user has set it on this device
- * (docs/ARCHITECTURE.md §5, §7). Each is one of a few choices, and a value
- * that is none of them reads as the default.
+ * How practice is scheduled, typed and shown, as the user has set it on this
+ * device (docs/ARCHITECTURE.md §5, §6). Each is one of a few choices, and a
+ * value that is none of them reads as the default. Quiet mode hides the streak
+ * and the badges; the counting of both continues.
  */
 
 export interface Settings {
@@ -25,6 +26,8 @@ export interface Settings {
 	readonly maxInterval: number;
 	/** Whether a key next to the right one, on a touch keyboard, is a slip. */
 	readonly slips: boolean;
+	/** Hide the streak and badges. The counting of both continues. */
+	readonly quiet: boolean;
 	/** The weekly rest day, which neither counts nor breaks a streak: 0 for Sunday, to 6. */
 	readonly restDay?: number;
 }
@@ -37,6 +40,7 @@ export const DEFAULT_SETTINGS: Settings = {
 	newWords: DEFAULT_NEW_WORDS,
 	maxInterval: MAX_INTERVAL,
 	slips: true,
+	quiet: false,
 };
 
 const SETTING_KEYS = {
@@ -44,6 +48,7 @@ const SETTING_KEYS = {
 	newWords: 'schedule.newWords',
 	maxInterval: 'schedule.maxInterval',
 	slips: 'practice.slips',
+	quiet: 'rewards.quiet',
 	restDay: 'streak.restDay',
 } as const satisfies Record<keyof Settings, string>;
 
@@ -79,6 +84,7 @@ export const readSettings = async (db: MemoriamDatabase): Promise<Settings> => {
 			DEFAULT_SETTINGS.maxInterval
 		),
 		slips: kept.get(SETTING_KEYS.slips) !== 'false',
+		quiet: kept.get(SETTING_KEYS.quiet) === 'true',
 		...restDayOf(kept.get(SETTING_KEYS.restDay)),
 	};
 };

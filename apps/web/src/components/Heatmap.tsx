@@ -6,7 +6,8 @@ import { t } from '../i18n/t.js';
 
 /**
  * Practice by the day, a column a week (docs/ARCHITECTURE.md §6). The days the
- * streak kept without practice — a freeze, a repair, a rest day — are marked.
+ * streak kept without practice — a freeze, a repair, a rest day — are marked
+ * when `kept` is passed. Quiet mode omits it, and those days are not marked.
  */
 
 const KEPT = {
@@ -29,7 +30,8 @@ export const Heatmap = ({
 }: Readonly<{
 	days: ReadonlyMap<string, DayActivity>;
 	today: string;
-	kept: ReadonlyMap<string, Kept>;
+	/** Days the streak kept without practice. Omitted, none are marked. */
+	kept?: ReadonlyMap<string, Kept>;
 	weeks: number;
 }>) => {
 	const cells = useMemo(

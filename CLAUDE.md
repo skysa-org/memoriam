@@ -2,8 +2,8 @@
 
 Memoriam is a local-first PWA for learning passages of text by heart. The user types the first
 letter of each word while words are progressively hidden. Review is scheduled with FSRS and
-practice is rewarded. It is built on the foundations of `../skysa-notes`. Optional sync to Dropbox,
-Drive or OneDrive is Phase 2.
+practice is rewarded. It is built on the foundations of `../skysa-notes`, and syncs, where the user
+asks it to, to Dropbox, Drive or OneDrive through the shared kit (Phase 2).
 
 Read `docs/ARCHITECTURE.md` before any non-trivial task. It is the source of truth for the
 architecture and the decisions behind it. `docs/research.md` is the evidence behind practice and
@@ -12,14 +12,21 @@ change.
 
 ## Stack (do not substitute)
 - pnpm workspace:
-  - `apps/web`: Vite + React + TS, TanStack Router, Dexie, vite-plugin-pwa;
-  - `packages/core`: framework-free TS;
-  - `apps/api` arrives with sync: Hono on Cloudflare Workers, ported from skysa-notes.
+  - `apps/web`: Vite + React + TS, TanStack Router, Dexie, vite-plugin-pwa through the shared
+    kit's `@skysa/pwa`, and the kit's sync client, `@skysa/client`;
+  - `packages/core`: framework-free TS, beside the kit's `@skysa/protocol`, `@skysa/storage`
+    (the provider adapters) and `@skysa/sync` (the engine);
+  - `apps/api`: the Worker entry over the shared kit's `@skysa/server` (Hono on Cloudflare
+    Workers, D1 through Drizzle).
 - Validation: zod. Tests: Vitest. Scheduling: ts-fsrs.
-- The same ESLint rules and conventions as skysa-notes: functional style, arrow functions, no
-  loops, `let` or classes, readonly types, and every user-facing string from `t()`.
-- Code ported from skysa-notes keeps its shape; rename `skysa` to `memoriam`. Check the original
-  there before reinventing something it already solves.
+- The shared kit's ESLint rules, TypeScript settings and Prettier's (`@skysa/eslint-config`), the
+  same as skysa-notes': functional style, arrow functions, no loops, `let` or classes, readonly
+  types. This app's own blocks in `eslint.config.js` add its layers and that every user-facing
+  string comes from `t()`.
+- The shared layers are the kit's (the `@skysa/*` packages above): a fix to one is a kit
+  PR, which this app takes by moving its pin. Code ported from skysa-notes that stays this app's
+  keeps its shape; rename `skysa` to `memoriam` (but not the kit's `@skysa/*`), and check the
+  original there before reinventing something it already solves.
 
 ## Hard rules
 - `packages/core` imports nothing from `apps/*`, and has no framework, DOM or Node-only
@@ -32,14 +39,17 @@ change.
   edited safely, refuse and tell the user. Never drop a pass silently.
 - `chunker: N` pins the algorithm a passage was split with. Never change an existing chunker
   version's output; add a new version.
-- Never lose user data. Import and (later) sync merge progress where they can, and otherwise keep
+- Never lose user data. Import and sync merge progress where they can, and otherwise keep
   both copies.
 - `script-src 'self'` with nothing inline, eval'd or `new Function`'d. This is a hard requirement
   (`docs/ARCHITECTURE.md` §9). Nothing may be added to `script-src` in `apps/web/public/_headers`.
 - Words the user reads come from the catalog, `t('…')` from `apps/web/src/i18n/t.ts`:
   - whole sentences with `{placeholders}`, and `{ one, other }` for a count;
   - never fragments joined in code.
-- Dependencies: MIT, Apache-2.0 or ISC licences only. State why in the pull request.
+- Dependencies: MIT, Apache-2.0 or ISC licences only. State why in the pull request. The shared
+  kit's `@skysa/*` packages are the one exception: AGPL-3.0-only like this repository, under the
+  same CLA, and pinned to an exact version ([skysa-notes' record
+  0018](https://github.com/skysa-org/skysa-notes/blob/main/docs/decisions/0018-the-shared-kit.md)).
 
 ## Working style
 - Work one milestone at a time (`docs/ARCHITECTURE.md` §12). Each one is a pull request with:

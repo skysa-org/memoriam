@@ -3,6 +3,7 @@ import { createFileRoute } from '@tanstack/react-router';
 import { useId } from 'react';
 
 import { Backup } from '../components/Backup.js';
+import { QuietMode } from '../components/QuietMode.js';
 import { ErrorScreen } from '../components/shell/ErrorScreen.js';
 import { SyncSettings } from '../components/SyncSettings.js';
 import { weekdayName } from '../i18n/dates.js';
@@ -164,6 +165,7 @@ const SettingsScreen = () => {
 					{t('settings.restDay.hint')}
 				</p>
 			</div>
+			<QuietMode />
 			<SyncSettings />
 			<Backup />
 		</main>
