@@ -686,7 +686,9 @@ What is this app's:
     From twenty passages (`PROGRESS_FROM`, the kit's client's) it says how many it has found, received or sent.
     A run of a few is not counted, so an edit's sync does not flash a number;
   - paused, or offline, or retrying;
-  - what needs attention, with the change that is stuck, or "Connect again" when connecting the account again is the answer (`needsReconnect` in `sync/status.ts`, as skysa-notes': the server or the provider wants the account asked again, or the credential reaches nothing).
+  - what needs attention, with the change that is stuck, or "Connect again" when connecting the account again is the answer.
+    In phase `attention`, `needsReconnect` in `sync/status.ts` accepts `credential_required`, `credential_revoked` and `reauthorize_required`.
+    It also accepts `authorization required` when `refusal` is absent, as the pinned `@skysa/client` 1.1.0 scheduler reports when a freshly issued token is refused.
     That sentence is drawn in the colour of an error, since sync has stopped until it is done.
     This Connect again is not behind the operator's gate, as the one under a policy's refusal is: the account was let in, and connecting it again is how it comes back.
     Where the gate asks for a code, required or not, the code's line is under it (`CodeBeside`): the code held, until when, and "Use another", or "Have a code? Enter it", so a policy that let the account in by one code can be given another without disconnecting first (memoriam#45, decided 2026-11-15).
