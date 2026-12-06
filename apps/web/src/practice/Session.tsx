@@ -13,7 +13,6 @@ import {
 	type PassSummary,
 	QWERTY,
 	reviewed,
-	type Shown,
 	startTyping,
 	summarize,
 	type Typing,
@@ -79,7 +78,11 @@ const tallyOf = (run: Run): Tally => ({
 	cleanRuns: run.cleanRuns,
 });
 
-type Action = TypingEvent | Readonly<{ type: 'start'; keys: readonly string[]; at: number }>;
+type Action =
+	| Exclude<TypingEvent, { type: 'key' }>
+	| Readonly<{ type: 'start'; keys: readonly string[]; at: number }>
+	| Readonly<{ type: 'keys'; keys: readonly string[]; at: number }>;
+type Capture = Readonly<{ typed: Typing; spoken: Spoken | undefined }>;
 
 type Found = Readonly<{ pass: Pass; rest: readonly Task[] }>;
 
@@ -319,49 +322,12 @@ const said = (spoken: Spoken): string => {
 	return t('practice.hintWord', { word: spoken.word });
 };
 
-/**
- * A miss or a hint, said politely and kept until the next word. A tick of the
- * clock clears the typing effect without a new event, and must not take the
- * sentence away before it is heard. Only a word already on screen is named.
- */
-const Feedback = ({
-	typing,
-	shown,
-	words,
-	start,
-	pass,
-	started,
-	done,
-}: Readonly<{
-	typing: Typing;
-	shown: readonly Shown[];
-	words: readonly Readonly<{ text: string }>[];
-	start: number;
-	/** Which pass, so the next one does not repeat the last sentence. */
-	pass: number;
-	started: boolean;
-	done: boolean;
-}>) => {
-	const at = typing.results.length;
-	const spoken = spokenOf(typing, shown[at] ?? 'word', words[start + at]?.text);
-	const message = spoken === undefined ? undefined : said(spoken);
-	const [held, setHeld] = useState<Readonly<{ pass: number; at: number; text: string }>>({
-		pass: -1,
-		at: -1,
-		text: '',
-	});
-	// Kept across a tick, which drops the effect and would otherwise unsay it.
-	const text = pass !== held.pass || at !== held.at ? (message ?? '') : (message ?? held.text);
-	if (text !== held.text || pass !== held.pass || at !== held.at) {
-		setHeld({ pass, at, text });
-	}
-	if (!started || done) return null;
-	return (
-		<p className="practice-hint" aria-live="polite" aria-atomic="true">
-			{text}
-		</p>
-	);
-};
+/** The live region stays in place while a pass is typed. */
+const Feedback = ({ spoken }: Readonly<{ spoken: Spoken | undefined }>) => (
+	<p className="practice-hint" aria-live="polite" aria-atomic="true">
+		{spoken === undefined ? '' : said(spoken)}
+	</p>
+);
 
 export const Session = ({
 	tasks,
@@ -398,6 +364,8 @@ export const Session = ({
 			started: false,
 		};
 	});
+	const { pass } = run;
+	const passage = pass === undefined ? undefined : passages.get(pass.task.id);
 	const pace = useLiveQuery(() => usualPace(db), [db]);
 	const touch = useMediaQuery(COARSE_POINTER);
 	const options = useMemo(
@@ -407,20 +375,43 @@ export const Session = ({
 		}),
 		[pace, touch, settings.slips]
 	);
-	const [state, dispatch] = useReducer(
-		(current: Typing, action: Action): Typing =>
-			action.type === 'start'
-				? startTyping(action.keys, action.at)
-				: typing(current, action, options),
-		startTyping([], 0)
+	const [{ typed: state, spoken }, dispatch] = useReducer(
+		(current: Capture, action: Action): Capture => {
+			if (action.type === 'start')
+				return { typed: startTyping(action.keys, action.at), spoken: undefined };
+			const events =
+				action.type === 'keys'
+					? action.keys.map((key): TypingEvent => ({ type: 'key', key, at: action.at }))
+					: [action];
+			// An input event can reveal a missed word and advance past it before React renders.
+			const next = events.reduce<Capture>(
+				(captured, event) => {
+					const typed = typing(captured.typed, event, options);
+					if (pass === undefined) return { ...captured, typed };
+					const at = typed.results.length;
+					const word = passage?.chunked.words[pass.span.start + at];
+					return {
+						typed,
+						spoken:
+							spokenOf(typed, pass.shown[at] ?? 'word', word?.text) ??
+							captured.spoken,
+					};
+				},
+				{ typed: current.typed, spoken: undefined }
+			);
+			// A tick can clear the effect while the same word is still being typed.
+			return next.spoken === undefined &&
+				next.typed.results.length === current.typed.results.length
+				? { ...next, spoken: current.spoken }
+				: next;
+		},
+		{ typed: startTyping([], 0), spoken: undefined }
 	);
 	const [saved, setSaved] = useState<Readonly<{ count: number; progress: ChunkProgress }>>();
 	const input = useRef<HTMLInputElement>(null);
 	const recorded = useRef(-1);
 	const notices = useNotices();
 
-	const { pass } = run;
-	const passage = pass === undefined ? undefined : passages.get(pass.task.id);
 	const done = run.started && state.keys.length > 0 && isTyped(state);
 	const summary = useMemo(
 		() => (done ? summarize(state.results) : undefined),
@@ -544,9 +535,7 @@ export const Session = ({
 					label={t('practice.capture')}
 					onKeys={(pressed, at) => {
 						if (!run.started || done) return;
-						pressed.forEach((key) => {
-							dispatch({ type: 'key', key, at });
-						});
+						dispatch({ type: 'keys', keys: pressed, at });
 					}}
 					onEnter={() => {
 						if (done) {
@@ -566,15 +555,7 @@ export const Session = ({
 						input.current?.focus();
 					}}
 				/>
-				<Feedback
-					typing={typed}
-					shown={pass.shown}
-					words={chunked.words}
-					start={pass.span.start}
-					pass={run.count}
-					started={run.started}
-					done={done}
-				/>
+				{run.started && (!done || spoken !== undefined) && <Feedback spoken={spoken} />}
 			</div>
 			{!run.started && (
 				<div className="practice-actions">

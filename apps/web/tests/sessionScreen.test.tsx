@@ -8,14 +8,15 @@ import {
 } from '@memoriam/core';
 import { ROOT } from '@skysa/storage';
 import { createMemoryHistory, RouterProvider } from '@tanstack/react-router';
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
 
+import { COARSE_POINTER } from '../src/components/ui/layout.js';
 import { createAppRouter } from '../src/router.js';
 import { db } from '../src/store/db.js';
 import { createPassage } from '../src/store/passages.js';
-import { readSettings } from '../src/store/settings.js';
+import { readSettings, saveSetting } from '../src/store/settings.js';
 
 /** The day's practice, from Today, through the app's own router. */
 
@@ -166,6 +167,49 @@ describe('the day’s session', () => {
 		expect(
 			screen.getByRole('textbox', { name: 'Type the first letter of each word' })
 		).toBeTruthy();
+	});
+
+	it('does not announce a miss for a touch slip followed by another wrong key', async () => {
+		vi.stubGlobal('matchMedia', (query: string) => ({
+			matches: query === COARSE_POINTER,
+			addEventListener: vi.fn(),
+			removeEventListener: vi.fn(),
+		}));
+		onTestFinished(() => {
+			vi.unstubAllGlobals();
+		});
+		const user = userEvent.setup();
+		await saveSetting(db, 'slips', true);
+		await add('{ level: 4 }');
+		open('/session');
+
+		await user.click(await screen.findByRole('button', { name: 'Start' }));
+		const feedback = document.querySelector('.practice-stage [aria-live="polite"]');
+		await user.keyboard('h'); // Next to J on the touch keyboard.
+		expect(document.querySelector('.chunk-word.current.wrong')?.textContent).toBe('Jesus');
+		expect(feedback?.textContent).toBe('');
+
+		await user.keyboard('x');
+		expect(feedback?.textContent).toBe('');
+	});
+
+	it('announces a miss when one input event has the wrong letter then the right one', async () => {
+		const user = userEvent.setup();
+		await add('{ level: 4 }');
+		open('/session');
+
+		await user.click(await screen.findByRole('button', { name: 'Start' }));
+		const capture = screen.getByRole('textbox', { name: 'Type the first letter of each word' });
+		fireEvent.input(capture, { target: { value: 'xj' } });
+		expect(document.querySelector('.chunk-word.current')?.textContent).toBe('wept');
+		const missed = screen.getByText('You missed the word Jesus.');
+		expect(missed.getAttribute('aria-live')).toBe('polite');
+
+		fireEvent.input(capture, { target: { value: 'xw' } });
+		expect(screen.getByText('You recalled 0 of 2 words.')).toBeTruthy();
+		expect(screen.getByText('You missed the word wept.').getAttribute('aria-live')).toBe(
+			'polite'
+		);
 	});
 
 	it('says so when there is nothing to do', async () => {

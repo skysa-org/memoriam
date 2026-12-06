@@ -31,7 +31,7 @@ export type Spoken =
 	| Readonly<{ kind: 'hint'; word: string }>;
 
 /**
- * The miss or hint to announce for the word being typed. A wrong key has
+ * The miss or hint to announce for the word being typed. A counted miss has
  * shown the word, so the miss names it; an outline says only that a hint
  * appeared; the word is named when the hint shows it in full. A placeholder
  * or a bare word is never named.
@@ -46,7 +46,8 @@ export const spokenOf = (
 	}
 	const state = stateOf(typing, shown, typing.results.length);
 	if (!legible(state)) return undefined;
-	if (typing.effect === 'wrong') return { kind: 'miss', word };
+	if (typing.effect === 'wrong')
+		return typing.wrong === 'miss' ? { kind: 'miss', word } : undefined;
 	if (typing.hint === 'outline') return { kind: 'outline' };
 	return typing.hint === 'word' ? { kind: 'hint', word } : undefined;
 };
