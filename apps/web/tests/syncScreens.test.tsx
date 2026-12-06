@@ -670,7 +670,7 @@ describe('connected', () => {
 		const reconnecting: Partial<SchedulerStatus>[] = [
 			{ phase: 'attention', refusal: 'credential_required' },
 			{ phase: 'attention', refusal: 'credential_revoked' },
-			// The provider refused a fresh token too (the engine's `paused`).
+			{ phase: 'attention', refusal: 'reauthorize_required' },
 			{ phase: 'attention', error: 'authorization required' },
 		];
 		await reconnecting.reduce(async (prior, status) => {

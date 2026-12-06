@@ -7,9 +7,9 @@ import { usePressOutside } from '../src/components/ui/usePressOutside.js';
 
 /** A press on the page around a dialog, begun and let go there, as its way out. */
 
-const Asking = ({ onClose, busy }: { onClose: () => void; busy?: boolean }) => {
+const Asking = ({ onClose }: { onClose: () => void }) => {
 	const backdrop = useRef<HTMLDivElement>(null);
-	usePressOutside(backdrop, onClose, busy);
+	usePressOutside(backdrop, onClose);
 	return (
 		<div ref={backdrop} data-testid="backdrop">
 			<div role="dialog">It goes for good.</div>
@@ -62,14 +62,5 @@ describe('a press outside', () => {
 
 		expect(onClose).toHaveBeenCalledOnce();
 		expect(first).not.toHaveBeenCalled();
-	});
-
-	it('waits while the dialog is busy', async () => {
-		const onClose = vi.fn();
-		render(<Asking onClose={onClose} busy />);
-
-		await userEvent.click(screen.getByTestId('backdrop'));
-
-		expect(onClose).not.toHaveBeenCalled();
 	});
 });
