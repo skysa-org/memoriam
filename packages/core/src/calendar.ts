@@ -75,17 +75,11 @@ const utcStamp = (date: Date): string =>
 const floating = (day: string, hour: number, minute: number): string =>
 	`${day.replaceAll('-', '')}T${pad(hour)}${pad(minute)}00`;
 
-/** How many code points from `from` fit in `limit` octets. */
-const fitting = (sizes: readonly number[], from: number, limit: number): number =>
-	sizes
-		.slice(from)
-		.reduce<Readonly<{ used: number; count: number }>>(
-			(state, size) =>
-				state.used + size > limit
-					? state
-					: { used: state.used + size, count: state.count + 1 },
-			{ used: 0, count: 0 }
-		).count;
+/** How many consecutive code points from `from` fit in `limit` octets. */
+const fitting = (sizes: readonly number[], from: number, limit: number): number => {
+	const size = sizes[from];
+	return size === undefined || size > limit ? 0 : 1 + fitting(sizes, from + 1, limit - size);
+};
 
 /**
  * One content line, folded at 75 octets (RFC 5545 §3.1). A continuation is a

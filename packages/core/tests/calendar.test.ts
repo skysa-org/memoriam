@@ -196,6 +196,18 @@ describe('dailyCalendar', () => {
 		expect(unescapeText(only(vevent, 'SUMMARY'))).toBe(summary);
 	});
 
+	it.each([
+		{ boundary: 'an emoji followed by ASCII', summary: `${'a'.repeat(66)}😀b` },
+		{
+			boundary: 'mixed-width text on continuation lines',
+			summary: `${'a'.repeat(67)}${'é漢😀a'.repeat(20)}`,
+		},
+	])('keeps the SUMMARY within 75 octets per line with $boundary', ({ summary }) => {
+		const text = written(sample({ summary }));
+		const vevent = onlyChild(readCalendar(text), 'VEVENT');
+		expect(only(vevent, 'SUMMARY')).toBe(summary);
+	});
+
 	it('pads a time before ten, and accepts a leap day', () => {
 		const early = onlyChild(readCalendar(written(sample({ hour: 7, minute: 5 }))), 'VEVENT');
 		expect(only(early, 'DTSTART')).toBe('20261202T070500');
