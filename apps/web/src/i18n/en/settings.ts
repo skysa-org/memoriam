@@ -28,6 +28,10 @@ export const settings = {
 		label: 'Forgive slips of the finger',
 		hint: 'On a touch keyboard, a key next to the right one is not counted as a miss.',
 	},
+	quiet: {
+		label: 'Quiet mode',
+		hint: 'Hides the streak and badges. They keep being counted, and mastery and memory health stay.',
+	},
 	backup: {
 		title: 'Backup',
 		hint: 'Your passages and progress are kept in this browser, on this device. Export a backup now and then, and keep it somewhere safe.',
