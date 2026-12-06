@@ -670,9 +670,8 @@ describe('connected', () => {
 		const reconnecting: Partial<SchedulerStatus>[] = [
 			{ phase: 'attention', refusal: 'credential_required' },
 			{ phase: 'attention', refusal: 'credential_revoked' },
-			// The provider refused a fresh token: the refusal, not the words
-			// the engine's `paused` puts in `error`.
 			{ phase: 'attention', refusal: 'reauthorize_required' },
+			{ phase: 'attention', error: 'authorization required' },
 		];
 		await reconnecting.reduce(async (prior, status) => {
 			await prior;
@@ -681,20 +680,14 @@ describe('connected', () => {
 			cleanup();
 		}, Promise.resolve());
 
-		const saidAsAttention = async (error: string) => {
-			showSettings({
-				client,
-				scheduler: schedulerShowing({ phase: 'attention', error }),
-				connectReturn: holding(),
-			});
-			const said = await screen.findByText(`Sync needs attention: ${error}`);
-			expect(said.classList.contains('sync-problem')).toBe(false);
-			expect(screen.queryByRole('button', { name: 'Connect again' })).toBeNull();
-			cleanup();
-		};
-		await saidAsAttention('quota');
-		// The engine's message, spelled as it is today or otherwise.
-		await saidAsAttention('authorization required');
+		showSettings({
+			client,
+			scheduler: schedulerShowing({ phase: 'attention', error: 'quota' }),
+			connectReturn: holding(),
+		});
+		const said = await screen.findByText('Sync needs attention: quota');
+		expect(said.classList.contains('sync-problem')).toBe(false);
+		expect(screen.queryByRole('button', { name: 'Connect again' })).toBeNull();
 	});
 
 	it('offers the operator’s code beside Connect again, never in front of it, and connects with one it took', async () => {

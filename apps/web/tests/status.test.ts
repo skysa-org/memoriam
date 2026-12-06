@@ -3,12 +3,6 @@ import { describe, expect, it } from 'vitest';
 
 import { needsReconnect } from '../src/sync/status.js';
 
-/**
- * Connect again is the scheduler's refusal, not the words of an error.
- * The kit spells "authorization required" in more than one place, and
- * rewording either used to hide the button (memoriam#38).
- */
-
 const status = (partial: Partial<SchedulerStatus>): SchedulerStatus => ({
 	phase: 'attention',
 	conflicts: [],
@@ -46,8 +40,19 @@ describe('needsReconnect', () => {
 		expect(needsReconnect(status({ phase: 'idle' }))).toBe(false);
 	});
 
-	it('is not the English words of an error, however they are spelled', () => {
-		expect(needsReconnect(status({ error: 'authorization required' }))).toBe(false);
+	it('reconnects when the scheduler reports authorization required without a refusal', () => {
+		expect(
+			needsReconnect(status({ phase: 'attention', error: 'authorization required' }))
+		).toBe(true);
+	});
+
+	it('limits the authorization error fallback to attention statuses without a refusal', () => {
+		expect(
+			needsReconnect(status({ refusal: 'not_found', error: 'authorization required' }))
+		).toBe(false);
+		expect(needsReconnect(status({ phase: 'retrying', error: 'authorization required' }))).toBe(
+			false
+		);
 		expect(needsReconnect(status({ error: 'sign in again' }))).toBe(false);
 		expect(needsReconnect(status({ error: 'quota' }))).toBe(false);
 	});
