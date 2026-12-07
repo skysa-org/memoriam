@@ -85,13 +85,14 @@ export const repairWords = (days: ReadonlyMap<string, DayActivity>, missed: stri
 	return Math.max(REPAIR_FLOOR, 2 * (median(before) ?? 0));
 };
 
+/* eslint-disable functional/no-let, functional/no-loop-statements, functional/immutable-data -- The replay updates state owned by this call and keeps the web bundle within budget. */
 /** The streak on `today`, from each day's practice, every device's summed (`dayTotals`). */
 export const streakOf = (
 	days: ReadonlyMap<string, DayActivity>,
 	today: string,
 	{ restDay }: StreakOptions = {}
 ): Streak => {
-	const first = [...days.keys()].filter((day) => practised(days.get(day))).sort()[0];
+	const first = [...days.keys()].sort().find((day) => practised(days.get(day)));
 	if (first === undefined || first > today) return NO_STREAK;
 
 	const kept = new Map<string, Kept>();
@@ -133,42 +134,42 @@ export const streakOf = (
 		if (STREAK_MILESTONES.includes(length) && !reached.has(length)) reached.set(length, day);
 
 		const firstMiss = missed[0];
-		if (firstMiss !== undefined) {
-			if (words >= repairWords(days, firstMiss)) {
-				for (const repaired of missed) kept.set(repaired, 'repair');
-				clearRepair();
-			} else {
-				if (sinceMiss === 0) openingAfterMiss = opening;
-				sinceMiss += 1;
-			}
+		if (firstMiss === undefined) return;
+		if (words >= repairWords(days, firstMiss)) {
+			for (const repaired of missed) kept.set(repaired, 'repair');
+			clearRepair();
+			return;
 		}
+		if (sinceMiss === 0) openingAfterMiss = opening;
+		sinceMiss += 1;
+	};
+
+	const miss = (day: string) => {
+		if (restDay === weekday(day)) {
+			kept.set(day, 'rest');
+			return;
+		}
+		// The new streak's opening freeze can cover the day the old repair window closes.
+		if (openingAfterMiss) settle(day);
+		if (freezes) {
+			freezes -= 1;
+			inARow = 0;
+			kept.set(day, 'freeze');
+			return;
+		}
+		missed.push(day);
+		sinceMiss = 0;
+		openingAfterMiss = 0;
 	};
 
 	const elapsed = daysBetween(first, today);
 	for (let offset = 0; offset <= elapsed; offset += 1) {
 		const day = addDays(first, offset);
 		const activity = days.get(day);
-		if (practised(activity)) {
-			practise(day, activity.words);
-		} else if (day === today) {
-			break;
-		} else if (length === 0) {
-			continue;
-		} else if (restDay === weekday(day)) {
-			kept.set(day, 'rest');
-		} else {
-			// The new streak's opening freeze can cover the day the old repair window closes.
-			if (openingAfterMiss > 0) settle(day);
-			if (freezes > 0) {
-				freezes -= 1;
-				inARow = 0;
-				kept.set(day, 'freeze');
-			} else {
-				missed.push(day);
-				sinceMiss = 0;
-				openingAfterMiss = 0;
-			}
-		}
+		const wasPractised = practised(activity);
+		if (!wasPractised && (day === today || length === 0)) continue;
+		if (wasPractised) practise(day, activity.words);
+		else miss(day);
 		settle(day);
 	}
 	const firstMiss = missed[0];
@@ -180,14 +181,13 @@ export const streakOf = (
 		kept,
 		reached,
 		comebacks,
-		...(firstMiss === undefined
-			? {}
-			: {
-					repair: {
-						missed: firstMiss,
-						until: addDays(firstMiss, REPAIR_DAYS),
-						words: repairWords(days, firstMiss),
-					},
-				}),
+		...(firstMiss !== undefined && {
+			repair: {
+				missed: firstMiss,
+				until: addDays(firstMiss, REPAIR_DAYS),
+				words: repairWords(days, firstMiss),
+			},
+		}),
 	};
 };
+/* eslint-enable functional/no-let, functional/no-loop-statements, functional/immutable-data */
