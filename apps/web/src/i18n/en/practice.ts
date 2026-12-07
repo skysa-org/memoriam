@@ -2,7 +2,6 @@
 export const practice = {
 	stop: 'Stop practising',
 	back: 'Back to the passage',
-	part: 'Part {at} of {count}',
 	level: 'Level {level} of {top}',
 	chunk: 'The words to type',
 	capture: 'Type the first letter of each word',
@@ -24,13 +23,12 @@ export const practice = {
 	allLearnt: 'Every part of this passage is learnt. Each comes up for review when it is due.',
 	nothing: 'This passage has no words to practise.',
 	unsaved: {
-		missing: 'That pass was not saved, because the passage has been deleted.',
-		changed: 'That pass was not saved, because the passage’s words were changed meanwhile.',
+		missing: 'Pass not saved. The passage was deleted.',
+		changed: 'Pass not saved. The passage’s words changed during practice.',
 		unreadable:
-			'That pass was not saved, because the top of this passage’s file has a formatting problem. Fix it in a text editor.',
+			'Pass not saved. Fix the formatting at the top of the passage file in a text editor.',
 		refused:
-			'That pass was not saved, because the top of this passage’s file is written in a way the app does not change. Fix it in a text editor.',
+			'Pass not saved. The app cannot edit the top of the passage file. Use a text editor.',
 	},
-	noActivity:
-		'Today’s practice was not added to your activity record, because its file has a formatting problem.',
+	noActivity: 'Today’s practice was not recorded. The activity file has a formatting problem.',
 } as const;
