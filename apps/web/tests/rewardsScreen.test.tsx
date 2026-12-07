@@ -222,7 +222,9 @@ describe('quiet mode', () => {
 		await waitFor(async () => {
 			expect((await readSettings(db)).quiet).toBe(true);
 		});
-		expect(screen.getByLabelText<HTMLInputElement>('Quiet mode').checked).toBe(true);
+		await waitFor(() => {
+			expect(screen.getByLabelText<HTMLInputElement>('Quiet mode').checked).toBe(true);
+		});
 	});
 
 	it('hides the streak and its freezes, and shows them again once it is off', async () => {
