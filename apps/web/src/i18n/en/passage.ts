@@ -5,8 +5,7 @@ export const passage = {
 		one: 'Missed {count} time',
 		other: 'Missed {count} times',
 	},
-	missedHint:
-		'Underlined words are the ones you have missed: the darker the line, the more often.',
+	missedHint: 'Darker underlines mark words you have missed more often.',
 	back: 'Back to the library',
 	edit: 'Edit',
 	practise: 'Practise',
@@ -18,29 +17,36 @@ export const passage = {
 	/** A link to a passage that is no longer there, or an address typed wrong. */
 	missing: {
 		title: 'Not in your library',
-		text: 'This passage may have been deleted, here or in another tab.',
+		text: 'This passage may have been deleted.',
 		action: 'Go to the library',
 	},
 	editor: {
 		newTitle: 'New passage',
 		editTitle: 'Edit passage',
 		title: 'Title',
-		titleHint: 'Leave it empty to use the first words.',
+		titleHint: 'Leave blank to use the first words.',
 		reference: 'Source',
-		referenceHint: 'Where the words are from, such as “Psalm 23 (ESV)” or a poet’s name.',
+		referenceHint: 'For example, “Psalm 23 (ESV)” or a poet’s name.',
 		collection: 'Collection',
 		noCollection: 'None',
 		text: 'Text',
-		textHint:
-			'Keep the line breaks it has. Leave a blank line between stanzas or paragraphs, and start a line with # to name a section.',
+		textHint: 'Keep line breaks and blank lines. Prefix section headings with #.',
 		save: 'Save',
 		add: 'Add to library',
-		unreadable:
-			'This passage cannot be changed here, because the top of its file is written in a way the app does not change. Fix it in a text editor first.',
+		unreadable: 'Edit the file header in a text editor first.',
 		discard: {
 			title: 'Discard your changes?',
-			text: 'What you typed here has not been saved.',
 			confirm: 'Discard',
+			cancel: 'Cancel',
+		},
+		clean: {
+			title: 'Clean this text?',
+			text: 'Nothing is changed until you choose.',
+			before: 'As it is',
+			after: 'Cleaned',
+			confirm: 'Use the cleaned text',
+			cancel: 'Keep the original',
+			open: 'Clean verse numbers and markers',
 		},
 	},
 } as const;
