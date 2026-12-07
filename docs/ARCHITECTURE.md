@@ -42,6 +42,12 @@ A hyphen parts two words: `well-known` is typed `w`, `k`.
 Everything else (spaces, quotes, dashes, punctuation) is shown and never typed.
 A word's key is its first letter or digit, lowercased, without accents, and folded (`ß` is `s`, `æ` is `a`, `ς` is `σ`, Hebrew final forms are their letters).
 
+**A paste.** A verse number, a bracketed footnote marker, a page number on its own line, or a word split by a hyphen at a line break is not part of the passage.
+`cleanPaste` takes those out.
+A year, or any other number inside a sentence, stays, because that number is a word.
+A hyphen at the end of a line, with the word continuing in lowercase on the next, is taken for a word the line broke in two, and the hyphen goes with the break.
+The editor shows the text before and after, and changes the passage only when the user accepts.
+
 **Words are found by a fixed regular expression over Unicode properties, not by `Intl.Segmenter`.**
 Chunk keys are hashes of the words, and `chunker` promises that the same text is cut into the same chunks on every device, now and later.
 `Intl.Segmenter` is each engine's ICU, and engines differ in version and tailoring: the same line could be split two ways on two devices, and each would orphan the other's progress.
@@ -808,7 +814,7 @@ packages/core/         framework-free TypeScript: browser, Node and Workers
     appFolder.ts       syncsHidden: the hidden paths the kit's engine syncs all the same
     hash.ts            chunk keys
     day.ts             days as the user counts them, YYYY-MM-DD in local time
-    passage/           body grammar, tokenizer, chunker, remap
+    passage/           body grammar, tokenizer, chunker, paste cleaner, remap
     progress/          frontmatter codec, passage merge
     names/             a passage's name, slugged; passages.ts for its extension and a copy's name
     sync/              a conflict copy's contents, the merge
