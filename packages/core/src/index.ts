@@ -45,6 +45,8 @@ export {
 
 export { type ChunkedPassage, chunkPassage } from './passage/chunk.js';
 
+export { cleanPaste } from './passage/clean.js';
+
 export { editedProgress, fillGaps } from './passage/remap.js';
 
 export type { PassageLine, PassageWord } from './passage/text.js';
