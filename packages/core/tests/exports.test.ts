@@ -31,6 +31,7 @@ const SURFACE = [
 	'addDays',
 	'addToDay',
 	'chunkPassage',
+	'cleanPaste',
 	'conflictContent',
 	'conflictPath',
 	'dayKey',
