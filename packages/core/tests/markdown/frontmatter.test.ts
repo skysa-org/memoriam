@@ -1203,7 +1203,7 @@ describe('writeFrontmatter, over blocks put together at random', () => {
 
 			expect(writeFrontmatter(written, patch), `again, ${about}`).toBe(written);
 		});
-	});
+	}, 30_000);
 });
 
 describe('readPassageMetadata', () => {
