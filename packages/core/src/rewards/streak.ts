@@ -85,7 +85,6 @@ export const repairWords = (days: ReadonlyMap<string, DayActivity>, missed: stri
 	return Math.max(REPAIR_FLOOR, 2 * (median(before) ?? 0));
 };
 
-/* eslint-disable functional/no-let, functional/no-loop-statements, functional/immutable-data -- The replay updates state owned by this call and keeps the web bundle within budget. */
 /** The streak on `today`, from each day's practice, every device's summed (`dayTotals`). */
 export const streakOf = (
 	days: ReadonlyMap<string, DayActivity>,
@@ -95,6 +94,7 @@ export const streakOf = (
 	const first = [...days.keys()].sort().find((day) => practised(days.get(day)));
 	if (first === undefined || first > today) return NO_STREAK;
 
+	/* eslint-disable functional/no-let, functional/no-loop-statements, functional/immutable-data -- The replay updates state owned by this call and keeps the web bundle within budget. */
 	const kept = new Map<string, Kept>();
 	const reached = new Map<number, string>();
 	const comebacks: string[] = [];
@@ -172,6 +172,7 @@ export const streakOf = (
 		else miss(day);
 		settle(day);
 	}
+	/* eslint-enable functional/no-let, functional/no-loop-statements, functional/immutable-data */
 	const firstMiss = missed[0];
 	return {
 		length,
@@ -190,4 +191,3 @@ export const streakOf = (
 		}),
 	};
 };
-/* eslint-enable functional/no-let, functional/no-loop-statements, functional/immutable-data */
