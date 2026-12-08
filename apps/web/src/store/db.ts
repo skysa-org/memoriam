@@ -1,4 +1,6 @@
-import type { ProviderKind, SyncOperation } from '@memoriam/core';
+import type { CredentialRecord } from '@skysa/client';
+import type { ProviderKind } from '@skysa/protocol';
+import type { SyncOperation } from '@skysa/sync';
 import Dexie, { type Table } from 'dexie';
 
 import { letGoWhenFrozen } from './frozenTab.js';
@@ -8,17 +10,18 @@ import { watchForNewerTab } from './staleTab.js';
  * The local store. The app boots and renders from here before any network
  * call, and every read and write works offline. See docs/ARCHITECTURE.md §7.
  *
- * Rows mirror skysa-notes' (`NoteRecord`, keyed `[connectionId+id]`) so that
- * sync can be ported onto them unchanged when it arrives (§10): a "note" here
- * is any markdown file in the library — a passage, or a year's activity.
+ * Rows mirror skysa-notes' (`NoteRecord`, keyed `[connectionId+id]`), so that
+ * its sync store could be ported onto them; §10, "The web store", says where it
+ * differs. A "note" here is any markdown file in the library — a passage, or a
+ * year's activity.
  *
- * Until the first release, version 1 may still change. From then on a version
- * only adds, and what an older build wrote is carried forward by an upgrade.
+ * A version only adds, and what an older build wrote is carried forward by an
+ * upgrade.
  */
 
 /**
- * IndexedDB cannot index a boolean, and sync will need to find dirty rows by
- * index rather than by scanning every one. 0/1 it is.
+ * IndexedDB cannot index a boolean, and `dirty` is indexed, as it is in
+ * skysa-notes. 0/1 it is.
  */
 type Flag = 0 | 1;
 
@@ -134,7 +137,7 @@ export interface OpQueueRecord {
  * A file in the library that is not a passage: a picture, a PDF, anything the
  * user keeps beside them. Nothing here shows one or makes one; sync keeps a
  * row for each the remote has, so that renaming a collection takes them with
- * it (§10, "Files, kept dormant").
+ * it (§10, "Files beside passages").
  */
 export interface FileRecord {
 	connectionId: string;
@@ -158,21 +161,9 @@ export interface FileBytesRecord {
 	lastUsedAt: number;
 }
 
-/**
- * The credential that proves this device's right to a connection
- * (`store/credentials.ts`), keyed by the connection it reaches, or by
- * `PENDING_CREDENTIAL_ID` while a connect is on its way to the provider.
- */
-export interface CredentialRecord {
-	id: string;
-	/** `sk1_…`. Never logged, put in a URL, or shown. */
-	credential: string;
-	provider: ProviderKind;
-	createdAt: number;
-}
-
-/** The id a credential is kept under until the server says which connection it reaches. */
-export const PENDING_CREDENTIAL_ID = 'pending';
+// A credential this device holds is a row of `credentials`, defined beside the
+// functions over it, which are the kit's (`@skysa/client`).
+export type { CredentialRecord } from '@skysa/client';
 
 interface PreferenceRecord {
 	key: string;

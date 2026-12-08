@@ -1,4 +1,4 @@
-import { cell } from '@memoriam/core';
+import { cell } from '@skysa/storage';
 import { type RefObject, useEffect } from 'react';
 
 import { useLatest } from '../../hooks/useLatest.js';
@@ -7,18 +7,15 @@ import { useLatest } from '../../hooks/useLatest.js';
  * A press on the page around a dialog, begun there and let go there, is its
  * way out: not one begun in the dialog — a drag across a field's text, or a
  * row of the command palette's — that ends outside it, nor one begun outside
- * that ends in it. Not while `busy`: what the dialog is
- * doing is not to be walked away from.
+ * that ends in it.
  */
 export const usePressOutside = (
 	backdrop: RefObject<HTMLElement | null>,
-	onClose: (() => void) | undefined,
-	busy?: boolean
+	onClose: (() => void) | undefined
 ): void => {
 	// Read as the press ends, not subscribed on: a draw between its start and
 	// its end — a parent's handler made anew — would forget where it began.
 	const close = useLatest(onClose);
-	const waiting = useLatest(busy);
 	useEffect(() => {
 		const element = backdrop.current;
 		if (element === null) return undefined;
@@ -33,7 +30,7 @@ export const usePressOutside = (
 		const onClick = (event: MouseEvent) => {
 			const outside = began.current && event.target === element;
 			began.current = false;
-			if (outside && waiting.current !== true) close.current?.();
+			if (outside) close.current?.();
 		};
 		element.addEventListener('pointerdown', onDown);
 		element.addEventListener('pointerup', onUp);
@@ -43,5 +40,5 @@ export const usePressOutside = (
 			element.removeEventListener('pointerup', onUp);
 			element.removeEventListener('click', onClick);
 		};
-	}, [backdrop, close, waiting]);
+	}, [backdrop, close]);
 };
