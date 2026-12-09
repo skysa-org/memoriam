@@ -292,7 +292,10 @@ Today shows each as a bar: the reviews done today out of those done and still du
 **Streak** (`rewards/streak.ts`):
 - A day counts once any pass is finished on it, on any device.
   Today is never missed: it is not over.
-- Each 7 days practised in a row earns a freeze, and at most 2 are held.
+- A streak that begins on or after 2026-12-01 starts with one freeze already banked.
+  A short streak is easy to lose, and slack at the start is what helps people keep going (`docs/research.md` §5).
+  A streak that began before that day is left as it was: the freeze comes when the next streak begins, and the days already practised are not rewritten.
+- Each 7 days practised in a row earns another freeze, and at most 2 are held.
   A freeze is spent by itself on a day missed.
 - A day missed with no freeze to spend can be mended within the 2 days after it by a day of twice the usual practice: words typed at least double the median of the 28 practised days before the miss, and at least 40.
   Until the window closes, the streak stands and Today says how to keep it.
