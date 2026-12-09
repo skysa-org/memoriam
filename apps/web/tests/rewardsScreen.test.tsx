@@ -221,8 +221,10 @@ describe('quiet mode', () => {
 		const box = await screen.findByRole('checkbox', { name: 'Quiet mode', checked: false });
 		expect((await readSettings(db)).quiet).toBe(false);
 		await user.click(box);
+		await waitFor(async () => {
+			expect((await readSettings(db)).quiet).toBe(true);
+		});
 		await screen.findByRole('checkbox', { name: 'Quiet mode', checked: true });
-		expect((await readSettings(db)).quiet).toBe(true);
 	});
 
 	it('hides the streak and its freezes, and shows them again once it is off', async () => {
