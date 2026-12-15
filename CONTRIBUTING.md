@@ -10,7 +10,7 @@ propose the edit in the same pull request.
 
 ## Getting it running
 
-You need Node 22.13 or later, and pnpm 10 (`corepack enable`).
+You need Node 22.22.2 or later, and pnpm 10 (`corepack enable`).
 
 ```bash
 pnpm install
@@ -29,7 +29,7 @@ pnpm verify   # format:check + lint + typecheck + knip + test
 
 CI runs the same checks, plus `pnpm build` and `pnpm size` (the web app's size budget), a check that
 the generated files (the route tree, the Worker's types) match their sources, the tests again on
-Node 22.13, and `pnpm audit --prod` for information only.
+Node 22.22.2, and `pnpm audit --prod` for information only.
 
 What a change is expected to carry:
 
