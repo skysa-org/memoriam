@@ -670,7 +670,7 @@ describe('connected', () => {
 		const reconnecting: Partial<SchedulerStatus>[] = [
 			{ phase: 'attention', refusal: 'credential_required' },
 			{ phase: 'attention', refusal: 'credential_revoked' },
-			// The provider refused a fresh token too (the engine's `paused`).
+			{ phase: 'attention', refusal: 'reauthorize_required' },
 			{ phase: 'attention', error: 'authorization required' },
 		];
 		await reconnecting.reduce(async (prior, status) => {
@@ -1063,6 +1063,9 @@ describe('connected', () => {
 		showSettings({ client, scheduler, connectReturn: holding() });
 
 		expect(await screen.findByText('Sync is for members of the reading group.')).toBeTruthy();
+		await act(async () => {
+			// Let the scheduler subscription take effect before sending reports.
+		});
 		// The provider wants the account asked again, and the run that follows can
 		// start in the same turn. React paints only the last snapshot.
 		act(() => {

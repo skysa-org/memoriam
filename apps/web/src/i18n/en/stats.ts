@@ -17,7 +17,7 @@ export const stats = {
 			other: '{count} freezes held.',
 		},
 		freezesHint:
-			'A freeze keeps your streak going on a day you miss. You earn one for every 7 days in a row, and can hold 2.',
+			'One freeze per miss. Start with 1, earn 1 per 7 days in a row, and hold up to 2.',
 		rest: 'Your rest day neither counts nor breaks it.',
 	},
 	heat: {

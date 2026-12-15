@@ -45,6 +45,8 @@ export {
 
 export { type ChunkedPassage, chunkPassage } from './passage/chunk.js';
 
+export { cleanPaste } from './passage/clean.js';
+
 export { editedProgress, fillGaps } from './passage/remap.js';
 
 export type { PassageLine, PassageWord } from './passage/text.js';
@@ -72,6 +74,8 @@ export {
 } from './practice/typing.js';
 
 export { addDays, daysBetween, localDay } from './day.js';
+
+export { dailyCalendar, type DailyCalendar } from './calendar.js';
 
 export { isLearnt, learningPass } from './practice/learn.js';
 

@@ -8,14 +8,15 @@ import {
 } from '@memoriam/core';
 import { ROOT } from '@skysa/storage';
 import { createMemoryHistory, RouterProvider } from '@tanstack/react-router';
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
 
+import { COARSE_POINTER } from '../src/components/ui/layout.js';
 import { createAppRouter } from '../src/router.js';
 import { db } from '../src/store/db.js';
 import { createPassage } from '../src/store/passages.js';
-import { readSettings } from '../src/store/settings.js';
+import { readSettings, saveSetting } from '../src/store/settings.js';
 
 /** The day's practice, from Today, through the app's own router. */
 
@@ -77,8 +78,9 @@ describe('the day’s session', () => {
 		expect(await screen.findByText('0 of 1 review')).toBeTruthy();
 		await user.click(screen.getByRole('link', { name: 'Start' }));
 		expect(await screen.findByText(/Review · Part 1 of 1/)).toBeTruthy();
-		// Bare: nothing to see until it is typed.
+		// Bare: nothing to see until it is typed, and the caret is not a word.
 		expect(document.querySelectorAll('.chunk-view .chunk-word')).toHaveLength(0);
+		expect(document.querySelector('.chunk-caret')?.getAttribute('aria-hidden')).toBe('true');
 
 		await user.click(screen.getByRole('button', { name: 'Start' }));
 		await user.keyboard('jw');
@@ -130,6 +132,84 @@ describe('the day’s session', () => {
 			// Its review stays where the lapse put it.
 			expect(entry?.due).toBe(due);
 		});
+	});
+
+	it('announces a miss and a hint without naming a word still hidden', async () => {
+		const user = userEvent.setup();
+		// Level 4 hides every word as a placeholder, so a leak would be on screen.
+		await add('{ level: 4 }');
+		open('/session');
+
+		await user.click(await screen.findByRole('button', { name: 'Start' }));
+		const hidden = () => [...document.querySelectorAll('.chunk-word')];
+		expect(hidden().map((word) => word.getAttribute('aria-hidden'))).toEqual(['true', 'true']);
+		expect(
+			screen.getByRole('textbox', { name: 'Type the first letter of each word' })
+		).toBeTruthy();
+
+		await user.keyboard('x');
+		const missed = await screen.findByText('You missed the word Jesus.');
+		expect(missed.getAttribute('aria-live')).toBe('polite');
+		expect(missed.textContent).not.toContain('wept');
+		const wept = hidden().find((word) => word.textContent === 'wept');
+		expect(wept?.getAttribute('aria-hidden')).toBe('true');
+
+		// The missed word is still typed, then a hint is asked for.
+		await user.keyboard('j');
+		await user.click(screen.getByRole('button', { name: 'Hint' }));
+		const outlined = await screen.findByText('A hint appeared: the word is outlined.');
+		expect(outlined.closest('[aria-live="polite"]')).toBeTruthy();
+		expect(outlined.textContent).not.toContain('wept');
+
+		await user.click(screen.getByRole('button', { name: 'Hint' }));
+		const shown = await screen.findByText('A hint appeared: the word is wept.');
+		expect(shown.getAttribute('aria-live')).toBe('polite');
+		expect(
+			screen.getByRole('textbox', { name: 'Type the first letter of each word' })
+		).toBeTruthy();
+	});
+
+	it('does not announce a miss for a touch slip followed by another wrong key', async () => {
+		vi.stubGlobal('matchMedia', (query: string) => ({
+			matches: query === COARSE_POINTER,
+			addEventListener: vi.fn(),
+			removeEventListener: vi.fn(),
+		}));
+		onTestFinished(() => {
+			vi.unstubAllGlobals();
+		});
+		const user = userEvent.setup();
+		await saveSetting(db, 'slips', true);
+		await add('{ level: 4 }');
+		open('/session');
+
+		await user.click(await screen.findByRole('button', { name: 'Start' }));
+		const feedback = document.querySelector('.practice-stage [aria-live="polite"]');
+		await user.keyboard('h'); // Next to J on the touch keyboard.
+		expect(document.querySelector('.chunk-word.current.wrong')?.textContent).toBe('Jesus');
+		expect(feedback?.textContent).toBe('');
+
+		await user.keyboard('x');
+		expect(feedback?.textContent).toBe('');
+	});
+
+	it('announces a miss when one input event has the wrong letter then the right one', async () => {
+		const user = userEvent.setup();
+		await add('{ level: 4 }');
+		open('/session');
+
+		await user.click(await screen.findByRole('button', { name: 'Start' }));
+		const capture = screen.getByRole('textbox', { name: 'Type the first letter of each word' });
+		fireEvent.input(capture, { target: { value: 'xj' } });
+		expect(document.querySelector('.chunk-word.current')?.textContent).toBe('wept');
+		const missed = screen.getByText('You missed the word Jesus.');
+		expect(missed.getAttribute('aria-live')).toBe('polite');
+
+		fireEvent.input(capture, { target: { value: 'xw' } });
+		expect(screen.getByText('You recalled 0 of 2 words.')).toBeTruthy();
+		expect(screen.getByText('You missed the word wept.').getAttribute('aria-live')).toBe(
+			'polite'
+		);
 	});
 
 	it('says so when there is nothing to do', async () => {

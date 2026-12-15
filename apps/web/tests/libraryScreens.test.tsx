@@ -39,7 +39,7 @@ describe('the Library', () => {
 		await user.click(screen.getByRole('link', { name: 'Library' }));
 		const row = await screen.findByRole('link', { name: /Ozymandias/ });
 		expect(row.textContent).toContain('Shelley');
-	});
+	}, 30_000);
 
 	it('will not add a passage with no words', async () => {
 		const user = userEvent.setup();

@@ -504,7 +504,7 @@ What Memoriam does with each finding.
 | FSRS beats the alternatives (§3.4) | ts-fsrs for each chunk, with 0.9 retention by default. Presets 0.85, 0.9, 0.95; longest interval 365 days | `schedule/fsrs.ts` |
 | Grading from errors and hesitations (§3.7) | Fully automatic grades, from the table in §3.7 | `practice/grade.ts` |
 | A score per passage (§3.6) | Mastery % (the share of words in learnt chunks) and memory health (mean predicted recall) | `rewards/mastery.ts` |
-| Forgiving streaks, slack, no guilt (§5) | Freezes earned by practising (one per 7 days, at most 2 held), a 48-hour repair, an optional rest day | `rewards/activity.ts` |
+| Forgiving streaks, slack, no guilt (§5) | A new streak starts with one freeze (from 2026-12-01; a streak already under way is left as it was), then one per 7 days, at most 2 held, a 48-hour repair, and an optional rest day | `rewards/streak.ts` |
 | Informational feedback (§5) | A heat map of missed words, an activity heat map, and milestone badges for keeping material remembered, not for volume | `rewards/badges.ts` |
 | First letters overstate recall (§2.2) | An occasional full-recall check, planned for Phase 3 | — |
 | First letters do not exist in some scripts | Chinese, Japanese, Korean and Thai are not supported in v1: their words are not typed by a first letter | `passage/tokenize.ts` |

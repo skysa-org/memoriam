@@ -18,7 +18,7 @@ checkBudget({
 	dist: fileURLToPath(new URL('../dist/', import.meta.url)),
 	budget: {
 		largestChunk: 135 * KB,
-		allScripts: 298 * KB,
+		allScripts: 300 * KB,
 		pages: { 'index.html': 266 * KB },
 		allStyles: 5.2 * KB,
 	},

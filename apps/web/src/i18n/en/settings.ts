@@ -80,4 +80,15 @@ export const settings = {
 		none: 'None',
 		hint: 'A day of the week that neither counts toward your streak nor breaks it.',
 	},
+	reminder: {
+		title: 'Daily reminder',
+		label: 'Remind me daily at',
+		hint: 'Downloads a calendar file for your own calendar app. Nothing is sent anywhere, and it works offline.',
+		download: 'Download the calendar file',
+		downloaded:
+			'Saved as {name}. Add it to your calendar, and it reminds you at this time each day.',
+		invalid: 'Choose a time of day first.',
+		summary: 'Practise Memoriam',
+		description: 'Open Memoriam and practise what is due: {url}',
+	},
 } as const;
