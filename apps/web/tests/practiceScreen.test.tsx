@@ -61,6 +61,35 @@ describe('practice', () => {
 		});
 	});
 
+	it('begins the first pass on the first letter typed, without Start', async () => {
+		const user = userEvent.setup();
+		const passage = await add();
+		open(`/practice/${passage.id}`);
+
+		await screen.findByRole('button', { name: 'Start' });
+		const capture = screen.getByRole('textbox', { name: 'Type the first letter of each word' });
+		expect(document.activeElement).toBe(capture);
+
+		await user.keyboard('jw');
+		expect((await screen.findByRole('status')).textContent).toContain(
+			'You recalled 2 of 2 words.'
+		);
+	});
+
+	it('counts a wrong first letter typed before Start as a miss', async () => {
+		const user = userEvent.setup();
+		const passage = await add();
+		open(`/practice/${passage.id}`);
+
+		await screen.findByRole('button', { name: 'Start' });
+		await user.keyboard('x');
+		expect(document.querySelector('.chunk-word.wrong')?.textContent).toBe('Jesus');
+		await user.keyboard('jw');
+		expect((await screen.findByRole('status')).textContent).toContain(
+			'You recalled 1 of 2 words.'
+		);
+	});
+
 	it('shows a word in red on a wrong letter, and counts it missed', async () => {
 		const user = userEvent.setup();
 		const passage = await add();
