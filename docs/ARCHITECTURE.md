@@ -26,7 +26,7 @@ Cite by anchor from now on; a citation such as `§10, "Push timing"` still works
 | Phasing | Phase 1: a complete app on one device, with export and import. Phase 2: optional sync to Dropbox, Google Drive or OneDrive, through the shared kit's engine and Worker (§10) |
 | Grading | Fully automatic, from misses, hints and hesitations. The user does not grade themselves |
 | A wrong key | Shows the correct word at once, in red. The user then types its letter, and it counts as one miss |
-| Rewards | Moderate, and informational rather than controlling (`docs/research.md` §5): a forgiving streak, mastery and memory health per passage, a due queue, an activity heat map, milestone badges |
+| Rewards | Moderate, and informational rather than controlling (`docs/research.md` §5): a forgiving streak, mastery and memory health per passage, a due queue, an activity heat map, milestone badges. Quiet mode hides the streak and badges; the counting of both continues |
 | Licence | AGPL-3.0-only, with a CLA (§13) |
 
 <a id="content"></a><a id="s2"></a>
@@ -41,6 +41,12 @@ An apostrophe between letters (`don’t`, `shepherd’s`) or a point or comma be
 A hyphen parts two words: `well-known` is typed `w`, `k`.
 Everything else (spaces, quotes, dashes, punctuation) is shown and never typed.
 A word's key is its first letter or digit, lowercased, without accents, and folded (`ß` is `s`, `æ` is `a`, `ς` is `σ`, Hebrew final forms are their letters).
+
+**A paste.** A verse number, a bracketed footnote marker, a page number on its own line, or a word split by a hyphen at a line break is not part of the passage.
+`cleanPaste` takes those out.
+A year, or any other number inside a sentence, stays, because that number is a word.
+A hyphen at the end of a line, with the word continuing in lowercase on the next, is taken for a word the line broke in two, and the hyphen goes with the break.
+The editor shows the text before and after, and changes the passage only when the user accepts.
 
 **Words are found by a fixed regular expression over Unicode properties, not by `Intl.Segmenter`.**
 Chunk keys are hashes of the words, and `chunker` promises that the same text is cut into the same chunks on every device, now and later.
@@ -268,6 +274,7 @@ Once all of it is learnt, it can be run through whole, section by section, in ru
 
 **Settings** are kept per device in `prefs`, like the typist's pace, each one of a few choices: desired retention (0.85, 0.90, 0.95), new words a day (20, 30, 50, 80, 120), the longest interval (90, 180, 365 days), and whether a slip on a touch keyboard is forgiven.
 A value that is none of the choices reads as the default.
+Quiet mode, off unless it is turned on, hides the streak and the badges and leaves the counting of both as it is (§6).
 
 **No derived tables yet.** The day's plan is worked out in memory from the passages each time one changes (`apps/web/src/store/schedule.ts`): each is cut into chunks and its progress laid against them.
 A library would have to be large for this to be slow.
@@ -285,7 +292,10 @@ Today shows each as a bar: the reviews done today out of those done and still du
 **Streak** (`rewards/streak.ts`):
 - A day counts once any pass is finished on it, on any device.
   Today is never missed: it is not over.
-- Each 7 days practised in a row earns a freeze, and at most 2 are held.
+- A streak that begins on or after 2026-12-01 starts with one freeze already banked.
+  A short streak is easy to lose, and slack at the start is what helps people keep going (`docs/research.md` §5).
+  A streak that began before that day is left as it was: the freeze comes when the next streak begins, and the days already practised are not rewritten.
+- Each 7 days practised in a row earns another freeze, and at most 2 are held.
   A freeze is spent by itself on a day missed.
 - A day missed with no freeze to spend can be mended within the 2 days after it by a day of twice the usual practice: words typed at least double the median of the 28 practised days before the miss, and at least 40.
   Until the window closes, the streak stands and Today says how to keep it.
@@ -319,6 +329,11 @@ The app writes each one derived and not yet recorded into this year's activity f
 Both keep still under `prefers-reduced-motion`.
 
 **Progress screen:** the streak and freezes, the practice heat map, totals (words and passages learnt, minutes, passes), each passage's mastery and health, and every badge, earned or how to earn it.
+
+**Quiet mode** (`rewards.quiet` in `prefs`, off by default) hides the streak, its flame and the badges on Today, on Progress, in the notice when a badge is earned, and on a word-perfect run.
+The days are still counted, and a badge is still written down when it is earned, so turning it off shows them as they stand.
+Mastery, memory health and the practice heat map stay.
+A day the streak kept without practice is not marked on the heat map while quiet mode is on.
 
 <a id="local-store-and-the-app"></a><a id="s7"></a>
 ## 7. Local store and the app
@@ -450,6 +465,11 @@ A command is registered again only when what the palette shows of it changes (it
     "Not now" puts it off for three days.
     An export from anywhere notes the day.
     A library that syncs is not reminded: it is kept in the user's own storage as well.
+
+<a id="practice-reminder"></a>
+- **A daily reminder is a calendar file.** A PWA cannot schedule a local notification, and Web Push would need a server that then knows when someone practises.
+  Settings offers a time and downloads an iCalendar file (`packages/core/src/calendar.ts`) for one daily event at that time, in floating local time, whose URL opens the app.
+  The file is built in the browser, nothing is sent anywhere, and the user's own calendar app is what rings.
 
 <a id="security"></a><a id="s9"></a>
 ## 9. Security
@@ -677,7 +697,9 @@ What is this app's:
     From twenty passages (`PROGRESS_FROM`, the kit's client's) it says how many it has found, received or sent.
     A run of a few is not counted, so an edit's sync does not flash a number;
   - paused, or offline, or retrying;
-  - what needs attention, with the change that is stuck, or "Connect again" when connecting the account again is the answer (`needsReconnect` in `sync/status.ts`, as skysa-notes': the server or the provider wants the account asked again, or the credential reaches nothing).
+  - what needs attention, with the change that is stuck, or "Connect again" when connecting the account again is the answer.
+    In phase `attention`, `needsReconnect` in `sync/status.ts` accepts `credential_required`, `credential_revoked` and `reauthorize_required`.
+    It also accepts `authorization required` when `refusal` is absent, as the pinned `@skysa/client` 1.1.0 scheduler reports when a freshly issued token is refused.
     That sentence is drawn in the colour of an error, since sync has stopped until it is done.
     This Connect again is not behind the operator's gate, as the one under a policy's refusal is: the account was let in, and connecting it again is how it comes back.
     Where the gate asks for a code, required or not, the code's line is under it (`CodeBeside`): the code held, until when, and "Use another", or "Have a code? Enter it", so a policy that let the account in by one code can be given another without disconnecting first (memoriam#45, decided 2026-11-15).
@@ -786,6 +808,7 @@ apps/web/              the PWA
     archive/           zip export and import
     commands/          command registry, chords, palette
     i18n/              t(), rich(), and the English catalog
+    sample/            Psalm 23, offered when the library is empty
     install/           the install banner
     styles/            the stylesheet, a file a part, imported in order by index.css
   tests/               support/ for what the tests share: a fresh database, a connection, the
@@ -799,7 +822,8 @@ packages/core/         framework-free TypeScript: browser, Node and Workers
     appFolder.ts       syncsHidden: the hidden paths the kit's engine syncs all the same
     hash.ts            chunk keys
     day.ts             days as the user counts them, YYYY-MM-DD in local time
-    passage/           body grammar, tokenizer, chunker, remap
+    calendar.ts        a daily reminder as an iCalendar file
+    passage/           body grammar, tokenizer, chunker, paste cleaner, remap
     progress/          frontmatter codec, passage merge
     names/             a passage's name, slugged; passages.ts for its extension and a copy's name
     sync/              a conflict copy's contents, the merge

@@ -3,6 +3,8 @@ export const today = {
 	title: 'Today',
 	/** Before any passage has been added. */
 	empty: 'Nothing to learn yet. Add a passage to your library to begin.',
+	/** Offered then: one tap adds it and opens practice. */
+	sample: 'Try it with Psalm 23 (KJV)',
 	add: 'Add a passage',
 	streak: {
 		one: '{count}-day streak',

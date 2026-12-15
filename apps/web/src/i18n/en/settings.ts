@@ -28,6 +28,10 @@ export const settings = {
 		label: 'Forgive slips of the finger',
 		hint: 'On a touch keyboard, a key next to the right one is not counted as a miss.',
 	},
+	quiet: {
+		label: 'Quiet mode',
+		hint: 'Hides the streak and badges. They keep being counted, and mastery and memory health stay.',
+	},
 	backup: {
 		title: 'Backup',
 		hint: 'Your passages and progress are kept in this browser, on this device. Export a backup now and then, and keep it somewhere safe.',
@@ -75,5 +79,16 @@ export const settings = {
 		label: 'Rest day',
 		none: 'None',
 		hint: 'A day of the week that neither counts toward your streak nor breaks it.',
+	},
+	reminder: {
+		title: 'Daily reminder',
+		label: 'Remind me daily at',
+		hint: 'Downloads a calendar file for your own calendar app. Nothing is sent anywhere, and it works offline.',
+		download: 'Download the calendar file',
+		downloaded:
+			'Saved as {name}. Add it to your calendar, and it reminds you at this time each day.',
+		invalid: 'Choose a time of day first.',
+		summary: 'Practise Memoriam',
+		description: 'Open Memoriam and practise what is due: {url}',
 	},
 } as const;

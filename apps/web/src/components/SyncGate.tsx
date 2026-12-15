@@ -1,6 +1,14 @@
 import { type ApiClient, connectCodeHeldUntil, watchConnectCode } from '@skysa/client';
 import { type ConnectGate, MAX_CONNECT_CODE } from '@skysa/protocol';
-import { type ReactNode, type RefObject, useEffect, useId, useRef, useState } from 'react';
+import {
+	type ReactNode,
+	type RefObject,
+	useEffect,
+	useId,
+	useLayoutEffect,
+	useRef,
+	useState,
+} from 'react';
 
 import { formatMoment } from '../i18n/dates.js';
 import { t } from '../i18n/t.js';
@@ -26,15 +34,16 @@ type Client = Pick<ApiClient, 'checkConnectCode'>;
 const LONGEST_TIMER_MS = 2 ** 31 - 1;
 
 /**
- * Until when this device holds a code the gate took, read at every render:
- * another tab can take or drop one, and the hold ends by the clock, each with
- * a render. A hold may run a year, longer than a timer can count, so the timer
- * wakes at its longest and is set again from there.
+ * Until when this device holds a code the gate took, read at every render.
+ * Another tab can take or drop one, and the hold ends by the clock, each with
+ * a render. Watched in a layout effect, so a drop in the turn the line appears
+ * is still seen. A hold may run a year, longer than a timer can count, so the
+ * timer wakes at its longest and is set again from there.
  */
 const useHeldUntil = (): number | undefined => {
 	const until = connectCodeHeldUntil();
 	const [woken, setWoken] = useState(0);
-	useEffect(
+	useLayoutEffect(
 		() =>
 			watchConnectCode(() => {
 				setWoken((n) => n + 1);

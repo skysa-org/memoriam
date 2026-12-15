@@ -12,7 +12,8 @@ import { useSettings } from '../store/settings.js';
 
 /**
  * Progress: the streak, practice by the day, what is learnt, and the badges
- * (docs/ARCHITECTURE.md §6). Informative, never a scolding.
+ * (docs/ARCHITECTURE.md §6). Quiet mode leaves out the streak and the badges.
+ * Informative, never a scolding.
  */
 
 /** Weeks of practice shown: half a year, which still fits a phone. */
@@ -113,19 +114,21 @@ const Stats = () => {
 			<header className="screen-header">
 				<h1>{t('stats.title')}</h1>
 			</header>
-			<StreakCard rewards={rewards} rest={settings.restDay !== undefined} />
+			{!settings.quiet && (
+				<StreakCard rewards={rewards} rest={settings.restDay !== undefined} />
+			)}
 			<section className="stats-card" aria-labelledby="stats-heat">
 				<h2 id="stats-heat">{t('stats.heat.title')}</h2>
 				<Heatmap
 					days={rewards.days}
 					today={rewards.today}
-					kept={rewards.streak.kept}
 					weeks={WEEKS}
+					{...(settings.quiet ? {} : { kept: rewards.streak.kept })}
 				/>
 			</section>
 			<Totals rewards={rewards} />
 			<Passages rewards={rewards} />
-			<Badges rewards={rewards} />
+			{!settings.quiet && <Badges rewards={rewards} />}
 		</main>
 	);
 };

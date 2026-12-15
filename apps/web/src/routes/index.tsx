@@ -6,14 +6,16 @@ import { Icon } from '../components/Icon.js';
 import { ErrorScreen } from '../components/shell/ErrorScreen.js';
 import { formatDay } from '../i18n/dates.js';
 import { t } from '../i18n/t.js';
+import { SampleOffer } from '../sample/SampleOffer.js';
 import { useLibrary } from '../store/hooks.js';
 import { type Rewards, useRewards } from '../store/rewards.js';
 import { type DayPlan, planCounts, useDayPlan } from '../store/schedule.js';
+import { useSettings } from '../store/settings.js';
 
 /**
- * What there is to practise today, and the way into it: the streak, the day's
- * goal — the reviews due, and the day's new words (docs/ARCHITECTURE.md §6) —
- * and Start.
+ * What there is to practise today, and the way into it: the streak, unless
+ * quiet mode hides it, the day's goal — the reviews due, and the day's new
+ * words (docs/ARCHITECTURE.md §6) — and Start.
  */
 
 const StreakLine = ({ streak }: Readonly<{ streak: Streak }>) => {
@@ -88,7 +90,13 @@ const Today = () => {
 	const library = useLibrary();
 	const plan = useDayPlan();
 	const rewards = useRewards();
-	if (library === undefined || plan === undefined || rewards === undefined) {
+	const settings = useSettings();
+	if (
+		library === undefined ||
+		plan === undefined ||
+		rewards === undefined ||
+		settings === undefined
+	) {
 		return <main className="screen" aria-busy="true" />;
 	}
 	return (
@@ -96,14 +104,18 @@ const Today = () => {
 			<header className="screen-header">
 				<h1>{t('today.title')}</h1>
 			</header>
-			<StreakLine streak={rewards.streak} />
+			{!settings.quiet && <StreakLine streak={rewards.streak} />}
 			{library.count === 0 && (
 				<>
 					<p className="empty">{t('today.empty')}</p>
-					<Link to="/new" search={{}} className="button primary">
-						<Icon name="plus" />
-						{t('today.add')}
-					</Link>
+					{/* `practice-actions` already stacks these; the size budget has no room for a new rule. */}
+					<div className="practice-actions">
+						<SampleOffer screen="today" />
+						<Link to="/new" search={{}} className="button">
+							<Icon name="plus" />
+							{t('today.add')}
+						</Link>
+					</div>
 				</>
 			)}
 			{library.count > 0 && <Goal plan={plan} rewards={rewards} />}

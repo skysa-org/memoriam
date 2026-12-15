@@ -55,7 +55,7 @@ describe('the practice heat map', () => {
 			/>
 		);
 
-		const map = screen.getByRole('img', {
+		const map = screen.getByRole('group', {
 			name: 'Practice over the last 2 weeks: 1 day practised.',
 		});
 		const practised = screen.getByRole('button', { name: nameOf('2026-11-30', 40) });

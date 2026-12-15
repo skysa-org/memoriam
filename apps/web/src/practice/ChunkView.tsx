@@ -1,6 +1,7 @@
-import type { PassageWord, Shown, Typing } from '@memoriam/core';
+import type { Shown, Typing } from '@memoriam/core';
 
 import type { ShownLine } from '../components/shownPassage.js';
+import { t } from '../i18n/t.js';
 
 /**
  * A chunk being typed: each word as far as the pass has got (docs/ARCHITECTURE.md
@@ -21,8 +22,15 @@ const stateOf = (typing: Typing, shown: Shown, at: number): State => {
 	return typing.hint === 'outline' ? 'outline' : shown;
 };
 
-/** Whether a word's text can be read: everything but a placeholder and the bare top level. */
-const legible = (state: State): boolean => state !== 'placeholder' && state !== 'bare';
+/**
+ * A miss and a full hint reveal the word. An outline leaves its name hidden.
+ */
+export const announcementOf = ({ effect, wrong, hint }: Typing, word?: string): string => {
+	if (word === undefined) return '';
+	if (effect === 'wrong' && wrong === 'miss') return t('practice.missed', { word });
+	if (effect !== 'hint') return '';
+	return hint === 'outline' ? t('practice.hintOutline') : t('practice.hintWord', { word });
+};
 
 export const ChunkView = ({
 	lines,
@@ -51,24 +59,22 @@ export const ChunkView = ({
 		}}
 	>
 		{lines.map((line) => {
-			const at = (word: PassageWord) => word.index - start;
-			const states = line.words.map((word) =>
-				stateOf(typing, shown[at(word)] ?? 'word', at(word))
-			);
 			const first = line.words[0];
 			// At the top level a line is not there until its first word is reached.
 			if (
 				first === undefined ||
-				(states[0] === 'bare' && at(first) > typing.results.length)
+				(first.index - start > typing.results.length &&
+					shown[first.index - start] === 'bare')
 			) {
 				return null;
 			}
 			return (
 				<span key={first.index} className="chunk-line">
 					{line.lead}
-					{line.words.map((word, n) => {
-						const state = states[n] ?? 'word';
-						const current = at(word) === typing.results.length;
+					{line.words.map((word) => {
+						const at = word.index - start;
+						const state = stateOf(typing, shown[at] ?? 'word', at);
+						const current = at === typing.results.length;
 						if (state === 'bare') {
 							return current ? (
 								<span key={word.index} className="chunk-caret" aria-hidden="true" />
@@ -78,7 +84,7 @@ export const ChunkView = ({
 							<span key={word.index}>
 								<span
 									className={`chunk-word ${state}${current ? ' current' : ''}`}
-									aria-hidden={legible(state) ? undefined : true}
+									aria-hidden={state === 'placeholder' || undefined}
 								>
 									{word.text}
 								</span>
