@@ -124,6 +124,30 @@ describe('the Library', () => {
 		expect((await db.notes.get(['local', passage.id]))?.title).toBe('Psalm 23');
 	});
 
+	it('asks about a second way out while asking about the first, and strands neither', async () => {
+		const user = userEvent.setup();
+		const passage = await createPassage(db, {
+			title: 'Psalm 23',
+			reference: '',
+			collection: '',
+			text: 'The Lord is my shepherd',
+		});
+		const router = open(`/edit/${passage.id}`);
+
+		await user.type(await screen.findByRole('textbox', { name: 'Title' }), ', changed');
+		const first = router.navigate({ to: '/library' });
+		await screen.findByRole('alertdialog');
+		const second = router.navigate({ to: '/settings' });
+		await user.click(
+			within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Discard' })
+		);
+		await Promise.all([first, second]);
+
+		expect(await screen.findByRole('heading', { name: 'Settings' })).toBeTruthy();
+		await user.click(screen.getByRole('link', { name: 'Library' }));
+		expect(await screen.findByRole('heading', { name: 'Library' })).toBeTruthy();
+	});
+
 	it('names a collection that is there already, rather than make a second', async () => {
 		const user = userEvent.setup();
 		open('/library');
