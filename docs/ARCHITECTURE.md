@@ -236,9 +236,11 @@ The web app stores a row under its `id`, so a wrong id is not a wrong field but 
 It has to be right or absent; absent costs a fresh UUID, and for a file at a path the app knows, nothing, since import then matches by path.
 A recovered id can be wrong in three ways, none of which looks wrong:
 - An unterminated quote on its line recovers the value a character short, so the parser's error positions are asked whether one falls inside the id's own range.
+  `yaml` gives a null `range` to a node the parser synthesized rather than read, so there is no position to compare an error against.
 - Prose taken for a mapping, such as `id: the blue notebook`: in a repaired block, a value with whitespace in it is declined.
   A well-formed file saying `id: my note id` means it, and it is read.
 - A value that is not a string: YAML reads `id: 0123` as 123 and `id: 1e5` as 100000, so two files would share an id; any id that is not a string is declined.
+- An `id` given by an alias is read as the value it points at, by the writer as by `readFrontmatter`.
 
 An id the app declined, such as a numeric Zettelkasten `id: 202409141302`, is the user's own: `writeFrontmatter` never sets an id over it, and a conflict copy keeps it rather than writing a fresh one over it (`sync/conflicts.ts`).
 
@@ -263,10 +265,12 @@ An id the app declined, such as a numeric Zettelkasten `id: 202409141302`, is th
 <a id="frontmatter-writing"></a>
 **Writing frontmatter** (`markdown/frontmatter/write.ts`, pinned in `packages/core/tests/markdown/frontmatter.test.ts`).
 - Only a block that parses without an error, as a mapping, is written: a scalar or a sequence cannot take keys, and would throw rather than drop the patch.
+  A block of comments only reads as null, and is editable: `doc.set` makes the mapping.
 - A patch is compared with the file as `readFrontmatter` reads it, since the store writes every field it holds on every save and cannot know which the user touched.
   `tags: work, home` is left as it is when the patch says those two tags, and a time is compared as an instant, through the same `readTime`, so a spelling is never respelled in one browser and not another.
 - A `created` the file has is never written over, a time or not: when a note was made does not change, and a store holding another value holds a wrong one (WebKit once wrote the import day over a `created` it could not read, and another device wrote it back).
   Only a `created` the file lacks, or names with nothing after it, is filled in; `updated` is the app's to change on every save.
+- A key with nothing after it, `id:` included, is not a value anyone wrote, and is filled in.
 - `progress` is compared as JSON, order included, so a block in another order is rewritten in passage order on the next pass.
 - Only the lines of the changed keys are replaced, from the bottom up, and a key the file lacked goes under its last pair.
   If the spliced text does not mean what the whole block written afresh means (a deleted pair's blank line under a `|+` or `>+` scalar parses as one more line of it), the block is written whole.
@@ -591,6 +595,8 @@ A day the streak kept without practice is not marked on the heat map while quiet
 - `device.id` in `prefs` is this device's name for itself: eight characters of lowercase Crockford base 32, made the first time it is asked for, in one transaction, so that two tabs agree.
   It keys a day's activity, and is sent nowhere but into the user's own files; a device whose storage is cleared is a new device, which costs nothing.
 - `storage.asked` in `prefs` is when the browser was last asked to keep the library, in epoch milliseconds.
+- Every read of `prefs` returns a usable default, so a fresh install needs no seeding.
+- A passage's `reference`, as an edit hands it to the store (`Edit` in `store/passages.ts`), is the empty string where there is none.
 
 <a id="dexie-transactions"></a>
 **Transactions.**
@@ -598,8 +604,11 @@ A day the streak kept without practice is not marked on the heat map while quiet
   So the helpers that run inside a writer's transaction (`store/queue.ts` and its like) return Dexie's promise, and are not `async` functions.
 - A nested writer that asks for a table its caller's transaction did not open throws `SubTransactionError`, so the writers that nest share their scope lists (`store/scopes.ts`, pinned in `apps/web/tests/scopes.test.ts`) rather than each spelling its own.
   A scope wider than the work holds more of the database from other tabs for longer, so the lists are no wider than they were, and a transaction with less to do names its own.
+  The scope lists are typed as plain `Table[]`, since an inferred list would make every record type part of the module's exports.
 - Every writer of a passage or a collection is one transaction, because a name is chosen from the names already taken: read and claimed apart, a second click could choose the same one, and two rows at one path are one file to a provider.
+- A row's fields are named one by one where a file's text is written into it, because a spread of a whole row would keep a `source` the file no longer has.
 - A collection's name is compared as a provider compares names, so `Psalms` and `psalms` are one collection, and a rename to the same name in other letters respells it.
+  A collection is one level, so its name has no `/`.
   Its `mkdir`s are queued outermost first, and its `rmdir`s go behind the moves and deletes that empty it; one never sent leaves no directory to remove.
 - A renamed collection's folder rows are written at the new path without their `remoteId`, since the directory that id names stays at the old path until the queued moves have run; its passages are moved in order of path, so the moves go in an order known in advance.
 - A collection put back is cut loose from its directory, since its `rmdir` may have run; if it has not, the new `mkdir` withdraws it and finds the directory still there.
@@ -617,6 +626,7 @@ A day the streak kept without practice is not marked on the heat map while quiet
 4. Write the `progress` block back, in passage order, and nothing else of the file.
 5. Add the pass to today's line in `.memoriam/activity-YYYY.md` (row id `activity-YYYY`), made on the first pass of a year.
    If that file cannot be read, the pass is still recorded, and the user is told the day was not.
+   `recordPass` then answers `activity: false`: the pass was recorded, but the day's activity file could not be added to.
 
 Two tabs practising at once therefore cannot overwrite each other: each changes only its own chunk's entry, in the file as it is when the write is made.
 
@@ -914,6 +924,7 @@ Memoriam adds one merge before that rule, through the kit engine's `merge` optio
 
 **`mergePassage`:**
 - If the bodies and the non-progress frontmatter match, merge `progress` chunk by chunk.
+  The details are compared with every mapping's keys sorted, so two files that say the same in another key order are not a conflict.
   The later `reviewed` wins, and the remote wins a tie.
 - Otherwise, a conflict copy, as the engine makes one without a merge.
 - Other metadata is not merged: with no base version, nobody can tell which side renamed it.
@@ -936,6 +947,7 @@ Where it differs:
     The rows stay under `connectionId = 'local'` whatever they sync with.
     The connection is the one `syncState` row, keyed by the id `apps/api` gives it.
   - The store is made for a connection, and writes only while the library is still bound to it.
+    The still-bound check is made inside the write's transaction, which binding locks too, so the two cannot interleave.
 - **Binding** (`bindLibrary`) queues the whole library for the remote, collection by collection (`queueByNotebook`).
   The first sync then pulls what the remote has and sends the rest.
   A passage on both sides is merged on that pull, or kept twice where the words differ.
@@ -995,6 +1007,8 @@ So every rule holds even for an op already on its way:
 A change is refused where the row is no longer what the engine decided against, so the batch rolls back with its cursor and a pass is never written over; a rejected batch is retried for ever, since the cursor moves only with it.
 - Each file a pull brings in whole is read before its transaction opens, in slices ([Work in slices](#work-in-slices)), and the changes are applied one after another, in the order given, since the engine decided each against the store as the ones before left it.
 - The engine names the passage; the store never guesses by path, and an id that is not here is a no-op.
+- A file's row and its held bytes are read in one read transaction, so the bytes are judged against the row they were read beside.
+- A displaced passage (`displace-note`) changes only its path, its words and `dirty` left as they were, with its queued ops rebased.
 - A file arriving at a path a tombstone still holds goes into the live passage made there, not into the tombstone its queued delete is about to purge.
 - The remote takes the path it claims, which need not be where the local passage was: one can be moved and edited between syncs.
 - On a conflict, the edit that lost is in the copy, the row takes the remote's bytes, and any queued write is dropped, since it would put the old text straight back; a queued move is the user's rename, and stays.
@@ -1201,6 +1215,7 @@ Nothing is decided for the user:
     Keeping the copy writes its words and details over the original, at the original's path and under its id, and the copy goes.
     Keeping the original lets the copy go.
     Either way, where the two have the same words, the progress of both is kept (`mergePassage`).
+    Keeping the original merges the copy under the original's id, its own id being the one thing it must differ in.
     Each can be taken back from its notice.
     The undo leaves alone an original changed since the choice, and still brings the copy back, so no version is lost.
   - **Keep both**, as two passages.
