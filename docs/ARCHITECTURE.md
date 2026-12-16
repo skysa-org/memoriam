@@ -947,7 +947,9 @@ That is a workaround: the fix is a class of the empty state's own, with the budg
 ### Hardening
 
 The web app, the Worker and core are being hardened against code that patches a problem instead of fixing it.
-The migration is in progress: the framework below is built, and the call sites move onto it stage by stage (§12, "Hardening").
+The migration is complete (§12, "Hardening"): every effect and timer is on the framework below or designed away, and every comment the kit's rule would refuse is gone, its knowledge recorded here, in a test's name or in a name.
+The comments as they stood before the hardening began can be read at commit `ed859df309cfeba9ee699d322374fb4b37f9da8f`.
+The comments as they stood just before the first were removed can be read at commit `8b3397cf3e4cbd9ff2c576e03b0f478db9a55b3a`, the last on the integration line before any was removed.
 - **Effects.** `useEffect`, `useLayoutEffect` and `useInsertionEffect` are called only inside the framework's narrow named hooks.
 - **Timers.** `setTimeout`, `setInterval`, `requestAnimationFrame`, `requestIdleCallback` and `queueMicrotask` go through one timer module.
 - **Comments.** Comments in product code (`apps/web/src`, `apps/api/src`, `packages/core/src`) take only these forms:
@@ -973,6 +975,17 @@ The migration is in progress: the framework below is built, and the call sites m
   Behaviour goes in a test's name.
   Meaning goes in names and types.
 
+<a id="hardening-adoption"></a>
+**Switching the rules on.**
+Everything that does not need the kit's 1.2.0 is in place already: what remains is the pin and the `hardening` option in `eslint.config.js`, in one pull request.
+- The pin moves to 1.2.0 in every manifest at once (`apps/web/tests/kitVersion.test.ts`), and `framework/kit.ts` gives way to the kit's exports.
+- The effect allow-list is `apps/web/src/framework/time.tsx`, `registered.ts` and `modal.ts`.
+- The timer allow-list is `apps/web/src/framework/clock.ts` alone, for `yieldToMain`'s `MessageChannel`, which the kit's rule refuses in any use.
+- The comment rule is narrowed to the three product trees, ignores `apps/web/src/i18n/en/` while the translator's notes wait on the owner's word, and allows the citation through its `directives` option, as `^docs/ARCHITECTURE\.md#[a-z0-9-]+$`.
+- What the lint cannot pass yet is suppressed per rule (`eslint . --suppress-rule skysa/<rule>`) into `eslint-suppressions.json`, which Prettier leaves alone, and `pnpm lint:prune` drops what is no longer needed.
+- `tests/hardening.test.ts`, the root test project that `pnpm test` runs after the packages' own, holds that file to the kit's three rules and to a ceiling of nothing, since the migration left nothing to suppress.
+  Once the pin carries the kit's `switchedOff`, the same test checks that no comment in any code file the lint reads switches a `skysa/` rule off.
+
 <a id="framework"></a>
 ### The framework
 
@@ -990,7 +1003,7 @@ It imports only `react`, `react-dom`, `@skysa/storage` and its own files, and ho
 | `download.ts` | `saveFile(blob, filename, clock)`: a hidden link clicked, then its object URL revoked after `DOWNLOAD_GRACE_MS` |
 
 - `kit.ts` is a temporary copy of the shared kit's primitives, replaced by the kit's import at 1.2.0, and nothing is added to it.
-  After that, the effect allow-list is `time.tsx`, `registered.ts` and `modal.ts`, and the timer allow-list is empty.
+  After that, the effect allow-list is `time.tsx`, `registered.ts` and `modal.ts`, and the timer allow-list is `clock.ts` alone ([above](#hardening-adoption)).
 - `setTimeout` treats a delay above 2^31-1 ms (about 24.8 days) as zero, so `alarm` arms at most that long, reads the clock again on waking, and arms again while it is early.
 - Browsers hold a nested `setTimeout` to at least 4 ms after five levels, so `yieldToMain` posts a message on a `MessageChannel` instead.
 - An inline ref callback is a new function on every render, which React attaches again and which pulls the focus back each time, so the focus refs are module-level functions, and `useFocusable` makes its ref once.
@@ -1667,10 +1680,10 @@ Phase 2 is sync (§10), in milestones of its own:
 | S7 | Onto the shared kit (skysa-notes' record 0018, step 5): the Worker, the PWA build, the lint, the adapters, the engine and the client, then the change relay, the gate and connect codes |
 
 **Hardening** ([§7](#hardening)) is delivered in stages:
-1. the framework (`apps/web/src/framework/`);
-2. every effect and timer moved onto it, or designed away;
-3. the knowledge in comments recorded here, in test names and in names, and then the comments removed;
-4. the kit's rules switched on when `@skysa/eslint-config` 1.2.0 is pinned.
+1. the framework (`apps/web/src/framework/`): done;
+2. every effect and timer moved onto it, or designed away: done;
+3. the knowledge in comments recorded here, in test names and in names, and then the comments removed: done;
+4. the kit's rules switched on when `@skysa/eslint-config` 1.2.0 is pinned ([how](#hardening-adoption)): waiting on that release.
 
 Phase 3, later:
 - full-word or spoken recall checks;
