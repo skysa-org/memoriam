@@ -1,26 +1,13 @@
 import type { AppFolderSpec } from '@skysa/storage';
 
-/**
- * Names that must stay put once anything has been written under them: the
- * library's folder on a storage provider, its marker file, and the hidden
- * folder the app keeps its own files in (docs/ARCHITECTURE.md §3).
- *
- * `APP_FOLDER_NAME` governs the folder Google Drive creates. OneDrive and
- * Dropbox derive their app-folder name from the provider registration, so
- * those registrations must be named to match (§10).
- */
+// docs/ARCHITECTURE.md#folder-names
 const APP_FOLDER_NAME = 'memoriam';
 
-/** Name the app reports as its own in the marker file. */
 const APP_NAME = 'memoriam';
 
 /** Marker file written at the root of the library on first connect. */
 export const MARKER_FILE = '.memoriam-app.json';
 
-/**
- * Layout version of the remote folder. A client that finds a marker with a
- * higher version than this opens the connection read-only — see `parseMarker`.
- */
 const MARKER_SCHEMA_VERSION = 1;
 
 /**

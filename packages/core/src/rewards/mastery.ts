@@ -3,20 +3,6 @@ import type { ChunkedPassage } from '../passage/chunk.js';
 import { type ChunkProgress, MAX_LEVEL, type Progress } from '../progress/codec.js';
 import { recall } from '../schedule/fsrs.js';
 
-/**
- * How well a passage is known (docs/ARCHITECTURE.md §6), from its own
- * progress and nothing else:
- *
- * - mastery, the share of its words in chunks learnt and not since forgotten;
- * - health, how likely those chunks are to be recalled now, by FSRS, weighted
- *   by their words;
- * - mastered, once every chunk is held for 3 weeks or more (a stability of
- *   21 days);
- * - held since, the day its last chunk was first learnt, while every chunk is
- *   kept up: none forgotten, none overdue.
- */
-
-/** Stability, in days, at which a chunk counts as mastered. */
 const MASTERED_STABILITY = 21;
 
 export interface Measure {
@@ -37,6 +23,10 @@ export interface Measure {
 const learnt = (entry: ChunkProgress | undefined): boolean =>
 	entry?.due !== undefined && entry.level >= MAX_LEVEL;
 
+/**
+ * How well a passage is known, from its own progress and nothing else
+ * (docs/ARCHITECTURE.md#rewards).
+ */
 export const measure = (chunked: ChunkedPassage, progress: Progress, now: Date): Measure => {
 	const today = localDay(now);
 	const chunks = chunked.chunks.map((chunk) => ({

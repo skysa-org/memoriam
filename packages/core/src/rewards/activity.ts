@@ -8,23 +8,6 @@ import {
 	splitFrontmatter,
 } from '../markdown/frontmatter/index.js';
 
-/**
- * A year's practice, in `.memoriam/activity-YYYY.md` (docs/ARCHITECTURE.md §3):
- *
- * ```yaml
- * days:
- *   2026-10-13~k3fq9mab: { words: 120, passes: 9, reviews: 4, started: 40, ms: 312000 }
- * badges:
- *   first-learnt: 2026-10-13
- * ```
- *
- * A day is keyed by the date and the device that practised, so each key has
- * one writer and two devices' files merge exactly (§10). The file is the
- * app's own, so it is rewritten whole through `yaml`, which keeps keys and
- * comments it does not know; but a value under `days` the app cannot read as a
- * mapping is never written over.
- */
-
 /** A day's practice on one device. */
 export interface DayActivity {
 	/** Words typed. */
@@ -79,7 +62,10 @@ const dayOf = (value: unknown): DayActivity | undefined =>
 			}
 		: undefined;
 
-/** A file's activity, read leniently: what is not a count is none. */
+/**
+ * A file's activity, read leniently: what is not a count is none
+ * (docs/ARCHITECTURE.md#activity-fields).
+ */
 export const readActivity = (text: string): Activity => {
 	const { frontmatter } = splitFrontmatter(text);
 	const doc = frontmatter === null ? undefined : parseDocument(frontmatter);
@@ -102,9 +88,7 @@ export const readActivity = (text: string): Activity => {
 };
 
 export type ActivityWrite =
-	| Readonly<{ ok: true; text: string }>
-	/** YAML that does not parse, or a `days` that is not a mapping: left as it is. */
-	| Readonly<{ ok: false; reason: 'unreadable' }>;
+	Readonly<{ ok: true; text: string }> | Readonly<{ ok: false; reason: 'unreadable' }>;
 
 const added = (before: DayActivity, more: DayActivity): DayActivity => ({
 	words: before.words + more.words,
@@ -114,7 +98,6 @@ const added = (before: DayActivity, more: DayActivity): DayActivity => ({
 	ms: Math.round(before.ms + more.ms),
 });
 
-/** The mapping under `key`, made if there is none; `undefined` where it is something else. */
 const mappingOf = (doc: Document, key: 'days' | 'badges'): YAMLMap | undefined => {
 	const found = doc.get(key, true);
 	if (found === undefined || (isScalar(found) && found.value === null)) {
@@ -125,13 +108,10 @@ const mappingOf = (doc: Document, key: 'days' | 'badges'): YAMLMap | undefined =
 	return isMap(found) ? found : undefined;
 };
 
-/** The file's frontmatter, ready to change; none where it cannot safely be. */
 const editable = (
 	text: string | undefined
 ): Readonly<{ doc: Document; body: string }> | undefined => {
 	const { frontmatter, body } = splitFrontmatter(text ?? '');
-	// A file that opens a block the reader could not close is a block gone
-	// wrong, not a body: a new one written above it would leave two.
 	const opened = frontmatter === null && /^---\r?\n/.test(text ?? '');
 	if (opened || (frontmatter !== null && !frontmatterIsEditable(frontmatter))) return undefined;
 	const doc =
@@ -168,7 +148,6 @@ export const addToDay = (
 	const was = dayOf(isMap(before) ? before.toJSON() : undefined) ?? NO_DAY;
 	const now = added(was, more);
 	const node = doc.createNode(Object.fromEntries(DAY_FIELDS.map((field) => [field, now[field]])));
-	// One line a day, as a passage's progress is one line a chunk.
 	// eslint-disable-next-line functional/immutable-data -- a node made here, set before it is used
 	node.flow = true;
 	days.set(key, node);
@@ -214,7 +193,6 @@ export const recordedBadges = (activities: readonly Activity[]): Map<string, str
 			return was !== undefined && was <= day ? found : new Map(found).set(badge, day);
 		}, new Map<string, string>());
 
-/** The more of each count: two copies of one device's day agree on what each saw. */
 const most = (a: DayActivity, b: DayActivity): DayActivity => ({
 	words: Math.max(a.words, b.words),
 	passes: Math.max(a.passes, b.passes),

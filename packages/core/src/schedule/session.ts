@@ -3,27 +3,10 @@ import { isLearnt } from '../practice/learn.js';
 import type { Progress } from '../progress/codec.js';
 import { isDue, isRelearning, recall } from './fsrs.js';
 
-/**
- * A day's practice, planned (docs/ARCHITECTURE.md §5, "A day's session"):
- *
- * 1. Reviews due, a passage's due chunks run together, the passage with the
- *    chunk least likely remembered first.
- * 2. Chunks forgotten at a review, relearnt from where they dropped to.
- * 3. Chunks part-way up the ladder, finished.
- * 4. New chunks, in passage order, up to the day's cap on new words: a
- *    passage begun before one not yet begun, and those in the order they were
- *    added.
- *
- * The link pass after a new chunk, and the run through its section at the
- * end, are worked out as the session goes (`linkSpan`, `runSpan`): they hang
- * on what is learnt in it.
- */
-
 export interface PlanPassage {
 	readonly id: string;
 	readonly chunked: ChunkedPassage;
 	readonly progress: Progress;
-	/** When it was added. */
 	readonly createdAt: number;
 }
 
@@ -54,7 +37,6 @@ const wordsIn = (passage: PlanPassage, at: number): number => {
 	return chunk === undefined ? 0 : chunk.end - chunk.start;
 };
 
-/** Reviews: each passage's due chunks, the passages least likely remembered first. */
 const reviews = (passages: readonly PlanPassage[], { now, today }: PlanOptions): Step[] =>
 	passages
 		.map((passage) => {
@@ -71,7 +53,6 @@ const reviews = (passages: readonly PlanPassage[], { now, today }: PlanOptions):
 		.sort((a, b) => a.least - b.least)
 		.map(({ passage, chunks }) => ({ kind: 'review', id: passage.id, chunks }));
 
-/** Passages begun first, then the rest, each lot in the order it was added. */
 const inOrder = (passages: readonly PlanPassage[]): PlanPassage[] => {
 	const begun = (passage: PlanPassage) => passage.progress.chunks.size > 0;
 	const byAdded = (a: PlanPassage, b: PlanPassage) => a.createdAt - b.createdAt;
@@ -81,7 +62,6 @@ const inOrder = (passages: readonly PlanPassage[]): PlanPassage[] => {
 	];
 };
 
-/** New chunks, as many as the day's cap allows: always one, if none has been begun today. */
 const fresh = (passages: readonly PlanPassage[], { newWords, startedToday }: PlanOptions): Step[] =>
 	inOrder(passages)
 		.flatMap((passage) =>
@@ -93,7 +73,6 @@ const fresh = (passages: readonly PlanPassage[], { newWords, startedToday }: Pla
 			({ steps, words, full }, next) => {
 				const first = steps.length === 0 && startedToday === 0;
 				if (full || (words + next.words > newWords && !first)) {
-					// In order: a smaller chunk further on waits its turn.
 					return { steps, words, full: true };
 				}
 				return {
@@ -105,6 +84,11 @@ const fresh = (passages: readonly PlanPassage[], { newWords, startedToday }: Pla
 			{ steps: [], words: startedToday, full: false }
 		).steps;
 
+/**
+ * A day's practice, planned: reviews due, then chunks forgotten at a review, then
+ * chunks part-way up the ladder, then new chunks up to the day's cap on new words
+ * (docs/ARCHITECTURE.md#session-order).
+ */
 export const planDay = (passages: readonly PlanPassage[], options: PlanOptions): Step[] => {
 	const ordered = inOrder(passages);
 	const chunksWhere = (

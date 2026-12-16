@@ -11,23 +11,6 @@ import { addDays, instant, localDay } from '../day.js';
 import type { Grade } from '../practice/grade.js';
 import { type ChunkProgress, MAX_LEVEL } from '../progress/codec.js';
 
-/**
- * Each learnt chunk is a card in FSRS, through ts-fsrs (docs/ARCHITECTURE.md
- * §5, `docs/research.md` §3.4). Its state lives in the chunk's own entry under
- * `progress`, and is turned into a ts-fsrs card only to be reviewed:
- *
- * - `due` is a day, not an instant: a chunk is due on a day of the user's own.
- * - `stability` and `difficulty` are kept to two places, and what the file
- *   has is the truth (§3).
- * - `reviewed` is when it was last practised, and so where FSRS counts the
- *   days since from.
- * - A chunk learnt but not yet reviewed has no `stability`: a new card, whose
- *   first review — the day after it was learnt — is its first rating.
- *
- * Short-term steps are off, since the fade ladder does first learning; fuzz is
- * on, so reviews learnt together do not stay together.
- */
-
 /** How likely a review should find a chunk remembered. */
 export const RETENTIONS = [0.85, 0.9, 0.95] as const;
 export type Retention = (typeof RETENTIONS)[number];
@@ -58,7 +41,6 @@ const RATINGS: Readonly<Record<Grade, Rating>> = {
 
 const round = (value: number): number => Math.round(value * 100) / 100;
 
-/** A day as a moment: its local noon, clear of any change of clocks. */
 const noonOf = (day: string): Date => {
 	const [year = 0, month = 1, date = 1] = day.split('-').map(Number);
 	return new Date(year, month - 1, date, 12);
@@ -99,8 +81,9 @@ const schedulerFor = ({ retention, maxInterval }: ScheduleSettings) =>
 
 /**
  * A learnt chunk's entry after a review graded `grade`: its card moved on by
- * FSRS, due on a day at least one after today. Forgotten — graded Again — it
- * drops to `LAPSE_LEVEL`, and is relearnt up the ladder before its next review.
+ * FSRS, due on a day at least one after today (docs/ARCHITECTURE.md#scheduling).
+ * Forgotten — graded Again — it drops to `LAPSE_LEVEL`, and is relearnt up the
+ * ladder before its next review.
  */
 export const reviewed = (
 	progress: ChunkProgress,
