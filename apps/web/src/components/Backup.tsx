@@ -7,17 +7,10 @@ import { useDb } from '../store/database.js';
 import { askToKeep, persistenceStore } from '../store/persistence.js';
 import { Icon } from './Icon.js';
 
-/**
- * The library out as a backup, and passages in from files
- * (docs/ARCHITECTURE.md §3, §10): unless the library syncs, this browser holds
- * its only copy.
- */
-
 type Busy = 'export' | 'import' | undefined;
 
 const names = new Intl.ListFormat(LOCALE, { type: 'conjunction' });
 
-/** What an import came to, a sentence for each thing that happened. */
 const reported = (report: ImportReport): string[] => {
 	const lines = [
 		report.added > 0 ? t('settings.backup.added', { count: report.added }) : undefined,
@@ -35,7 +28,6 @@ const reported = (report: ImportReport): string[] => {
 	return lines.length === 0 ? [t('settings.backup.nothing')] : lines;
 };
 
-/** Whether the browser has agreed to keep the library, and a way to ask it where not. */
 const Keeping = () => {
 	const state = useSyncExternalStore(persistenceStore.subscribe, persistenceStore.get);
 	const [refused, setRefused] = useState(false);
@@ -137,7 +129,6 @@ export const Backup = () => {
 					tabIndex={-1}
 					onChange={(event) => {
 						const files = [...(event.target.files ?? [])];
-						// Emptied, so the same file chosen again is a change again.
 						event.target.value = '';
 						void bring(files);
 					}}

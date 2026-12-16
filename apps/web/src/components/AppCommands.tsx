@@ -9,15 +9,6 @@ import { useDb } from '../store/database.js';
 import { useNotices } from './Notices.js';
 import { CommandPalette } from './shell/CommandPalette.js';
 
-/**
- * What the app can be asked to do from anywhere in it, and the palette that
- * lists every command (docs/ARCHITECTURE.md §7, "Keyboard"). A screen adds its
- * own while it is open: a passage's page, its practice and its edit.
- *
- * Only the palette has a chord. The screens are a tap away in the bar, and the
- * chords a browser keeps for itself (`Mod+N`, `Mod+T`) cannot be taken.
- */
-
 const PALETTE = parseChord('Mod+K');
 
 export const AppCommands = () => {

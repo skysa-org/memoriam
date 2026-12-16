@@ -14,7 +14,6 @@ export interface CleanPreviewProps {
 	onChoose: (accept: boolean) => void;
 }
 
-// The element can exist in environments that lack the native modal methods.
 type Dialog = Omit<HTMLDialogElement, 'showModal' | 'close'> &
 	Partial<Pick<HTMLDialogElement, 'showModal' | 'close'>>;
 
@@ -22,7 +21,6 @@ const showPreview = (dialog: Dialog | null): void => {
 	if (dialog === null || dialog.open) return;
 	if (dialog.showModal) dialog.showModal();
 	else dialog.open = true;
-	// The second control is Cleaned in the comparison and Cancel in the discard prompt.
 	dialog.querySelectorAll<HTMLElement>('textarea,button')[1]?.focus();
 };
 

@@ -10,8 +10,6 @@ import { useDb } from '../store/database.js';
 import { useLibrary, usePassage } from '../store/hooks.js';
 import { passageText, updatePassage } from '../store/passages.js';
 
-/** Editing a passage's words and details. */
-
 const EditPassage = () => {
 	const db = useDb();
 	const { id } = Route.useParams();

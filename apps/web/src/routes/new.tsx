@@ -8,8 +8,6 @@ import { useDb } from '../store/database.js';
 import { useLibrary } from '../store/hooks.js';
 import { createPassage } from '../store/passages.js';
 
-/** Adding a passage, into the collection the Library's `+` was beside, if any. */
-
 export interface NewSearch {
 	collection?: string;
 }

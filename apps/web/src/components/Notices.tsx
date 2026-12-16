@@ -3,16 +3,8 @@ import { createContext, type ReactNode, useCallback, useContext, useMemo, useSta
 import { t } from '../i18n/t.js';
 import { UndoNotice } from './UndoNotice.js';
 
-/**
- * The notices over the app: what was just deleted, with its undo, and what
- * went wrong. Held above the screens rather than in one, because the screen a
- * delete was made on is often the one it takes away — a passage deleted from
- * its own page is read about from the Library.
- */
-
-/** A change that can be taken back from a notice. */
+// docs/ARCHITECTURE.md#notices-timing
 interface Undoable {
-	/** What was done, as the notice says it. */
 	readonly message: string;
 	readonly undo: () => Promise<unknown>;
 }
@@ -33,7 +25,6 @@ export const useNotices = (): Notices => {
 };
 
 interface Offered extends Undoable {
-	/** A second delete is a new notice with a new clock, not the first one's running on. */
 	readonly key: number;
 }
 

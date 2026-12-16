@@ -15,13 +15,6 @@ import { recordBadges } from '../store/rewards.js';
 import { type Readied, readied } from '../store/schedule.js';
 import { type Settings, useSettings } from '../store/settings.js';
 
-/**
- * Practising one passage: what is due in it, then every part not yet learnt,
- * whatever the day's cap on new words (docs/ARCHITECTURE.md §5). Once it is
- * all learnt, it can be run through whole.
- */
-
-/** Its tasks, as the passage was when practice began. */
 const planned = (passage: Readied | undefined): Task[] => {
 	if (passage === undefined) return [];
 	const now = new Date();
@@ -38,10 +31,8 @@ const Practise = ({
 }: Readonly<{ id: string; title: string; passage: Readied | undefined; settings: Settings }>) => {
 	const db = useDb();
 	const [tasks, setTasks] = useState<readonly Task[]>(() => planned(passage));
-	// A fresh session for each run through.
 	const [round, setRound] = useState(0);
 	const through = round > 0;
-	/** Every run of a run through the passage, and none with a miss. */
 	const perfect = (tally: Tally): boolean =>
 		through && tally.runs === tasks.length && tally.cleanRuns === tally.runs;
 	const chunks = passage?.chunked.chunks ?? [];
@@ -129,7 +120,6 @@ const Practice = () => {
 		return <main className="screen" aria-busy="true" />;
 	}
 	if (row === null) return <MissingPassage />;
-	// Keyed by passage, so going from one to another starts afresh.
 	return (
 		<Practise
 			key={row.id}

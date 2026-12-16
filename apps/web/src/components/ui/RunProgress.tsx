@@ -1,12 +1,6 @@
 import type { SchedulerStatus } from '@skysa/client';
 
-/**
- * How far a run has got, drawn: a bar, and under it, lightly, the file it is
- * on. Settings shows it under the sync's status line while a long run goes
- * (`SyncSettings`). As skysa-notes' `components/ui/RunProgress.tsx`.
- */
-
-/** How full the bar is, or nothing for a bar that cannot know. */
+// docs/ARCHITECTURE.md#icons-and-bars
 const fraction = (status: SchedulerStatus): { value: number; max: number } | undefined => {
 	const { progress } = status;
 	if (status.phase !== 'syncing' || progress === undefined) return undefined;
@@ -16,16 +10,8 @@ const fraction = (status: SchedulerStatus): { value: number; max: number } | und
 	return { value: progress.done, max: progress.found };
 };
 
-/** How much of a path's end is kept whole when it is cut. */
 const KEPT_END = 24;
 
-/**
- * A path too long for its line, cut in the middle: its start says where the
- * file is and its end which file it is, and the end is the half that matters.
- * CSS cuts only the end of a line, so the text is two spans and only the first
- * gives way (`.run-file-start`); a path that fits shows whole. Split by code
- * point, so a character outside the BMP is never cut in half.
- */
 const MiddleCut = ({ text }: Readonly<{ text: string }>) => {
 	const points = [...text];
 	const at = Math.max(0, points.length - KEPT_END);
@@ -59,10 +45,6 @@ export const RunProgress = ({
 					max={Math.max(bar.max, 1)}
 				/>
 			)}
-			{/* Not live: it changes with every file, faster than anyone could
-			    listen, and the sentence above already says how far it has got.
-			    A space holds its line, so the buttons do not jump as it comes
-			    and goes. */}
 			<p className="run-file" title={path}>
 				{path === undefined ? ' ' : <MiddleCut text={path} />}
 			</p>
