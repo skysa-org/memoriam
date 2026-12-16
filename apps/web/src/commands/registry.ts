@@ -1,6 +1,7 @@
 import { createEmitter } from '@skysa/client';
 import { cell } from '@skysa/storage';
 
+import type { Registrar } from '../framework/registered.js';
 import type { Chord } from './chord.js';
 
 /**
@@ -56,6 +57,8 @@ export interface CommandRegistry {
 	 * other's.
 	 */
 	readonly suspend: () => () => void;
+	/** `suspend` as a `Registrar`, made once with the registry, for a hold kept while a component is drawn. */
+	readonly suspension: Registrar<undefined>;
 	readonly suspended: () => boolean;
 }
 
@@ -77,6 +80,14 @@ export const createCommandRegistry = (): CommandRegistry => {
 		changes.emit();
 	};
 
+	const suspend = (): (() => void) => {
+		const hold = {};
+		holds.add(hold);
+		return () => {
+			holds.delete(hold);
+		};
+	};
+
 	return {
 		register: (command) => {
 			commands.set(command.id, command);
@@ -93,13 +104,8 @@ export const createCommandRegistry = (): CommandRegistry => {
 		},
 		list: () => snapshot.current,
 		subscribe: changes.subscribe,
-		suspend: () => {
-			const hold = {};
-			holds.add(hold);
-			return () => {
-				holds.delete(hold);
-			};
-		},
+		suspend,
+		suspension: { register: suspend },
 		suspended: () => holds.size > 0,
 	};
 };
