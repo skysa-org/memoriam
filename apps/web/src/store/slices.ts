@@ -2,25 +2,9 @@ import { cell } from '@skysa/storage';
 
 import { yieldToMain } from '../framework/clock.js';
 
-/**
- * Work over a whole library, done on the main thread a slice at a time (#275):
- * search's index, and every file of an import or a pull read before the
- * transaction that writes them. Done in one piece, it was a second, or ten,
- * on a phone, in which nothing the user did was answered.
- */
-
-/**
- * How long a slice holds the thread, in milliseconds. A key pressed meanwhile
- * waits for at most one slice, where it waited for the whole of the work when
- * that was one piece.
- */
+// docs/ARCHITECTURE.md#work-in-slices
 const SLICE_MS = 8;
 
-/**
- * The most items a slice takes, however fast they go: each slice copies the
- * items it may take, and copying all of those left, slice after slice, is
- * work that grows with the square of them.
- */
 const SLICE_ITEMS = 256;
 
 /**

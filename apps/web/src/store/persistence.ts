@@ -8,16 +8,9 @@ import { rowsOf } from './rows.js';
 import { isLive } from './rowStates.js';
 
 /**
- * Asking the browser to keep the library (docs/ARCHITECTURE.md §8, "Keeping
- * data"). Storage a site has not been granted for good is the browser's to
- * clear: when the disk runs short, and in Safari after seven days without use
- * unless the app is installed. Asked once there is a passage to keep, and
- * again a month later while the answer is no: Chromium and Safari answer by
- * how the site is used, so a later ask may be granted, and Firefox asks the
- * user, who is not to be asked every visit.
+ * Kept for good, the browser's to clear, or a browser that cannot say
+ * (docs/ARCHITECTURE.md#asking-to-keep).
  */
-
-/** Kept for good, the browser's to clear, or a browser that cannot say. */
 export type Persistence = 'kept' | 'unkept' | 'unknown';
 
 /** The part of `navigator.storage` this uses. */
@@ -76,7 +69,6 @@ export const persistenceStore: Readonly<{
 	get: answered.get,
 };
 
-/** Whether to ask now: there is a passage to keep, and no recent answer stands. */
 const shouldAsk = async (
 	db: MemoriamDatabase,
 	now: number,
