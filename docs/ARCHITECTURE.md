@@ -846,7 +846,7 @@ It exists because a shortcut nobody can see is one nobody has: each row prints i
 - The focus goes back as it closes only where nothing took it: whether a command ran is not the question, since most commands do not touch the focus.
 
 <a id="dialog-focus"></a>
-**Dialogs and the focus** (`components/ui/useFocusBack.ts` and `components/ui/usePressOutside.ts` at the start of the hardening, now `framework/modal.ts`; pinned in `apps/web/tests/useFocusBack.test.tsx` and `apps/web/tests/usePressOutside.test.tsx`).
+**Dialogs and the focus** (`components/ui/useFocusBack.ts` and `components/ui/usePressOutside.ts` at the start of the hardening, now `framework/modal.ts`; pinned in `apps/web/tests/framework/modal.test.tsx`: "is not handed to what had it once that has left the page", "goes back to what had it as the dialog was first drawn, past the dialog’s own field", "is not one begun outside and let go in the dialog, nor the other way" and "is one still when the page draws again while it is held", where `apps/web/tests/useFocusBack.test.tsx` and `apps/web/tests/usePressOutside.test.tsx` pinned them at the start of the hardening).
 - Removing the focused element does not put the focus back where it came from: the browser drops it on the page's body, and a keyboard user who opened a dialog and pressed Escape has lost their place.
 - So the focus goes back to the button that opened the dialog where it is named, and otherwise to whatever had the focus as the dialog was first drawn, read then, before a field inside takes it; it is not handed to an element that has left the page.
 - A press on the page around a dialog closes it only if it began and was let go there: not a drag begun in the dialog (across a field's text, or a palette row) that ends outside, nor one begun outside that ends in it.
@@ -923,7 +923,7 @@ A day, `YYYY-MM-DD`, is formatted at its noon in local time, the same day whatev
 A weekday's name by number takes 4 January 1970, a Sunday, plus the number.
 A moment is the time alone today, and the day with it before today.
 The examples the formats were written with, for 13 October 2026 at 14:32:
-- `weekday`: "Thursday" (the long weekday name);
+- `weekday`: the long weekday name, which the comment showed as "Thursday": an example of the form, not that day's name, since 13 October 2026 is a Tuesday; `formatDay('2026-10-13', 'weekday')` gives "Tuesday", and `weekdayName(4)` gives "Thursday";
 - `medium`: "13 Oct 2026";
 - `short`: "Tue 13 Oct";
 - a moment before today: "13 Oct 2026, 14:32";
@@ -931,6 +931,7 @@ The examples the formats were written with, for 13 October 2026 at 14:32:
 
 Those are en-GB's forms.
 The locale is `en`, which Node 22 and the browsers resolve to en-US, giving "Oct 13, 2026", "Tue, Oct 13", "Oct 13, 2026, 2:32 PM" and "2:32 PM"; a test that pins them settles which is meant.
+A browser's ICU may put a narrow no-break space (U+202F) before "PM" where Node 22 here puts an ordinary space, so an assertion should not pin that character.
 
 <a id="sample-passage"></a>
 **The sample** (`sample/psalm23.ts`, pinned in `apps/web/tests/sample.test.tsx`) is Psalm 23 in the King James Version, which is in the public domain.
@@ -1493,6 +1494,9 @@ What is this app's:
 - Whether the server has a gate is asked before Connect again is offered, so a gate that requires a code is not stepped round ("offers to connect again only once the server has said whether it has a gate").
 - What a part of the section says as it may go (a disconnect, a stop) is said under the section, which stays.
 - How a connect went is said once, for as long as the screen is shown, and not again ("says how connecting went once, not again after leaving Settings and coming back").
+
+<a id="sync-claim-once"></a>
+**Claiming the connection once** (`components/SyncKeeper.tsx`): a page load claims the connection once (`claimConnection`), since a second claim while the first is out would ask the server twice about one credential.
 
 **Conflicts** (S6: `store/conflicts.ts`, `routes/conflicts.tsx`).
 What sync could not merge it keeps twice.
