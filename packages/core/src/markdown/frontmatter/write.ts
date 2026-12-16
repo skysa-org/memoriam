@@ -24,19 +24,11 @@ import {
 	yamlOf,
 } from './split.js';
 
-/**
- * An `id` the user wrote and the app declined to read (`frontmatterHasDeclinedId`)
- * is never set over: `id: 202409141302` is a Zettelkasten id, in the user's own
- * file. That is held in `writeFrontmatter`, once, rather than by each caller
- * remembering to ask. Only a clean document gets this far, and in one of those a
- * declined id is simply one that is not a string.
- */
+// docs/ARCHITECTURE.md#frontmatter-ids
 const declinedId = (yaml: string, doc: Document): Readonly<{ source?: string }> | undefined => {
 	const found = doc.get('id', true);
-	// An alias is read as what it points at, as `readFrontmatter` reads it.
 	const node = isAlias(found) ? found.resolve(doc) : found;
 	if (node === undefined) return undefined;
-	// A list or a mapping is declined too, and is not respelled by the writer.
 	if (!isScalar(node)) return {};
 	if (node.value === null || typeof node.value === 'string') return undefined;
 	return node.range ? { source: yaml.slice(node.range[0], node.range[1]) } : {};
@@ -50,35 +42,22 @@ const withIdSpelled = (written: string, source: string): string => {
 
 type KnownKey = (typeof WRITTEN_KEYS)[number];
 
-/** `created` and `updated` are read as an instant, not as a spelling of one. */
 const isTime = (value: string | undefined): value is string =>
 	value !== undefined && readTime(value) !== undefined;
 
 const sameList = (a: readonly string[], b: readonly string[]): boolean =>
 	a.length === b.length && a.every((item, index) => item === b[index]);
 
-/** A value the writer is handed: what `PassageFrontmatter` holds. */
 type Value = PassageFrontmatter[keyof PassageFrontmatter];
 
 const isList = (value: Value): value is string[] => Array.isArray(value);
 
-/**
- * How YAML is written here. `lineWidth: 0` is no width at all: a long title,
- * or a progress entry, stays on its one line rather than being folded across
- * several, which no reader needs and every diff shows.
- */
+// docs/ARCHITECTURE.md#frontmatter-writing
 const WRITE_OPTIONS: ToStringOptions = { lineWidth: 0 };
 
-/**
- * What the document says, or undefined where it cannot be asked. `toJS` throws
- * on an alias that names an anchor further down (`title: *t` above
- * `other: &t x`), which parses without an error — and a writer that throws
- * takes the save down with it, where one that declines only drops the patch.
- */
 const recordOf = (doc: Document): Record<string, unknown> | undefined => {
 	try {
 		const data: unknown = doc.toJS();
-		// Comments alone: nothing yet, and `doc.set` makes the mapping.
 		if (data === null || data === undefined) return {};
 		return typeof data === 'object' && !Array.isArray(data)
 			? (data as Record<string, unknown>)
@@ -88,7 +67,6 @@ const recordOf = (doc: Document): Record<string, unknown> | undefined => {
 	}
 };
 
-/** The text as a value, to ask whether two spellings of a block say one thing. */
 const meaningOf = (yaml: string): string | undefined => {
 	try {
 		const doc = parseDocument(yaml);
@@ -98,7 +76,6 @@ const meaningOf = (yaml: string): string | undefined => {
 	}
 };
 
-/** Never throws: `yaml` will not write an alias whose anchor the patch took away. */
 const stringified = (doc: Document): string | undefined => {
 	try {
 		return doc.toString(WRITE_OPTIONS);
@@ -107,39 +84,6 @@ const stringified = (doc: Document): string | undefined => {
 	}
 };
 
-/**
- * Is the patch asking for something the file does not already say?
- *
- * Asked of the value as `readFrontmatter` reads it, because that is what the
- * app was shown and what it hands back. The store writes every field it holds
- * on every save — it cannot know which of them the user touched — so "the patch
- * names this key" says nothing, and a writer that took it for a change respelled
- * the whole block on the first edit to the body. `tags: work, home` reads as two
- * tags, and is left as the string it is when the patch says those two tags.
- *
- * A time is compared as an instant. The store keeps `createdAt` as a number and
- * hands back `2024-09-14T00:00:00.000Z` for a file that said `2024-09-14`; that
- * is the file's own date coming home, and the user's spelling of it stays.
- * It is read by `readTime`, the reader the store's number came from, so the
- * two agree on every spelling: had they differed, `created: 2014-02-20
- * 14:00:10 UTC` would be respelled on the first edit in one browser and not
- * in another.
- *
- * A `created` the file has is never written over, a time or not. When a note
- * was made does not change, so a store that holds another value for it holds
- * a wrong one: the time it was imported, read on a device that could not read
- * the file's spelling (WebKit's `Date.parse` could not read `2014-02-20
- * 14:00:10 UTC`), and the first edit there wrote the import day over the
- * note's own, then another device wrote it back. `created: last spring` is
- * left as the user meant it, the way an `id` is. Only a `created` the file
- * lacks, or names with nothing after it (`created:`), is filled in. `updated`
- * is not held to any of that: the app changes it on every save, by design, and
- * what it says afterwards is true.
- *
- * `progress` is the app's own, and is compared as JSON, order and all: the
- * same entries in another order are a change, so the block comes back in
- * passage order the next time a pass is recorded.
- */
 const changes = (
 	key: KnownKey,
 	value: Value,
@@ -148,7 +92,6 @@ const changes = (
 ): boolean => {
 	if (value === undefined) return doc.has(key);
 	const current = record[key];
-	// `id:` with nothing after it is not a value anyone wrote.
 	if (current === undefined || current === null) return true;
 	if (typeof value === 'number') return current !== value;
 	if (isList(value)) return !sameList(asTags(current) ?? [], value);
@@ -160,12 +103,6 @@ const changes = (
 	return !(key === 'updated' && isTime(read) && readTime(read) === readTime(value));
 };
 
-/**
- * One top-level pair as the text spells it: from its key to the end of the last
- * line `yaml` gives its value (`end`), and to the end of the last line that is
- * the pair's own (`ownEnd`). They differ under a key with no value — see
- * `spansOf`.
- */
 interface Span {
 	readonly key: unknown;
 	readonly start: number;
@@ -173,7 +110,6 @@ interface Span {
 	readonly ownEnd: number;
 }
 
-/** `key:` with nothing after the colon but, perhaps, a comment. */
 const isValueless = (node: unknown): node is Scalar =>
 	isScalar(node) &&
 	node.range !== null &&
@@ -186,20 +122,6 @@ const lineEndFrom = (yaml: string, at: number): number => {
 	return next === -1 ? yaml.length : next + 1;
 };
 
-/**
- * Where each top-level pair sits in `yaml`, or undefined for a block whose
- * pairs cannot be lifted out line by line: a flow mapping (`{a: 1}`), an
- * indented one, a `? key`, a key carrying an anchor, or no pairs at all.
- *
- * A comment on a line of its own is outside the span of the pair above it, and
- * so is a blank line — by `ownEnd`, not by `end`. `yaml` ends a value where the
- * next node begins, and gives a key with *no* value (`tags:`, as a template
- * leaves it) every comment line down to the next key: they are in the null
- * node's range and in its `comment`. Lifting that pair out by `end` took the
- * comment about the next key with it, and writing a value in folded those lines
- * onto the new one as `title: b # about k2`. So a pair with nothing after its
- * colon owns its own line and no more.
- */
 const spansOf = (yaml: string, doc: Document): readonly Span[] | undefined => {
 	const map = doc.contents;
 	if (!isMap(map) || map.flow === true || map.items.length === 0) return undefined;
@@ -226,19 +148,6 @@ interface Splice {
 	readonly text: string;
 }
 
-/**
- * The lines of the changed keys, taken out of `written` and put into `source`
- * where those keys were; a key the source never had goes under its last pair.
- * A patch that leaves no pair at all leaves the comments and `{}` under them: a
- * block of comments alone is not read back as a mapping, and so not as a block.
- *
- * Undefined when either text will not come apart that way, or when what was put
- * together does not *mean* what `written` means — the caller then writes the
- * block whole, as it always did. Parsing is not enough to ask. Under a scalar
- * that keeps its trailing blank lines (`|+`, `>+`), the blank line left behind
- * by a deleted pair parses perfectly well, as one more line of that scalar: a
- * key nobody touched, with a different value.
- */
 const spliced = (
 	source: string,
 	written: string,
@@ -264,7 +173,6 @@ const spliced = (
 		.join('');
 
 	const result = [...replaced, { start: last, end: last, text: added }]
-		// From the bottom up, so no splice moves the ground under the next one.
 		.sort((a, b) => b.start - a.start)
 		.reduce(
 			(text, { start, end, text: line }) =>
@@ -277,11 +185,6 @@ const spliced = (
 	return meaning !== undefined && meaning === meaningOf(written) ? whole : undefined;
 };
 
-/**
- * The comment that is a valueless key's own: the one on its line, if there is
- * one. The rest of what `yaml` hands it are lines about whatever comes next
- * (`spansOf`), and they stay where they are in the text.
- */
 const ownComment = (yaml: string, node: Node): string | null | undefined => {
 	if (!isValueless(node) || typeof node.comment !== 'string') return node.comment;
 	const [, valueEnd, nodeEnd] = node.range ?? [0, 0, 0];
@@ -290,16 +193,6 @@ const ownComment = (yaml: string, node: Node): string | null | undefined => {
 		: (node.comment.split('\n')[0] ?? null);
 };
 
-/**
- * What a value's comments are once the value is new. A string keeps them where
- * they were. A list is written as a block, which has no line of its own to
- * carry `# my tags` on — `yaml` would put it under the last item — so it goes
- * above the items with whatever was already there, and stays there from then on.
- *
- * A valueless key also gives up the blank line `yaml` read as coming before its
- * value: it is still in the text, under the key's line, and would otherwise be
- * written a second time, between `title:` and the title.
- */
 const commentsFor = (yaml: string, old: Node, now: Node): Partial<Node> => {
 	const comment = ownComment(yaml, old);
 	if (!isCollection(now)) {
@@ -315,34 +208,18 @@ const commentsFor = (yaml: string, old: Node, now: Node): Partial<Node> => {
 	return { commentBefore: above.length > 0 ? above.join('\n') : undefined };
 };
 
-/**
- * The node for a value. A node and not the array or object itself, which `set`
- * would hold as it is until it is written, and which has nowhere to put a
- * comment.
- *
- * Each entry of `progress` is a flow mapping, one chunk to a line
- * (`k3fq9ma: { level: 5, due: 2026-10-20 }`): a person reading the file sees
- * the chunks as a list, and a line-by-line diff of a pass shows the one chunk
- * it changed.
- */
 const nodeFor = (doc: Document, key: KnownKey, value: Value): unknown => {
 	if (typeof value === 'string') return value;
 	const node = doc.createNode(value);
 	if (key === 'progress' && isMap(node)) {
 		node.items.forEach(({ value: entry }) => {
-			// A node `createNode` just made, and is this function's to shape.
-			// eslint-disable-next-line functional/immutable-data -- see above
+			// eslint-disable-next-line functional/immutable-data -- a node createNode just made, and this function's to shape
 			if (isMap(entry)) entry.flow = true;
 		});
 	}
 	return node;
 };
 
-/**
- * Set or delete one key, and keep the comments its value had. `doc.set` writes
- * a string into the scalar that was there, comment and all, but replaces a list
- * with a new one, and `tags: [a, b] # my tags` lost its comment to a new tag.
- */
 const apply = (doc: Document, yaml: string, key: KnownKey, value: Value): void => {
 	if (value === undefined) {
 		doc.delete(key);
@@ -352,18 +229,10 @@ const apply = (doc: Document, yaml: string, key: KnownKey, value: Value): void =
 	doc.set(key, nodeFor(doc, key, value));
 	const now = doc.get(key, true);
 	if (!isNode(old) || !isNode(now)) return;
-	// The document is `yaml`'s to mutate — `set` and `delete` above already do.
-	// eslint-disable-next-line functional/immutable-data -- see above
+	// eslint-disable-next-line functional/immutable-data -- the document is yaml's to mutate, as set and delete already do
 	Object.assign(now, commentsFor(yaml, old, now));
 };
 
-/**
- * Is the value under this key one another line may be reading? `title: &t a`
- * with `other: *t` below it: writing a new title changes `other` too, silently,
- * and deleting it leaves an alias `yaml` refuses to write. The user's YAML is
- * doing something the app should not take apart, so the patch is dropped, as it
- * is for a block that does not parse (`frontmatterIsEditable`).
- */
 const isAnchored = (doc: Document, key: KnownKey): boolean => {
 	const node = doc.get(key, true);
 	return (isScalar(node) || isCollection(node)) && node.anchor !== undefined;
@@ -387,12 +256,6 @@ export const frontmatterIsEditable = (frontmatter: string | null): boolean => {
 	if (frontmatter === null || frontmatter.trim() === '') return true;
 	try {
 		const doc = parseDocument(toLf(yamlOf(frontmatter)));
-		// A mapping, and not only error-free. `writeFrontmatter` sets keys on the
-		// document, which a scalar or a sequence cannot take — those throw rather
-		// than drop the patch. `splitFrontmatter` never yields one, so this is a
-		// promise about the exported function rather than about anything the app
-		// reaches; an exported predicate that is right only for its callers is
-		// how the next caller gets caught.
 		return doc.errors.length === 0 && isMap(doc.contents);
 	} catch {
 		return false;
@@ -467,9 +330,6 @@ export const writeFrontmatter = (frontmatter: string | null, patch: PassageFront
 	const written =
 		spliced(yaml, whole, keys) ??
 		(own?.source !== undefined && stillThere ? withIdSpelled(whole, own.source) : whole);
-	// `...` closes a block only under YAML that names something metadata is
-	// named (`endedReading`). A patch that takes the last such key away leaves a
-	// block that would be read back as body; fenced with `---`, it still is one.
 	return EXPLICIT_DOCUMENT.test(frontmatter) && namesMetadata(recordOf(doc) ?? {})
 		? `${FENCE}\n${written}${DOCUMENT_END}\n`
 		: written;

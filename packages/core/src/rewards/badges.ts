@@ -2,14 +2,7 @@ import { addDays } from '../day.js';
 import { daysHeld, type Measure } from './mastery.js';
 import type { Streak } from './streak.js';
 
-/**
- * Milestone badges (docs/ARCHITECTURE.md §6): for what is learnt and kept,
- * more than for volume (`docs/research.md` §5). Each is earned once, and the
- * day it was is kept in the activity files' `badges:` (`addBadges`), so one
- * earned stays earned whatever later becomes of the passage that earned it.
- */
-
-/** Words learnt, across the library. */
+// docs/ARCHITECTURE.md#rewards
 const WORD_BADGES = [
 	[100, 'words-100'],
 	[500, 'words-500'],
@@ -17,7 +10,6 @@ const WORD_BADGES = [
 	[5000, 'words-5000'],
 ] as const;
 
-/** Days in a row (`STREAK_MILESTONES`). */
 const STREAK_BADGES = [
 	[7, 'streak-7'],
 	[30, 'streak-30'],
@@ -25,7 +17,6 @@ const STREAK_BADGES = [
 	[365, 'streak-365'],
 ] as const;
 
-/** Days a passage has been held, every part learnt and kept up. */
 const HELD_BADGES = [
 	[30, 'held-30'],
 	[90, 'held-90'],

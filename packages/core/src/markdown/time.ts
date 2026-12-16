@@ -1,37 +1,6 @@
-/**
- * A time as a passage's frontmatter spells it, read the same in every browser.
- *
- * `Date.parse` was the reader, and engines disagree about everything but the
- * one form ECMAScript pins down (`2014-02-20T14:00:10Z`). The form tools
- * export most — note apps' exporters, SQL dumps, a date and a time with a space
- * between — is one of the disagreements: Chromium and Firefox read
- * `2014-02-20 14:00:10 UTC`, and WebKit, which is Safari and every browser on
- * an iPhone, answers `NaN`. A passage whose `created` cannot be read is dated by
- * when it was read in, so a library of years' passages, imported, sorted as
- * if all of it had been added that day, and only on some devices.
- *
- * So the date-and-time forms are read here, by one rule: a date, optionally a
- * time after a `T` or a space, optionally a zone (`Z`, `UTC`, `GMT` or an
- * offset). A date alone is midnight UTC and a time with no zone is local time,
- * as ECMAScript reads the ISO forms, so a value every engine already agreed on
- * reads as it always did. Anything else — `Feb 20, 2014`, an RFC 2822 date, a
- * date with an offset and no time — is still handed to `Date.parse`. What the
- * rule reads and refuses stays refused: a day the month does not have
- * (`2014-02-30`, which V8 rolls into March), an hour of 24, an offset past
- * ±23:59.
- *
- * Never `NaN`: a value that is not a time answers `undefined`, and the caller
- * decides what stands in for it. `NaN` in a timestamp is not a wrong date but
- * a comparator that answers false both ways, and the library sorts on these.
- */
-
 const STAMP =
 	/^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2})(?:[.,](\d+))?)?)?\s*(Z|UTC|GMT|[+-]\d{2}(?::?\d{2})?)?$/i;
 
-/**
- * Minutes east of UTC that a zone names; `Z`, `UTC` and `GMT` are none, and
- * an offset past ±23:59 is no offset.
- */
 const offsetOf = (zone: string): number | undefined => {
 	if (!/^[+-]/.test(zone)) return 0;
 	const digits = zone.slice(1).replace(':', '');
@@ -51,23 +20,12 @@ interface Parts {
 	ms: number;
 }
 
-/**
- * Whether the month has the day: `2014-02-30` is no date, where `Date` would
- * roll it into March. Asked in UTC, which has no gaps, so a local time that a
- * clock change skips — 23:30 on a night the clocks go from 23:00 to midnight —
- * is the time the engine makes of it rather than no time at all.
- */
 const hasDay = (parts: Parts): boolean => {
 	const at = new Date(0);
 	at.setUTCFullYear(parts.year, parts.month - 1, parts.day);
 	return at.getUTCDate() === parts.day;
 };
 
-/**
- * The instant those parts name, in UTC or in local time. Set field by field
- * rather than through `Date.UTC` or the constructor, both of which read a year
- * under 100 as 1900 and up.
- */
 const instant = (parts: Parts, utc: boolean): number => {
 	const at = new Date(0);
 	if (utc) {
@@ -98,12 +56,13 @@ const fromStamp = (match: RegExpExecArray): number | undefined => {
 	return offset === undefined ? undefined : instant(parts, true) - offset * 60_000;
 };
 
-/** The instant `text` names, or undefined when it names none. */
+/**
+ * The instant `text` names, or undefined when it names none
+ * (docs/ARCHITECTURE.md#frontmatter-times).
+ */
 export const readTime = (text: string): number | undefined => {
 	const trimmed = text.trim();
 	const match = STAMP.exec(trimmed);
-	// A date and an offset with no time between them (`2014-02-20-05`) is not
-	// a form this reads; what an engine makes of it is up to the engine.
 	const dateAndOffset = match?.[4] === undefined && /^[+-]/.test(match?.[8] ?? '');
 	if (match !== null && !dateAndOffset) return fromStamp(match);
 	const parsed = Date.parse(trimmed);

@@ -2,18 +2,11 @@ import { addDays, daysBetween, weekday } from '../day.js';
 import type { DayActivity } from './activity.js';
 import type { Kept } from './streak.js';
 
-/**
- * Practice by the day, as weeks of cells (docs/ARCHITECTURE.md §6): each day's
- * words typed, on a scale of 0 to 4 set by the days practised in view, so a
- * light week still shows its shape beside a heavy one.
- */
-
+// docs/ARCHITECTURE.md#heat-map-scale
 interface HeatDay {
 	readonly day: string;
 	readonly words: number;
-	/** 0 for none; 1 to 4 by the quarter of the practised days in view it falls in. */
 	readonly level: 0 | 1 | 2 | 3 | 4;
-	/** How a day not practised was kept from breaking the streak. */
 	readonly kept?: Kept;
 }
 
@@ -27,7 +20,6 @@ const levelOf = (words: number, cuts: readonly number[]): HeatDay['level'] => {
 	return LEVELS.find((_, at) => words <= (cuts[at] ?? Infinity)) ?? 4;
 };
 
-/** The quarter points of the words of the days practised, highest last. */
 const quarters = (words: readonly number[]): number[] => {
 	const sorted = words.filter((each) => each > 0).sort((a, b) => a - b);
 	return [0.25, 0.5, 0.75, 1].map(
