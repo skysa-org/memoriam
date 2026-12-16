@@ -52,6 +52,18 @@ A year, or any other number inside a sentence, stays, because that number is a w
 A hyphen at the end of a line, with the word continuing in lowercase on the next, is taken for a word the line broke in two, and the hyphen goes with the break.
 The editor shows the text before and after, and changes the passage only when the user accepts.
 
+<a id="paste-markers"></a>
+**What `cleanPaste` takes out** (`packages/core/src/passage/clean.ts`, pinned in `packages/core/tests/passage/clean.test.ts`):
+- A footnote marker in brackets is a number, a caret, a dagger or a letter label attached to the text around it.
+  A bracketed word standing on its own may be part of the passage, and stays.
+- A superscript number before punctuation is a footnote marker; a lone ² or ³ is an exponent, and stays.
+- A verse number is a superscript, `(1)`, `1`, `1.`, `1)` or `23:1` at the start of a line, followed by an uppercase or caseless letter; the line keeps its indent.
+- The same kind of number after a sentence goes too; a point between two digits is not a sentence's end.
+- A page number is a line of nothing but `14`, `- 14 -` or `Page 14`; a year on a line of its own is not one.
+- A blank line between stanzas stays, and a line that held only a marker goes.
+- A word broken by a hyphen at a line's end is joined only where it goes on in lowercase: a capital after the break stays broken.
+- The same text always cleans the same way.
+
 **Words are found by a fixed regular expression over Unicode properties, not by `Intl.Segmenter`.**
 Chunk keys are hashes of the words, and `chunker` promises that the same text is cut into the same chunks on every device, now and later.
 `Intl.Segmenter` is each engine's ICU, and engines differ in version and tailoring: the same line could be split two ways on two devices, and each would orphan the other's progress.
@@ -100,6 +112,7 @@ He makes me lie down in green pastures.
 **The body is plain text, not markdown:**
 - A blank line separates sections: stanzas or paragraphs.
 - A line starting with `#` labels a section and is not practised.
+  Where two labels come together before any line, the later one names the section (`passage/text.ts`).
 - `*emphasis*`, `**emphasis**` and `_emphasis_` markers are kept in the file but are neither shown nor typed.
   A run of `*` or `_` with a space or the line's edge on both sides is not a marker, and is shown: the `* * *` that parts two stanzas.
 
@@ -111,6 +124,17 @@ A field the app does not know is kept as it was.
   The alphabet is Crockford's, lowercased, so no `i`, `l`, `o` or `u` to misread.
 - A key always starts with a letter, so YAML never reads it as a number.
 - A repeated chunk, such as a refrain, gets an occurrence suffix: `k3fq9ma.2`.
+
+<a id="chunk-key-text"></a>
+**What a key is made from** (`keyText` in `passage/chunk.ts`, `shortKey` in `hash.ts`, pinned in `packages/core/tests/hash.test.ts` and `packages/core/tests/passage/chunk.test.ts`):
+- The chunk's words in NFC, lowercased, with `'`, `’` and `ʼ` read as one apostrophe, joined by single spaces, punctuation left out.
+  So a comma added or a capital fixed is the same chunk and keeps its progress, and a word changed is another.
+- cyrb53 runs over UTF-16 code units, as the original does; that is stable because the text is normalised first.
+- A key is a letter, then six characters of base 32: about 34 bits.
+- A second chunk with the same key, whether a refrain or a collision, takes `.2`, `.3` and on, by how many came before.
+- The hash is synchronous because keys are worked out while a passage is read, and short because a person reads them in the file.
+- It is not cryptographic, and nothing relies on it being one.
+  Telling the same bytes from an edit is the kit's `contentHash` (`@skysa/storage`).
 
 **`chunker: 1`.** This pins the chunking algorithm a passage was first split with.
 Every chunker version stays in the code as a frozen pure function.
@@ -137,6 +161,19 @@ A change there is a new chunker, not a fix.
   - a field the app does not recognise as its own (a newer build's) is kept;
   - a field of the wrong shape (`level: 9`) is passed over, and the next pass rewrites it;
   - an entry that is not a mapping is kept as it is.
+- A field this build knows is written in a fixed order, and a field with no value is left out rather than written as `null` (`progress/codec.ts`).
+
+<a id="progress-fields"></a>
+**Fields** of a chunk's entry (`ChunkProgress`, pinned in `packages/core/tests/progress/codec.test.ts`):
+- `level`: how far the chunk has faded, from 0 (every word shown) to 5 (`MAX_LEVEL`, bare).
+- `due`: the local day it is next due, `YYYY-MM-DD`, once learnt.
+- `learnt`: the local day it was first learnt, kept through lapses, from which a passage is counted as held.
+- `stability`: FSRS stability, in days, to two places.
+- `difficulty`: FSRS difficulty, from 1 to 10, to two places.
+- `reps`: reviews since the chunk was learnt.
+- `lapses`: reviews at which it was forgotten.
+- `reviewed`: when it was last practised, an ISO instant in UTC, from which FSRS counts the days since.
+- `misses`: misses for each of its words in order, as one comma-separated string.
 
 **Writes:**
 - A completed pass rewrites only the `progress` block.
@@ -152,6 +189,135 @@ A change there is a new chunker, not a fix.
   It never drops the pass silently.
   An edit to the words or details refuses the same way, rather than write new words over progress it could not carry to them.
 
+<a id="remap-pairing"></a>
+**How progress is carried** (`passage/remap.ts`, pinned in `packages/core/tests/passage/remap.test.ts`):
+- A chunk whose words are unchanged keeps its key, and so its progress, with nothing to do.
+- A key both lists have is an anchor only where it stands in the same order in both: a chunk moved across another is a change like any other.
+- Within one gap between anchors, old and new chunks are paired in order, taking the most pairs and, of those, the most words kept; both are worked out with a longest-common-subsequence table.
+- A chunk's share of words kept is measured against the longer of the two lists of words.
+- Misses go with the words they were for.
+- The tables are arrays the function makes and fills and never hands out, so writing into them is the one mutation it allows itself, under an `eslint-disable-next-line functional/immutable-data`; a fold over immutable rows would remove it.
+
+<a id="frontmatter-split"></a>
+**Finding the block** (`markdown/frontmatter/split.ts`, from skysa-notes, which hardened it against what other tools write; pinned in `packages/core/tests/markdown/frontmatter.test.ts`).
+Frontmatter is handled as text: split off before the body is read for its sections and chunks, and put back on save, so nothing that reads the passage sees it.
+It is done in three steps, each building on the one before: `split.ts` finds the block, `read.ts` reads the fields the app knows, and `write.ts` writes them back, or says first that it cannot.
+- A line may end in `\r\n`, `\n` or a bare `\r`, which pre-OS X Macs and a few export tools write.
+  A splitter that missed the bare `\r` would hand the whole file to the body: the block reads as a setext heading, the `id` is lost, the title comes out as the YAML, and the next write puts a second block above the first.
+- The opening fence is the file's first line, and a closing fence must exist; without one, a leading `---` is a thematic break.
+- Line anchors are spelled out from the three line endings rather than left to the `m` flag, whose `^` and `$` also match at U+2028 and U+2029.
+  Neither ends a line in markdown or in YAML, and both may sit inside a quoted scalar: with `m`, a title of `"a --- b"` closed the block inside its own value.
+- The block ends at the first closing line and no later one, and `---` straight after `---` is an empty block.
+- YAML's document end, `...` on a line of its own, closes a block as `---` does: pandoc writes blocks that way, and a reader waiting for `---` would run on to the first thematic break and take every paragraph above it.
+  Since `...` is also how people type an ellipsis, a block closed by it must parse without a single error, as a mapping, and name a metadata key.
+- A block closed by `...` is carried as an explicit document, `---` above and `...` below, so the closer its file had is the one written back.
+  The parser is never shown those markers, because `yaml` writes a trailing comment back onto the closer (`... # note`), and that line then closes nothing.
+- Under a block closed by `...`, a body that now opens with a `---` line would read as the block's closing fence, so that block takes `---` as its closer instead.
+  A patch that takes the last metadata key out of a block closed by `...` writes it fenced with `---`, or it would be read back as body.
+
+<a id="frontmatter-recovery"></a>
+**A block the parser had to repair.**
+`yaml` recovers a mapping from almost any prose with a colon in it (`Next steps: see below`), and reads on through duplicate keys, tab indents and unterminated quotes.
+Recovery alone is therefore no evidence, and taking a paragraph for frontmatter takes it out of the editor, where the user can no longer see or delete it.
+- A repaired block counts as frontmatter only if it names a metadata key (`METADATA_KEYS` in `split.ts`): a vocabulary, not a schema, since a block naming any of them is still kept whole with every key it has.
+- The rule for the list is a word nobody begins a sentence with.
+  `permalink`, `cssclass`, `sidebar_position` and `pubDate` are on it; `summary`, `description`, `author`, `date`, `category`, `keywords` and `draft` are not, since each is also the first word of an ordinary note.
+  Measured on twenty realistic note openings with a genuine YAML error, the list swallows none, where one with those seven swallowed seven; it rescues seventeen of twenty malformed blocks from real tools, where the wider list rescued fourteen.
+- Matching is exact, so `Summary:` is prose; a capitalised spelling must never be added.
+- Within a repaired block, a blank line followed by a sentence that is not YAML means the fence was never closed, and the whole file is body, where the user can see it and fix the fence.
+  A line YAML could have meant (a continuation, a comment, a list item, the end of a flow collection, or anything shaped `key:`, spaces in the key included, as Obsidian's `date created:`) is not prose.
+  A single word is not a sentence (`url:http://example.com` with its space left out), and nor is a template tag (`<% tp.file.cursor() %>`, `{{date}}`).
+  A block scalar's indented prose is not caught, and needs not be: such a block parses without errors.
+- That check is about where a block ends, so it is asked when splitting, and a block already split off and stored is still read for its title and tags.
+
+<a id="frontmatter-ids"></a>
+**The `id`** (`markdown/frontmatter/read.ts`).
+The web app stores a row under its `id`, so a wrong id is not a wrong field but a second row for a note that already exists, with what was not yet pushed left behind on the first.
+It has to be right or absent; absent costs a fresh UUID, and for a file at a path the app knows, nothing, since import then matches by path.
+A recovered id can be wrong in three ways, none of which looks wrong:
+- An unterminated quote on its line recovers the value a character short, so the parser's error positions are asked whether one falls inside the id's own range.
+  `yaml` gives a null `range` to a node the parser synthesized rather than read, so there is no position to compare an error against.
+- Prose taken for a mapping, such as `id: the blue notebook`: in a repaired block, a value with whitespace in it is declined.
+  A well-formed file saying `id: my note id` means it, and it is read.
+- A value that is not a string: YAML reads `id: 0123` as 123 and `id: 1e5` as 100000, so two files would share an id; any id that is not a string is declined.
+- An `id` given by an alias is read as the value it points at, by the writer as by `readFrontmatter`.
+
+An id the app declined, such as a numeric Zettelkasten `id: 202409141302`, is the user's own: `writeFrontmatter` never sets an id over it, and a conflict copy keeps it rather than writing a fresh one over it (`sync/conflicts.ts`).
+
+<a id="frontmatter-times"></a>
+**Times in frontmatter** (`markdown/time.ts` and `readPassageTimes`, pinned in `packages/core/tests/markdown/time.test.ts`).
+- YAML 1.2's core schema has no timestamp type, so `created: 2026-09-14` reads as a string; a `Date` appears only where a file tags one explicitly.
+- `Date.parse` agrees across engines only on the form ECMAScript pins down (`2014-02-20T14:00:10Z`).
+  Chromium and Firefox read `2014-02-20 14:00:10 UTC`, which note apps' exporters and SQL dumps write, but WebKit's `Date.parse`, which is Safari's and every iPhone browser's, returns `NaN` for it.
+  A passage whose `created` could not be read was dated by its import, on some devices only.
+- So `readTime` reads one rule itself: a date, then optionally a time after a `T` or a space, then optionally a zone (`Z`, `UTC`, `GMT` or an offset).
+  A date alone is midnight UTC and a time with no zone is local, as ECMAScript reads the ISO forms, so what every engine already agreed on reads as it did.
+  Anything else, such as `Feb 20, 2014` or an RFC 2822 date, still goes to `Date.parse`, and so does a date with an offset and no time (`2014-02-20-05`).
+- A day the month lacks (`2014-02-30`), an hour of 24, and an offset past ±23:59 are refused.
+- The instant is set field by field, because `Date.UTC` and the `Date` constructor read a year below 100 as 19xx and roll 30 February into March.
+  Whether the day exists is checked in UTC, which has no daylight-saving gaps, so a local time a change of clocks skips is the time the engine makes of it, not no time.
+- A value that is no time is `undefined`, never `NaN`: `NaN` compares false both ways, and the library sorts on these.
+- Other tools' keys are read after the app's own, in this order: `created`, then `date created` (Obsidian's Templater and Front Matter Title); `updated`, then `modified` (OneNote's exporters and Bear), `date modified` (Obsidian), and `lastmod` (Hugo).
+  Not `date`, which is as often when a post went out as when it was written.
+  A note that says when it was made but not edited was last edited then: OneNote's exports record `modified` on a fifth of their pages.
+  These keys are only read; the app writes back its own `created` and `updated`.
+
+<a id="frontmatter-writing"></a>
+**Writing frontmatter** (`markdown/frontmatter/write.ts`, pinned in `packages/core/tests/markdown/frontmatter.test.ts`).
+- Only a block that parses without an error, as a mapping, is written: a scalar or a sequence cannot take keys, and would throw rather than drop the patch.
+  A block of comments only reads as null, and is editable: `doc.set` makes the mapping.
+- A patch is compared with the file as `readFrontmatter` reads it, since the store writes every field it holds on every save and cannot know which the user touched.
+  `tags: work, home` is left as it is when the patch says those two tags, and a time is compared as an instant, through the same `readTime`, so a spelling is never respelled in one browser and not another.
+- A `created` the file has is never written over, a time or not: when a note was made does not change, and a store holding another value holds a wrong one (WebKit once wrote the import day over a `created` it could not read, and another device wrote it back).
+  Only a `created` the file lacks, or names with nothing after it, is filled in; `updated` is the app's to change on every save.
+- A key with nothing after it, `id:` included, is not a value anyone wrote, and is filled in.
+- `progress` is compared as JSON, order included, so a block in another order is rewritten in passage order on the next pass.
+- Only the lines of the changed keys are replaced, from the bottom up, and a key the file lacked goes under its last pair.
+  If the spliced text does not mean what the whole block written afresh means (a deleted pair's blank line under a `|+` or `>+` scalar parses as one more line of it), the block is written whole.
+  A flow mapping, an indented one, a `? key`, or a key carrying an anchor cannot be spliced line by line either.
+- `yaml` gives a key with no value (`tags:`, as a template leaves it) every comment line down to the next key, so such a pair owns only its own line, and the comments about the next key stay where they were.
+- `doc.set` keeps a scalar's comment but replaces a list, so `tags: [a, b] # my tags` would lose its comment: the comment is carried over by hand, and above a list written as a block, which has no line of its own for it.
+- `lineWidth: 0` stops `yaml` folding, so a long title or a progress entry stays on one line, and a diff of a pass shows the one chunk it changed.
+- Each `progress` entry is a flow mapping, one chunk to a line.
+- `toJS` throws on an alias whose anchor comes later in the block (`title: *t` above `other: &t x`), though it parses without an error, so such a block is not written rather than taking the save down.
+- A value an anchor names, or an alias reads, is not changed: a new title under `title: &t a` would change `other: *t` too, and deleting it would leave an alias `yaml` refuses to write.
+- The `yaml` document is the library's own object to mutate, as its `set` and `delete` do; the two `eslint-disable-next-line functional/immutable-data` lines in `write.ts` are for that, and for shaping a node `createNode` has just made.
+  The fix they imply is the library's: an immutable editing API.
+- The block keeps the file's line ending ([below](#line-endings)), and the body goes through untouched: it is not a normaliser, and a passage nobody edited comes back byte for byte.
+  A file gaining frontmatter for the first time gets a blank line after the closing fence; one that had a block keeps the separator it had.
+
+<a id="line-endings"></a>
+**Line endings** (`markdown/lineEndings.ts`, pinned in `packages/core/tests/markdown/lineEndings.test.ts`).
+CommonMark treats `\n`, `\r\n` and `\r` as one, so two files that differ only in line endings are the same passage, with the same chunks and keys.
+A passage is read as `\n` (`toLf`) before anything counts its lines, and written back with the ending it came with (`withLineEnding`).
+- CRLF comes first in the alternation, or it would match the `\r` and leave the `\n`.
+- A file's line ending is taken from its first one: the body's first, since the body is what a person edits, or, for a body with none, the block's.
+  A CRLF pasted into the middle of an `\n` body is content, not the file's style, and has no vote.
+- Both can be silent, and then the block is written with `\n`: a CRLF passage with exactly one key and a body with no line ending loses its CRLF on a rename.
+  Closing that would mean storing the fences' ending, which only the splitter sees; the gap is bounded and known.
+
+<a id="file-names"></a>
+**File and folder names** (`names/slug.ts`, pinned in `packages/core/tests/names/slug.test.ts`).
+A passage's file name is a slug of its title, and `id` is its identity, so renaming a file is safe.
+- Lowercase, NFC, with whitespace and the separators people use collapsed to one hyphen; other scripts are kept, not transliterated, so a title in Japanese does not become `untitled`.
+- Characters illegal or hostile on Windows, macOS or a provider's API go, and so do C0 and C1 controls, which no provider accepts.
+- A lone surrogate goes too: a name that is not well-formed UTF-16 makes `encodeURIComponent` throw `URIError` inside a provider adapter, a counted failure on an ordered queue.
+- Windows reserves `CON`, `PRN`, `AUX`, `NUL`, `COM1`–`COM9` and `LPT1`–`LPT9`, and reads `¹`, `²` and `³` as digits there, so COM¹, COM² and COM³ are reserved like COM1; OneDrive also refuses `COM0` and `LPT0`.
+  A reserved name gets `-passage` added, or ` folder` for a collection.
+- A leading dot would hide the file, and Windows strips trailing dots and spaces without saying so, which would leave the path the app thinks it wrote out of step; both are taken off, and again after the length cut.
+- A name is capped at 120 code points and at 216 bytes of UTF-8.
+  ext4 and APFS cap a name at 255 UTF-8 bytes, and a provider's desktop client syncs the folder to such a disk; 120 CJK characters are 360 bytes.
+  The 39 bytes left are for one conflict suffix (` (conflict 2026-09-15T14-32)`, 28), `.md` (3), and two `-999` numberings (4 each).
+  The 255 itself is kept where conflict names are made, by the kit's `fitBytes`.
+- Two titles with one slug are told apart with `-2`, `-3` and on, compared as a provider compares names.
+
+<a id="conflict-copy-contents"></a>
+**A conflict copy's contents** (`sync/conflicts.ts`, pinned in `packages/core/tests/sync/conflicts.test.ts`).
+- The copy gets a fresh `id`, unless the original's was one the app declined.
+- Where `writeFrontmatter` hands a repaired block back unchanged, the copy would go out claiming to be the note it was copied from.
+  So the result is read back, rather than the block asked whether it is well formed, and if the id did not land the copy gets a block built from what the parser could read, plus the new id.
+  Keys the app does not read, and a key the parser could not finish, are lost from the copy only; the original keeps its path and every byte.
+
 **`activity-YYYY.md`.** Its frontmatter has two maps:
 - `days`, keyed `YYYY-MM-DD~<deviceId>`, giving `{ words, passes, reviews, started, ms }`.
   `started` counts the words of chunks practised for the first time that day: what the cap on new words is measured against, summed over every device's line for the day;
@@ -159,6 +325,22 @@ A change there is a new chunker, not a fix.
   A badge already there keeps its date; across files and devices, the earliest date wins.
 
 Each day key has exactly one writing device, so two devices' copies can be merged exactly (§10).
+
+<a id="activity-fields"></a>
+**Fields** of a day's line (`DayActivity` in `rewards/activity.ts`, pinned in `packages/core/tests/rewards/activity.test.ts`):
+- `words`: words typed;
+- `passes`: passes finished, learning or review;
+- `reviews`: chunks reviewed;
+- `started`: words in chunks practised for the first time;
+- `ms`: time spent typing, in milliseconds.
+
+A value that is not a non-negative number reads as 0.
+- The file is the app's own, so it is rewritten whole through `yaml`, which keeps keys and comments it does not know, one line a day as a passage's progress is one line a chunk.
+- A file whose YAML does not parse, or whose `days` is not a mapping, is left as it is; so is a value under `days` the app cannot read as a mapping.
+- A file that opens a block the reader could not close is a block gone wrong, not a body, and no block is written above it, which would leave two.
+- Two copies of one device's day merge to the larger of each count: each saw some of the same day.
+- The day's line is a node made by the writer and set before it is used; the two `eslint-disable-next-line functional/immutable-data` lines in `activity.ts` are for that, and go with an immutable node builder.
+- In sync, an activity file that cannot be read on the remote is not merged as no days at all: that would merge as nothing to add, and the push would write this device's file over the remote's (`sync/merge.ts`).
 
 <a id="practice"></a><a id="s4"></a>
 ## 4. Practice
@@ -182,6 +364,12 @@ Each day key has exactly one writing device, so two devices' copies can be merge
   So two L2 passes are not always exact complements: a run of four shown words cannot all be hidden next time.
 - The random choice is seeded (mulberry32), so a pass can be replayed exactly.
 
+<a id="hiding-order"></a>
+**How the words to hide are drawn** (`practice/hide.ts`, pinned in `packages/core/tests/practice/hide.test.ts`):
+- Words owed a turn (missed on the pass before last, and so shown once) are hidden first, whatever the level's share, since none of them was missed on the last pass.
+- The rest are drawn in turns, weighted at random (Efraimidis–Spirakis): each word gets the key `u^(1/w)`, its weight `w` falling as its misses rise.
+- A word is passed over where hiding it would make the run of hidden words through it longer than the level allows.
+
 **Moving between levels:**
 
 | A pass | Then |
@@ -195,7 +383,7 @@ A chunk is learnt after one clean pass at L5.
 Practice of it stops for the session there.
 
 **Learnt, in the file.** A chunk is learnt once its entry has a `due` day.
-The learning pass that learns it sets `due` to the next day (`practice/learn.ts`), and its FSRS card starts from its first review (§5).
+The learning pass that learns it sets `due` to the next day (`practice/learn.ts`), after a night's sleep (`docs/research.md` §1), and its FSRS card starts from its first review (§5).
 Until then, its entry holds only `level`, `reviewed` and `misses`.
 
 **The typist's pace** is kept per device, since a phone and a keyboard differ: the median time per word of each clean pass, folded in a fifth at a time (`practice.pace` in `prefs`).
@@ -223,6 +411,15 @@ A pure reducer (`practice/typing.ts`) turns each character plus a time into the 
 - A key that is no letter or digit (a space, a full stop) is passed over.
 - A hesitation is a wait before a word's first key, right or wrong, longer than max(2 s, 2.5× the user's median time per word).
 
+<a id="typing-details"></a>
+**Details of the reducer** (`practice/typing.ts`, pinned in `packages/core/tests/practice/typing.test.ts`):
+- A word already shown wrong stays as it was first marked: the keys after that copy what is in front of the typist, and recall nothing.
+- A hint is only for a word not yet given away; a wrong key has shown it already.
+- The clock reaches the reducer as ticks, and a hint asked for is the next one, at once.
+- Each step says what it did (a sound, a buzz), for the screen to answer.
+- A slip's neighbours are worked out from a phone's layout (`practice/keyboard.ts`): each row's keys a key's width apart, the second row half a key in, the third a key and a half in, behind the shift key.
+  Keys whose centres are within 1.2 key widths are neighbours: side by side, and above or below on either side.
+
 **First letters.** A word's first letter is its first letter or digit, case-folded and with diacritics removed.
 Ligatures (æ, œ) and ß are folded, final sigma and Hebrew final forms are normalised.
 Punctuation and symbols are never typed.
@@ -242,6 +439,12 @@ A chunk gets its card when it is learnt: learnt means its entry has a `due`.
 Its first review is the next day.
 An entry with a `due` and no `stability` is a card not yet reviewed, so a chunk learnt in one build is reviewed in another without a migration.
 `due` is a local day; ts-fsrs is given that day's noon, and a review is never due sooner than tomorrow.
+
+<a id="local-days"></a>
+**Days** (`packages/core/src/day.ts`, pinned in `packages/core/tests/day.test.ts`) are the user's own, in local time, spelt `YYYY-MM-DD`: a chunk is due on a day, and practice is counted by the day, wherever midnight falls in UTC.
+- A day is moved through its noon, so no change of clocks moves it onto another day; the same holds for the noon ts-fsrs is given (`schedule/fsrs.ts`).
+- `reviewed` is where FSRS counts the days since a review from, and a chunk learnt and not yet reviewed has no `stability`: a new card, whose first review is its first rating.
+- What the store works out for the day (the plan, the rewards, the backup reminder, in `store/schedule.ts`, `store/rewards.ts` and `store/backup.ts`) is worked out again when the date turns, so a page left open past midnight shows the new day.
 
 **Reviews:**
 - A passage's due chunks come one after another, each a bare pass at L5 with the words before it as its context.
@@ -270,6 +473,13 @@ An entry with a `due` and no `stability` is a card not yet reviewed, so a chunk 
 7. A summary.
 
 Link passes and runs are bare, at L5, and not graded: they add to the day's activity and change no chunk's progress.
+
+<a id="session-order"></a>
+**Order within the steps** (`schedule/session.ts`, pinned in `packages/core/tests/schedule/session.test.ts`):
+- Reviews come a passage at a time, the passage whose least likely remembered chunk is least likely first; a chunk with no recall to predict counts as 1.
+- New chunks are taken from passages already begun, then from the rest, each lot in the order the passages were added.
+- New chunks are taken strictly in that order: once the next one would go over the cap, a smaller one further on waits its turn.
+- The link pass and the run through a section are worked out as the session goes (`linkSpan`, `runSpan`), since they hang on what is learnt in it.
 
 The session is planned once, when it starts.
 Each pass is recorded as it ends, and the session adds its own tasks (links, relearning, runs) as it goes.
@@ -308,6 +518,14 @@ Today shows each as a bar: the reviews done today out of those done and still du
 - An optional weekly rest day neither counts nor breaks it.
 - There is no guilt messaging: a repair is offered as a way to carry on, never as a loss.
 
+<a id="streak-replay"></a>
+**How the streak is worked out** (`rewards/streak.ts`, pinned in `packages/core/tests/rewards/streak.test.ts`).
+It needs nothing stored, so it syncs as the activity files do.
+- A comeback is practice after 7 days or more without any.
+- Practice after the last miss nothing covered may become the next streak, and that streak's opening freeze can cover the day the old repair window closes.
+- The days are replayed in one loop over local `let` state owned by the call, under a block `eslint-disable` of `functional/no-let`, `functional/no-loop-statements` and `functional/immutable-data`.
+  It keeps the web bundle within its size budget; the fix it implies is a fold as small, once the budget allows one.
+
 **Mastery %:** the share of a passage's words in chunks learnt and not since forgotten (a chunk relearning after a lapse does not count).
 
 **Memory health:** the mean predicted recall now (FSRS retrievability) of the chunks with a schedule, weighted by their words.
@@ -316,6 +534,9 @@ A chunk learnt and not yet reviewed counts as 1.
 **Heat maps:**
 - practice by the day, 26 weeks of it, each day's words placed in a quarter of the days practised in view; days the streak kept without practice (a freeze, a repair, a rest day) are outlined;
 - misses per word within a passage, underlined on its page, the darker the more often.
+
+<a id="heat-map-scale"></a>
+A practice day's cell is 0 for none, and otherwise 1 to 4 by the quarter of the days practised in view its words fall in, so a light week still shows its shape beside a heavy one (`rewards/heatmap.ts`, pinned in `packages/core/tests/rewards/heatmap.test.ts`).
 
 **Badges** (`rewards/badges.ts`), each earned once:
 - first passage learnt (every chunk learnt);
@@ -356,7 +577,47 @@ A day the streak kept without practice is not marked on the heat map while quiet
 - A version only adds, and an upgrade carries forward what an older build wrote.
 - A component reads and writes the database it is drawn over (`useDb`, `store/database.tsx`, from skysa-notes): the app's own, unless a `DatabaseProvider` above it names another, as a test does with one of its own.
   The screens and the store's hooks read it too, so nothing hands a database down as a prop.
+  A database handed down as a prop reached a component more than one way, and what it read through its own hooks was the app's database whatever it had been handed.
+  The store's hooks are live, so a write in any tab is on screen without asking; they answer `undefined` while the first answer is on its way, and pass over tombstones.
   Only the sync runtime (`sync/runtime.ts`) is built over the app's own.
+
+<a id="store-fields"></a>
+**Fields** of the store's rows (`store/db.ts`, pinned in `apps/web/tests/db.test.ts`):
+- `dirty`, `deletedLocally` and `pinned` are `0 | 1`, not booleans: IndexedDB cannot index a boolean, and `dirty` is indexed, as in skysa-notes.
+- `createdAt`, `updatedAt`, `boundAt`, `lastSyncAt`, `queuedAt`, `lastUsedAt` and `accessTokenExpiresAt` are epoch milliseconds.
+- `updatedAt` is when the words or details were last edited; practice never moves it.
+- `source` is the file's whole text, byte for byte; `title`, `reference` (the frontmatter's `source`) and `tags` are read out of it whenever it is written.
+- `remoteVersion` is the provider's opaque version (an etag, a rev, a cTag, a headRevisionId), only ever compared.
+- `syncedHash` is the kit's `contentHash` of the file as the row and its remote file last agreed on it, and only the sync store writes it.
+- `size` in `files` is in bytes.
+- `[connectionId+path]` is not unique, as in skysa-notes: a tombstone keeps its path until its delete is sent, and a new passage may be made there meanwhile, so the writers keep live paths apart.
+- A row from version 1 is live, since nothing could delete one then but outright, and version 2's upgrade writes `deletedLocally: 0` on each.
+- `device.id` in `prefs` is this device's name for itself: eight characters of lowercase Crockford base 32, made the first time it is asked for, in one transaction, so that two tabs agree.
+  It keys a day's activity, and is sent nowhere but into the user's own files; a device whose storage is cleared is a new device, which costs nothing.
+- `storage.asked` in `prefs` is when the browser was last asked to keep the library, in epoch milliseconds.
+- Every read of `prefs` returns a usable default, so a fresh install needs no seeding.
+- A passage's `reference`, as an edit hands it to the store (`Edit` in `store/passages.ts`), is the empty string where there is none.
+
+<a id="dexie-transactions"></a>
+**Transactions.**
+- Dexie follows its own promises through a transaction, but native ones only for a few hops, after which the transaction commits early and the next request throws `PrematureCommitError` (skysa-notes lost a write to one).
+  So the helpers that run inside a writer's transaction (`store/queue.ts` and its like) return Dexie's promise, and are not `async` functions.
+- A nested writer that asks for a table its caller's transaction did not open throws `SubTransactionError`, so the writers that nest share their scope lists (`store/scopes.ts`, pinned in `apps/web/tests/scopes.test.ts`) rather than each spelling its own.
+  A scope wider than the work holds more of the database from other tabs for longer, so the lists are no wider than they were, and a transaction with less to do names its own.
+  The scope lists are typed as plain `Table[]`, since an inferred list would make every record type part of the module's exports.
+- Every writer of a passage or a collection is one transaction, because a name is chosen from the names already taken: read and claimed apart, a second click could choose the same one, and two rows at one path are one file to a provider.
+- A row's fields are named one by one where a file's text is written into it, because a spread of a whole row would keep a `source` the file no longer has.
+- A collection's name is compared as a provider compares names, so `Psalms` and `psalms` are one collection, and a rename to the same name in other letters respells it.
+  A collection is one level, so its name has no `/`.
+  Its `mkdir`s are queued outermost first, and its `rmdir`s go behind the moves and deletes that empty it; one never sent leaves no directory to remove.
+- A renamed collection's folder rows are written at the new path without their `remoteId`, since the directory that id names stays at the old path until the queued moves have run; its passages are moved in order of path, so the moves go in an order known in advance.
+- A collection put back is cut loose from its directory, since its `rmdir` may have run; if it has not, the new `mkdir` withdraws it and finds the directory still there.
+- A passage's details are saved without U+0000: a paste can carry one, and a file holding one is unreadable on every device that pulls it, this one included (`withoutNul`, pinned in `apps/web/tests/library.test.ts`).
+- A title worked out from the words is their first line that is not a label, up to its sixth word: as many as a list shows and a file name holds.
+- A move alone owes the remote a move and no write, so it leaves `dirty` as it was.
+- A file another tool wrote gains the keys the app writes, but none of them is set over a value the file already has.
+- A pull's file keeps the row's `updatedAt` where only its progress changed; otherwise it takes the file's own time where that is later than the row's, and otherwise now, for a file another tool changed and kept the old date of.
+- A tombstone being undone goes back to its path, or to the next free name in its folder where a passage made meanwhile has it.
 
 **Recording a pass.** `recordPass` (`apps/web/src/store/practice.ts`) is one transaction:
 1. Read the row's current `source`, and cut it into chunks by its own `chunker`.
@@ -365,6 +626,7 @@ A day the streak kept without practice is not marked on the heat map while quiet
 4. Write the `progress` block back, in passage order, and nothing else of the file.
 5. Add the pass to today's line in `.memoriam/activity-YYYY.md` (row id `activity-YYYY`), made on the first pass of a year.
    If that file cannot be read, the pass is still recorded, and the user is told the day was not.
+   `recordPass` then answers `activity: false`: the pass was recorded, but the day's activity file could not be added to.
 
 Two tabs practising at once therefore cannot overwrite each other: each changes only its own chunk's entry, in the file as it is when the write is made.
 
@@ -418,6 +680,48 @@ As skysa-notes (`store/staleTab.ts`): the older tab flushes what it holds, close
 A frozen tab lets go of the database (`store/frozenTab.ts`).
 Only the app's own database is watched for either (`watchTab` in `store/db.ts`), not every one `createDatabase` makes.
 The frozen-tab watch puts a listener on `document`, and a database made for a test, or beside the app's for a moment, would otherwise leave one behind for each.
+
+<a id="stale-tab"></a>
+**Why a stale tab stops** (`store/staleTab.ts`, pinned in `apps/web/tests/staleTab.test.tsx`):
+- IndexedDB sends every open connection a `versionchange`, and holds the upgrade until all of them have closed.
+- Dexie 4 answers `versionchange` by closing with auto-open left on, so the next read or write opens the database again.
+  It does not fail that open against a newer database: it retries with no version instead of throwing `VersionError`, and runs old code against a schema it has never seen.
+  Where the newer schema lacks something this build declares, it upgrades the database again to put it back, under the tab that had just migrated it, and nothing on screen says so.
+- So the tab's own handler runs first and stops the chain: it says it is out of date, gives what is part-way to the store a grace to land, and closes for good, so every later operation rejects with `DatabaseClosed`.
+  Out of date is for good: a later event never sets the tab back to current.
+- The grace, `CLOSE_GRACE_MS`, is 2 seconds: the upgrade waits on this connection, so there is time, and it is bounded.
+  A transaction already running is finished by IndexedDB itself, which closes a connection only once its transactions are done; the grace is for writes that are several transactions, or have not opened theirs yet.
+  With nothing held, the tab closes before the event returns, and the upgrade is never reported as blocked.
+- What the screens hold (the editor's unsaved text, a pass not yet finished) is in no row, so a registry in `store/heldEdits.ts` has each mounted screen register its flush; `store/` knows nothing of React.
+  A flush that throws counts as settled, and how it went is not asked: the tab closes either way, and the stale-tab screen says what to do about text that did not make it.
+- The tab that asked for the upgrade says it is waiting only after it has been blocked for a second (`WAITING_NOTICE_MS`): an older tab finishing a write lets go within moments, and a notice that flashed up for that would be noise.
+- `event.newVersion === null` is a delete ("clear site data", devtools), not a newer build, and Dexie's own handler is left to it: closed, and opened again, empty, when next asked.
+- A tab that was not open when the upgrade was made never hears the event: one in the back-forward cache, one whose connection the browser dropped, or an old build loaded from a stale cache.
+  Dexie opens it against the newer database without an error, so every open is checked as it becomes ready.
+  Dexie numbers the native IndexedDB version as 10 × the schema version, and takes one of the ten for itself when it patches a schema, so only a whole version more is another build's.
+- `backendDB()` is typed as always there, but it is null on a database that is not open.
+- Found out on opening, the newer schema is already live, so the tab writes nothing more, not even what the screens hold.
+
+<a id="frozen-tab"></a>
+**Why a frozen tab lets go** (`store/frozenTab.ts`, pinned in `apps/web/tests/frozenTab.test.ts`):
+- Chrome freezes a tab hidden for a while, about a minute on Android: its timers stop, and so do the answers to its IndexedDB requests, until it is shown again.
+- A `BroadcastChannel` message still reaches it, and its handler runs (Chrome 155, Android and desktop, tested 2026-10-10).
+  That is how Dexie tells other tabs of a write, and its handler re-runs every live query, so a frozen tab piles up reads it cannot take the answers to.
+  A read never answered is a transaction never finished, which holds its tables: every other tab's next write to them waits behind it, and every read there behind that write.
+  On a phone, with the app frozen in a browser tab, the installed app could not open a note and said it was syncing for as long as the tab was left.
+- So the tab closes its database on `freeze`, as Chrome advises, with auto-open left on: a live query re-run while frozen asks for an open, which holds no table, and runs once the tab resumes, through the same newer-build check as any open.
+- Dexie's `isOpen()` is true as soon as the connection is there, while an upgrade may still be running in it; closed then, the open finishes with no connection, and every read and write after it fails without asking again.
+  So the tab counts itself open only from Dexie's `ready` to the next close, and leaves an open still under way to finish.
+- A stale tab is not closed again on `freeze`, since a close that leaves auto-open on would open it again.
+- A transaction already under way as the freeze comes cannot be helped: Chrome holds off freezing a tab while one of its transactions blocks another tab's.
+
+<a id="work-in-slices"></a>
+**Work in slices** (`store/slices.ts`, #275).
+Work over a whole library on the main thread (search's index, and every file of an import or a pull read before the transaction that writes them) is done a slice at a time: in one piece it took a second, or ten, on a phone, and nothing the user did was answered meanwhile.
+- A slice holds the thread for 8 ms (`SLICE_MS`), so a key pressed waits for at most one slice.
+- A slice takes at most 256 items (`SLICE_ITEMS`), since each copies the items it may take, and copying all of those left, slice after slice, grows with their square.
+- `eachInSlices` hands the thread back by posting a message on a `MessageChannel` rather than `setTimeout(0)`, which browsers hold to at least 4 ms once timeouts nest five deep: work of a hundred slices would spend half as long again doing nothing.
+- The first slice is done before the call returns, so a handful of items is done at once.
 
 **Where the app is.** The location lives in the URL hash: TanStack Router with hash history, a file route for each screen (`#/library`, `#/passage/<id>`).
 The server is only ever asked for `/`, so the service worker's one fallback covers every screen offline, and no passage's id or name is sent to a server.
@@ -526,6 +830,9 @@ A service is a function `(deps) => stop`, started once at boot, rather than an e
     Chromium and Safari answer by how the site is used, so a later ask may be granted.
     Firefox asks the user, who is not to be asked on every visit.
     Settings says whether the browser has agreed, and can ask again.
+    <a id="asking-to-keep"></a>
+    The app never asks while an ask is out: a second `persist()` while the first is pending would be a second prompt in Firefox (`components/StorageKeeper.tsx`, pinned in `apps/web/tests/persistence.test.ts`).
+    A refusal stands for 30 days (`ASK_AGAIN_DAYS`); a browser too old to have the API, or one whose call throws, answers that it cannot say.
   - **The backup reminder** (`store/backup.ts`) shows on Today a week after the first passage if no backup has been made here.
     After that, it shows a week after the last export, but only if any file has changed since; a day's practice changes the activity file.
     "Not now" puts it off for three days.
@@ -536,6 +843,13 @@ A service is a function `(deps) => stop`, started once at boot, rather than an e
 - **A daily reminder is a calendar file.** A PWA cannot schedule a local notification, and Web Push would need a server that then knows when someone practises.
   Settings offers a time and downloads an iCalendar file (`packages/core/src/calendar.ts`) for one daily event at that time, in floating local time, whose URL opens the app.
   The file is built in the browser, nothing is sent anywhere, and the user's own calendar app is what rings.
+  <a id="calendar-file"></a>
+  How the file is written follows RFC 5545 (pinned in `packages/core/tests/calendar.test.ts`):
+  - Floating local time rings at that clock time wherever the calendar is opened.
+  - The start day must be a real day, not digits in the right shape: `2026-02-29` is refused.
+  - A text value may not hold a control character other than a line break.
+  - TEXT is escaped as RFC 5545 §3.3.11 says, the backslash first, or the escapes themselves would be escaped again.
+  - A content line is folded at 75 octets (RFC 5545 §3.1): a continuation is a CRLF and one space, and the space counts toward the 75; a fold never splits a code point.
 
 <a id="security"></a><a id="s9"></a>
 ## 9. Security
@@ -569,6 +883,10 @@ What follows records what this app hands the kit, and where Memoriam differs fro
 **What the app hands the kit:**
 - **The folder**, `MEMORIAM_FOLDER` (`packages/core/src/config.ts`), which the provider factory hands the adapters: the folder `memoriam`, its marker `.memoriam-app.json` (app `memoriam`, version 1), and the tag Google Drive finds it by, `appProperties: { memoriam: 'root' }`, with `memoriamLeft` on a folder the app has left.
   Each is a name a 0.1.0 library already has: `tests/folderSpec.test.ts` pins them, with a 0.1.0 marker byte for byte.
+  <a id="folder-names"></a>
+  These names must stay put once anything is written under them.
+  The folder's name governs the folder Google Drive makes; OneDrive and Dropbox name their app folder after the provider registration, so those registrations must be named to match.
+  A client that finds a marker with a higher layout version than its own opens the connection read-only (`parseMarker`).
 - **The format**, `PASSAGE_FORMAT` (`markdown/format.ts`): a passage is a `.md` file that claims its id in frontmatter, and a conflict copy is its text with a fresh id (`conflictContent`, `sync/conflicts.ts`).
   A year's activity is one too.
 - **The app's own folder**, `syncsHidden` (`appFolder.ts`).
@@ -576,6 +894,9 @@ What follows records what this app hands the kit, and where Memoriam differs fro
   Every other hidden path, `.memoriam/` or not, is left alone, as skysa-notes leaves it, and `isHidden` itself is unchanged, so the library still hides them (`tests/appFolder.sync.test.ts`).
 - **The merge**, `mergeFile` ("Merge before a conflict copy", below).
 - **The lock**, `memoriam:sync:<connectionId>` (`apps/web/src/sync/lock.ts`): the Web Lock one tab syncs the library under, named as every earlier build named it.
+  <a id="sync-lock"></a>
+  The name must never change: Web Locks are the origin's own, so the name has only this app's tabs to agree with, but those include a tab still on an older build, which takes the lock by that build's name, and a new name would let the two sync the library at once.
+  The scheduler is handed the name rather than choosing it, so that it names no app (skysa-notes' record 0018).
 - **The device**: the Dexie `SyncStore` ("The web store", below), and the scheduler's side of the device over the same database, `clientStoreOf` (`sync/dexiePorts.ts`).
 
 The kit's `PROVIDER_KINDS` has `webdav`, which skysa-notes deferred indefinitely; this app offers the other three (`CONNECTABLE` in `sync/account.ts`).
@@ -603,6 +924,7 @@ Memoriam adds one merge before that rule, through the kit engine's `merge` optio
 
 **`mergePassage`:**
 - If the bodies and the non-progress frontmatter match, merge `progress` chunk by chunk.
+  The details are compared with every mapping's keys sorted, so two files that say the same in another key order are not a conflict.
   The later `reviewed` wins, and the remote wins a tie.
 - Otherwise, a conflict copy, as the engine makes one without a merge.
 - Other metadata is not merged: with no base version, nobody can tell which side renamed it.
@@ -625,6 +947,7 @@ Where it differs:
     The rows stay under `connectionId = 'local'` whatever they sync with.
     The connection is the one `syncState` row, keyed by the id `apps/api` gives it.
   - The store is made for a connection, and writes only while the library is still bound to it.
+    The still-bound check is made inside the write's transaction, which binding locks too, so the two cannot interleave.
 - **Binding** (`bindLibrary`) queues the whole library for the remote, collection by collection (`queueByNotebook`).
   The first sync then pulls what the remote has and sends the rest.
   A passage on both sides is merged on that pull, or kept twice where the words differ.
@@ -662,6 +985,71 @@ Where it differs:
   - The engine fails it, as it fails any op it cannot send, and at the attempt limit it holds the queue like any other.
     Settings names its path, and the scheduler names it `malformed` rather than by a kind this version has no words for.
 
+<a id="push-queue-rules"></a>
+**The push queue's rules** (`store/queue.ts`, from skysa-notes, pinned in `apps/web/tests/pushQueue.test.ts`).
+Every writer in `store/` that changes a passage or a collection queues its op in the same transaction as the change; a pull never queues, since what it writes came from the remote.
+The engine reads the queue once, asks for each op again just before sending it, so one withdrawn meanwhile is never sent, and holds it while it is at the network as the user goes on.
+So every rule holds even for an op already on its way:
+- A write carries no content: the engine reads the passage as it runs the op, so one queued write covers every edit and pass before it, and one made while it is in flight leaves the passage dirty and owed another (`settle` in `sync/store.ts`).
+- A write is withdrawn even while it is on its way: the store finds the passage changed again as it lands, and is owed the new write.
+- A move says where the passage is going, so a second rename replaces the first; two moves queued for one passage would move the file there and back.
+  A move already on its way to where the passage is stays where it is in the queue rather than going to the back.
+- A passage never sent is not moved: nothing is at the old path, and its write makes the file wherever the passage is by then.
+- A delete withdraws the passage's queued writes and keeps its moves, and a tombstone is still moved: it can be restored, and its write is then addressed to where the passage has got to.
+- A passage made and deleted before either op is sent would otherwise have its file made, and another device's passage of the same name bind to that file and go with the delete behind it (found by skysa-notes' two-browser soak).
+  A write already at the network is withdrawn from the queue only, and the `remoteId` it records on the row is what the delete needs.
+- A collection's rename or delete goes up as its passages moving or being deleted one by one, since the engine has no op that moves a folder, with an `rmdir` behind them.
+- Ops are matched to a passage by path and id together, as skysa-notes matches them, and found by the queue's `path` index.
+- A whole library owed (`queueByNotebook`) is queued collection by collection, in depth-first pre-order, each before every one inside it and siblings by name, with segments compared as a provider compares names.
+
+<a id="pull-apply"></a>
+**Applying a pull** (`sync/storeApply.ts`, `sync/store.ts`, pinned in `apps/web/tests/syncStore.test.ts` and `apps/web/tests/librarySync.test.ts`).
+A change is refused where the row is no longer what the engine decided against, so the batch rolls back with its cursor and a pass is never written over; a rejected batch is retried for ever, since the cursor moves only with it.
+- Each file a pull brings in whole is read before its transaction opens, in slices ([Work in slices](#work-in-slices)), and the changes are applied one after another, in the order given, since the engine decided each against the store as the ones before left it.
+- The engine names the passage; the store never guesses by path, and an id that is not here is a no-op.
+- A file's row and its held bytes are read in one read transaction, so the bytes are judged against the row they were read beside.
+- A displaced passage (`displace-note`) changes only its path, its words and `dirty` left as they were, with its queued ops rebased.
+- A file arriving at a path a tombstone still holds goes into the live passage made there, not into the tombstone its queued delete is about to purge.
+- The remote takes the path it claims, which need not be where the local passage was: one can be moved and edited between syncs.
+- On a conflict, the edit that lost is in the copy, the row takes the remote's bytes, and any queued write is dropped, since it would put the old text straight back; a queued move is the user's rename, and stays.
+  The copy is made from the passage as it stands, a pass recorded meanwhile included, under a fresh id that writes over nothing, and is owed a write: it exists nowhere else yet.
+  A passage deleted by the time its conflict lands keeps its delete, and no copy is made: that would be a new passage holding the text the user just deleted.
+- A merge is refused where the passage no longer holds what the merge was made from (a pass recorded while the engine was at the network), and the next pull merges again.
+- A pull that deletes a collection takes a clean passage with it, but leaves a dirty one, cut loose, since it exists nowhere else; one the engine spared, or whose queued rename says its file is elsewhere, is left as it is.
+  A bound file goes with its bytes; a pending one stays.
+  Passages move with a renamed collection even when dirty: a move is metadata, and cannot conflict with an edit to the words.
+  Both halves of every queued op's address are moved too, or a queued move stays aimed at a folder that no longer exists, and strands the ordered queue behind it.
+- A delete the user asked for since the batch was decided is passed over rather than refused, or a delete stuck at the network would stop every pull that mentioned it.
+- A passage moved here and not yet there stays where the user put it.
+- A passage the provider's rescan did not return, where the provider says its own copy may be what lost it, loses everything the remote gave it and is owed a write that puts it back; a tombstone keeps the `remoteId` its delete is addressed by.
+- An `ensure-folder` without an id keeps the id the row already has, and the app's own folder is never taken for a collection.
+- A collection deleted on the remote never cascades: the engine names its passages too.
+  An id-only change feed names no files, so the files of a deleted folder, bound and pending, are found by their paths.
+- A file beside the passages that is pending here is never the remote's to take, since it exists nowhere else; one gone from the remote and still wanted there is sent again from here.
+- A second record for the same file id in one batch is that file renamed.
+- The list of files sync could not read is absent rather than empty when there are none, as before it ever had one, and goes with a deleted folder whether or not the folder was one held here.
+
+<a id="push-settle"></a>
+**Settling a pushed op** (`sync/storeSettle.ts`, pinned in `apps/web/tests/syncStore.test.ts`): what it achieved is recorded against the row as it stands now, since a change the user made while it was at the network may have withdrawn it.
+- An op gone from the queue is no error: a change the user made withdrew it, and one withdrawn while failing has nothing left to retry.
+- A write that lands after another pass was made leaves the passage dirty, owed another write as lazy as the one landing; an edit has queued a write that is not lazy already.
+- The remote holds the bytes written whether or not the passage still does.
+- A move lands where it lands, which is not always where it was sent: a name the remote would not give up puts the rename beside it.
+  A move that took another file for its own leaves bytes nobody here has read.
+- A passage renamed again while its move or write was on its way stays where the user put it, and moves there.
+- A passage restored while its delete was on its way is the user's again: kept, cut loose from the gone file, and owed a write that makes it again.
+- A file deleted while its bytes were on the way takes what they made with it, and every `rmdir` over its path goes to the back of the queue, behind the op that takes the file out.
+- A queued row that has lost its attempts count is read as starting from 0 (`sync/storeRecords.ts`), so failing it counts up to the limit rather than to `NaN`.
+
+<a id="sync-ports"></a>
+**The ports** (`sync/dexiePorts.ts`, pinned in `apps/web/tests/clientStore.dexie.test.ts`).
+- The binding's access token is kept on its `syncState` row so a reload need not ask the server again, and written only while the library is still bound: a connection let go while its token was on the way has no row, and must not get one back.
+- A re-scan resets the cursor and every op's attempts in one transaction, so a scan about to run never starts against a half-reset queue; it keeps `rootId`, the same folder, whose search would only find it again; and it does nothing for a connection let go meanwhile, where a `put` would bring the row back.
+- Attempts are given back in one transaction, so an op the engine completes meanwhile is not put back.
+- The queue's length is counted by its key, since it is asked after every op queued: a practice session queues one every few seconds, and the queue may hold the whole library just after binding.
+- The app's version (`VITE_APP_VERSION`) is written into the marker file on first connect, and `clientId`, random per browser install, is reported there for debugging.
+- The one scheduler (`sync/runtime.ts`) is started by `main.tsx` before the first render, not by a component, so a remount, or React running an effect twice in development, never stops and starts it.
+
 **The sync client** is the kit's (`@skysa/client`), skysa-notes' client as it moved, over this app's ports (above).
 The kit's client suites run over this app's device (`apps/web/tests/support/dexieDevice.ts`, in the `*.dexie.test.ts` files).
 Those of their tests that need what one library does not have are skipped by name, each with why (`apps/web/tests/support/notHere.ts`): several sources, one kept detached, a first import, another tab's transactions followed.
@@ -693,6 +1081,25 @@ Where it differs:
     Anything else (offline, a 5xx, another refusal) changes nothing.
   - **Disconnecting** signs this device out on the server first, then lets go here.
 
+<a id="account-rules"></a>
+**How the account is reconciled** (`sync/account.ts`, pinned in `apps/web/tests/account.test.ts`).
+The server is the authority on whether the connection this device's credential reaches still exists, and the device follows it.
+- A credential either reaches a connection or has stopped reaching anything, for good, so the library is let go only on a definite answer about its own connection.
+  Offline, a 5xx or a body it cannot read throws, and the device keeps what it has.
+- Letting go is `unbindLibrary` on every path, the server's and the user's, and keeps every passage, since nobody is there to ask when the server is the one that said so.
+- A library bound with no credential to ask with can never reach its connection again: a credential cannot be derived again, and the server issues no second one for a connection already made, so the library stops claiming to sync.
+- A provider this build has no adapter for is a newer Worker in front of an older cached app, and no reason to let go: the next build will sync it.
+- A library bound or let go while the server was asked (a disconnect in another tab, a connect finishing) makes the answer one about a binding that has gone, so it is asked again, once.
+- A refused credential whose consent flow is still out (the consent page open in another tab) looks the same as one the server never saw.
+  Throwing it away on that refusal is the worst outcome the design has: the user consents, the server commits the connection and spends the hash for good, and this device holds no plaintext for it.
+  A flow the user really did abandon is swept by `PENDING_TTL_MS` instead.
+- A credential is kept before the library is bound, and any old credential is signed out only after both, since a tab closed between two server calls would leave the one without the other.
+- An old credential this device will not present again is signed out, best effort and silently, so its grant is not a device that is not one, and one more live key, until it idles out.
+  Usually it is why the user is connecting again, and the server refuses it; offline, the grant idles out as it would have.
+  The grant's id is asked of the server rather than assumed, so a credential filed under the wrong connection cannot sign out somebody else's.
+- Disconnecting with no credential finishes the job here, since the server cannot be asked; a connection already gone on the server, or a credential it no longer honours, is what was asked for.
+- The policy's word on a held connect code stands for an hour (`ASK_AGAIN_MS` in `sync/connectCode.ts`); a check that meets a limit or no answer at all keeps the code as it was, since the callback still decides.
+
 **Push timing.** skysa-notes pushes 2 seconds after the last edit.
 Practice records a pass every few seconds, and each pass changes the passage and the day's activity.
 Pushed alone, every pass would be two requests, and at the provider two new file versions.
@@ -717,6 +1124,13 @@ The one Worker serves the app as well, so `/api` and the app share an origin.
 `docs/self-hosting.md` says how to run one.
 What is this app's:
 - **The Worker entry** (`src/worker.ts`), the only module that reads the environment.
+  <a id="worker-entry"></a>
+  An operator who needs other behaviour writes an entry of their own over `createApp`, rather than forking this one.
+  The app is built once per isolate, and held in a cell, so the cache is one explicit piece of state rather than ambient module mutation.
+  The warnings about settings that boot but do nothing are logged once per isolate, before the environment is parsed, so an environment refused for another reason says them in the same deploy.
+  A refusal for a missing relay binding has the shape of `parseEnv`'s refusals, so the operator reads one kind of message for every way the environment is wrong.
+  `RELAY_HUB` is declared in `wrangler.toml` whether or not it is used, but a deployment can drop it, which the generated `Env` cannot know, so it is typed as possibly absent (pinned in `apps/api/tests/worker.relayUnbound.test.ts`).
+  The relay's Durable Object is exported from the entry by name, since the runtime finds it by its export, and is a module of its own (`src/relay.ts`), since it is the Workers runtime's.
   It builds the kit's `createApp` with the seams' defaults: every account that connects may sync, and nothing is throttled.
   It passes the change relay where `RELAY` is on, and will not boot where `RELAY` is on and the relay's binding is gone.
 - **What an operator's own entry imports** (`src/index.ts`): `createApp`, `parseEnv`, `envWarnings` and `misconfigured` from the kit's server; the rate-limit seam, `RateLimiter`, `RateLimitDecision` and `neverLimited`, from its protocol, as before the kit; and the entitlement seam, `EntitlementProvider` and its types, from its protocol too.
@@ -746,6 +1160,9 @@ What is this app's:
   It never sees the hash, which is where the app keeps its place.
   So `main.tsx` reads the outcome out of the real query before the router is made, puts the address back without it, and opens Settings (`sync/connectReturn.ts`).
   Settings says the outcome once.
+  <a id="connect-return"></a>
+  The outcome is read once and taken out of the address, so a reload or the back button does not say it again, and held until Settings has shown it.
+  `refused` carries the kind of no as `&code=` (`EntitlementCode`), and no reason: a URL carries no free text (pinned in `apps/web/tests/connectReturn.test.ts`).
   A policy's refusal comes back as `?connect=refused`, with the kind of no as `code`, and is said by that kind: a URL carries no reason of the policy's own.
   A plain no to a connect made with a typed code is said to be about the code, which is let go of so the field is empty for the next.
 - **The callback never answers in JSON**, since a browser is on it.
@@ -798,6 +1215,7 @@ Nothing is decided for the user:
     Keeping the copy writes its words and details over the original, at the original's path and under its id, and the copy goes.
     Keeping the original lets the copy go.
     Either way, where the two have the same words, the progress of both is kept (`mergePassage`).
+    Keeping the original merges the copy under the original's id, its own id being the one thing it must differ in.
     Each can be taken back from its notice.
     The undo leaves alone an original changed since the choice, and still brings the copy back, so no version is lost.
   - **Keep both**, as two passages.
