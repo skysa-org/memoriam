@@ -6,7 +6,12 @@ import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { StaleTabGate } from '../src/components/shell/StaleTabGate.js';
 import { createDatabase, type MemoriamDatabase, watchTab } from '../src/store/db.js';
 import { beforeClosing } from '../src/store/heldEdits.js';
-import { CLOSE_GRACE_MS, tabState, watchForNewerTab } from '../src/store/staleTab.js';
+import {
+	CLOSE_GRACE_MS,
+	tabState,
+	WAITING_NOTICE_MS,
+	watchForNewerTab,
+} from '../src/store/staleTab.js';
 import { deleteAfterTest, freshDatabase, watchedDatabase } from './support/db.js';
 import { fakeClock } from './support/fakeClock.js';
 
@@ -18,8 +23,6 @@ import { fakeClock } from './support/fakeClock.js';
 
 /** Later than any version this build declares. */
 const NEWER = 99;
-
-const WAITING_NOTICE_MS = 1000;
 
 const openedRaw = (name: string): Promise<IDBDatabase> =>
 	new Promise((resolve, reject) => {
@@ -202,6 +205,8 @@ describe('a tab whose database a newer build has asked for', { shuffle: false },
 		await microtasksDone();
 		expect(db.isOpen()).toBe(true);
 		clock.advance(1);
+		await microtasksDone();
+		expect(db.isOpen()).toBe(false);
 		await upgraded;
 		release();
 
