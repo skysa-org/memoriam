@@ -33,10 +33,14 @@ describe('useLatest', () => {
 		expect(seen[0]?.()).toBe(2);
 	});
 
-	it("is up to date in a layout effect and in a child's effect, as soon as the commit is done", () => {
+	it("is up to date in a layout effect and in a child's layout and passive effects, as soon as the commit is done", () => {
 		const inLayout: number[] = [];
+		const inChildLayout: number[] = [];
 		const inChild: number[] = [];
 		const Child = ({ latest }: Readonly<{ latest: () => number }>) => {
+			useLayoutEffect(() => {
+				inChildLayout.push(latest());
+			});
 			useEffect(() => {
 				inChild.push(latest());
 			});
@@ -55,6 +59,7 @@ describe('useLatest', () => {
 		});
 
 		expect(inLayout).toEqual([1, 2]);
+		expect(inChildLayout).toEqual([1, 2]);
 		expect(inChild).toEqual([1, 2]);
 	});
 
