@@ -19,6 +19,7 @@ import {
 	useSettings,
 	WEEKDAYS,
 } from '../store/settings.js';
+import { connectReturn } from '../sync/connectReturn.js';
 
 /** How practice is scheduled and typed, on this device (docs/ARCHITECTURE.md §5). */
 
@@ -177,4 +178,7 @@ const SettingsScreen = () => {
 export const Route = createFileRoute('/settings')({
 	component: SettingsScreen,
 	errorComponent: ErrorScreen,
+	onLeave: () => {
+		connectReturn.forget();
+	},
 });

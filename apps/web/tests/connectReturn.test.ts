@@ -74,4 +74,27 @@ describe('holding the outcome until it is shown', () => {
 		expect(replaceState).not.toHaveBeenCalled();
 		expect(held.peek()).toBeUndefined();
 	});
+
+	it('marks a refusal about the typed code, and nothing else', () => {
+		const aboutCode = vi.fn<(code: unknown) => boolean>(() => true);
+		const taken = (href: string, about?: (code: unknown) => boolean) => {
+			const held = createConnectReturn();
+			held.take({ href }, { replaceState: vi.fn() }, about);
+			return held.peek();
+		};
+
+		expect(taken('https://app.example/?connect=refused&code=not_allowed', aboutCode)).toEqual({
+			outcome: 'refused',
+			code: 'not_allowed',
+			aboutCode: true,
+		});
+		expect(aboutCode).toHaveBeenCalledWith('not_allowed');
+		expect(taken('https://app.example/?connect=refused', () => false)).toEqual({
+			outcome: 'refused',
+		});
+		expect(taken('https://app.example/?connect=refused')).toEqual({ outcome: 'refused' });
+		expect(taken('https://app.example/?connect=denied', aboutCode)).toEqual({
+			outcome: 'denied',
+		});
+	});
 });

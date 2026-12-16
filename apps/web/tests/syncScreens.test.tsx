@@ -29,7 +29,11 @@ import { createAppRouter } from '../src/router.js';
 import { bindLibrary, boundConnection } from '../src/store/connection.js';
 import { db, type MemoriamDatabase, type NoteRecord } from '../src/store/db.js';
 import { createPassage, passageText, rowFor } from '../src/store/passages.js';
-import type { ConnectOutcome, Returned } from '../src/sync/connectReturn.js';
+import {
+	type ConnectOutcome,
+	connectReturn as appConnectReturn,
+	type Returned,
+} from '../src/sync/connectReturn.js';
 import { holdCredential } from './support/connection.js';
 import { over } from './support/database.js';
 import { freshDatabase } from './support/db.js';
@@ -136,18 +140,16 @@ const schedulerSaying = (first: Partial<SchedulerStatus>) => {
 	};
 };
 
-const holding = (outcome?: ConnectOutcome, code?: EntitlementCode) => {
-	const held = new Map<'outcome', Returned>(
+const holding = (outcome?: ConnectOutcome, code?: EntitlementCode, aboutCode?: true) => {
+	const returned: Returned | undefined =
 		outcome === undefined
-			? []
-			: [['outcome', code === undefined ? { outcome } : { outcome, code }]]
-	);
-	return {
-		peek: () => held.get('outcome'),
-		forget: vi.fn(() => {
-			held.delete('outcome');
-		}),
-	};
+			? undefined
+			: {
+					outcome,
+					...(code === undefined ? {} : { code }),
+					...(aboutCode === undefined ? {} : { aboutCode }),
+				};
+	return { peek: () => returned };
 };
 
 let database: MemoriamDatabase;
@@ -170,6 +172,7 @@ const showSettings = (props: Parameters<typeof SyncSettings>[0]) => {
 		history: createMemoryHistory({ initialEntries: ['/'] }),
 	});
 	render(<RouterProvider router={router} />, over(database));
+	return router;
 };
 
 const bound = async () => {
@@ -229,20 +232,36 @@ describe('connecting', () => {
 		);
 	});
 
-	it('says how connecting went, once', async () => {
+	it('says how connecting went, for as long as the screen is shown', async () => {
 		const { client } = fakes();
-		const held = holding('denied');
-		showSettings({ client, scheduler: schedulerShowing(), connectReturn: held });
+		const props = { client, scheduler: schedulerShowing(), connectReturn: holding('denied') };
+		const router = showSettings(props);
+		const words = 'Nothing was connected: the storage provider was not given access.';
 
-		expect(
-			await screen.findByText(
-				'Nothing was connected: the storage provider was not given access.'
-			)
-		).toBeTruthy();
-		await waitFor(() => {
-			expect(held.forget).toHaveBeenCalled();
-		});
-		expect(held.peek()).toBeUndefined();
+		expect(await screen.findByText(words)).toBeTruthy();
+		await act(() => router.invalidate());
+		expect(screen.getByText(words)).toBeTruthy();
+	});
+
+	it('says how connecting went once, not again after leaving Settings and coming back', async () => {
+		appConnectReturn.take(
+			{ href: 'https://app.example/?connect=denied' },
+			{ replaceState: vi.fn() }
+		);
+		const words = 'Nothing was connected: the storage provider was not given access.';
+		try {
+			const router = createAppRouter(createMemoryHistory({ initialEntries: ['/settings'] }));
+			render(<RouterProvider router={router} />);
+
+			expect(await screen.findByText(words)).toBeTruthy();
+			await act(() => router.navigate({ to: '/library' }));
+			expect(appConnectReturn.peek()).toBeUndefined();
+			await act(() => router.navigate({ to: '/settings' }));
+			expect(await screen.findByRole('heading', { name: 'Sync' })).toBeTruthy();
+			expect(screen.queryByText(words)).toBeNull();
+		} finally {
+			appConnectReturn.forget();
+		}
 	});
 
 	it('says why the server’s policy refused a connect, by the kind of no it gave', async () => {
@@ -468,19 +487,21 @@ describe('the operator’s gate', () => {
 		expect(heldConnectCode()).toBeUndefined();
 	});
 
-	it('says a refused connect made with a typed code was about the code, and lets it go', async () => {
-		holdConnectCode('INVITE-7', 600);
+	it('says a refused connect made with a typed code was about the code, with the field empty', async () => {
 		const { client } = gated({ connectCode: { label: 'Invite code', required: true } });
 		showSettings({
 			client,
 			scheduler: schedulerShowing(),
-			connectReturn: holding('refused', 'not_allowed'),
+			connectReturn: holding('refused', 'not_allowed', true),
 		});
 
 		expect(
 			await screen.findByText('Nothing was connected: the code you entered was not accepted.')
 		).toBeTruthy();
-		expect(await screen.findByRole('textbox', { name: 'Invite code' })).toBeTruthy();
+		expect(await screen.findByRole('textbox', { name: 'Invite code' })).toHaveProperty(
+			'value',
+			''
+		);
 		expect(heldConnectCode()).toBeUndefined();
 	});
 
