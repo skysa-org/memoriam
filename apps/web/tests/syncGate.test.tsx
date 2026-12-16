@@ -1,5 +1,6 @@
 import { type ApiClient, dropConnectCode, holdConnectCode } from '@skysa/client';
 import type { ConnectGate } from '@skysa/protocol';
+import { cell } from '@skysa/storage';
 import { act, cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -28,20 +29,22 @@ const gate = (connectCode: ConnectGate['connectCode']): ConnectGate => ({
 	connectCode,
 });
 
-const showGate = (
+const gateUnder = (
 	clock: FakeClock,
 	connectCode: ConnectGate['connectCode'] = { label: 'Invite code' }
-) =>
-	render(
-		<ClockProvider clock={clock}>
-			<SyncGate gate={gate(connectCode)} client={accepting()}>
-				<button type="button" disabled>
-					Connect Drive
-				</button>
-				<button type="button">Connect Dropbox</button>
-			</SyncGate>
-		</ClockProvider>
-	);
+) => (
+	<ClockProvider clock={clock}>
+		<SyncGate gate={gate(connectCode)} client={accepting()}>
+			<button type="button" disabled>
+				Connect Drive
+			</button>
+			<button type="button">Connect Dropbox</button>
+		</SyncGate>
+	</ClockProvider>
+);
+
+const showGate = (clock: FakeClock, connectCode?: ConnectGate['connectCode']) =>
+	render(gateUnder(clock, connectCode));
 
 const advance = (clock: FakeClock, ms: number) => {
 	act(() => {
@@ -117,6 +120,23 @@ describe('the code the gate holds', () => {
 			dropConnectCode();
 		});
 		expect(screen.queryByText(LINE)).toBeNull();
+	});
+
+	it('does not come back when the wall clock is set back after its hold ended', () => {
+		const clock = fakeClock(START);
+		const offset = cell(0);
+		const stepped: FakeClock = { ...clock, wall: () => clock.wall() + offset.current };
+		holdConnectCode('INVITE-7', 600, START);
+		const { rerender } = showGate(stepped);
+
+		advance(clock, 600_000);
+		expect(screen.queryByText(LINE)).toBeNull();
+		offset.current = -60_000;
+		rerender(gateUnder(stepped));
+
+		expect(stepped.wall()).toBeLessThan(START + 600_000);
+		expect(screen.queryByText(LINE)).toBeNull();
+		expect(screen.getByRole('textbox', { name: 'Invite code' })).toBeTruthy();
 	});
 
 	it('shows at once a code another tab takes', () => {
