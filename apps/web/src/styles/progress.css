@@ -69,11 +69,15 @@
 	gap: var(--space-3xs);
 }
 
+/* Days are buttons. The browser's padding and border are cleared so a cell stays square. */
 .heatmap-cell {
 	display: block;
 	aspect-ratio: 1;
+	padding: 0;
+	border: 0;
 	border-radius: var(--radius-xs);
 	background: var(--surface);
+	appearance: none;
 }
 
 .heatmap-cell[data-level='1'] {
