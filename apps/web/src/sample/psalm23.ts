@@ -6,10 +6,7 @@ import { rowsOf } from '../store/rows.js';
 import { isLive } from '../store/rowStates.js';
 import { writerTables } from '../store/scopes.js';
 
-/**
- * Psalm 23, King James Version (public domain). A blank line parts each verse,
- * so the first practice pass is the opening line (docs/ARCHITECTURE.md#content).
- */
+// docs/ARCHITECTURE.md#sample-passage
 const PSALM_23 = `The LORD is my shepherd; I shall not want.
 
 He maketh me to lie down in green pastures: he leadeth me beside the still waters.
@@ -23,7 +20,6 @@ Thou preparest a table before me in the presence of mine enemies: thou anointest
 Surely goodness and mercy shall follow me all the days of my life: and I will dwell in the house of the LORD for ever.
 `;
 
-/** What `createPassage` is given: the same details any new passage has. */
 const DETAILS = {
 	title: 'Psalm 23',
 	reference: 'Psalm 23 (KJV), public domain',

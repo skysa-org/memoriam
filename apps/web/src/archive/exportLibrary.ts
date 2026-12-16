@@ -6,14 +6,6 @@ import { rowsOf } from '../store/rows.js';
 import { isLive } from '../store/rowStates.js';
 import { zipParts, type ZipWrite } from './zip.js';
 
-/**
- * The whole library as a ZIP of its files (docs/ARCHITECTURE.md §3, "Layout"):
- * every passage at its path, each collection a folder, and the app's own
- * activity files under `.memoriam/`. Each file goes in byte for byte as this
- * device holds it, so the archive can be unpacked into any folder, or imported
- * here or on another device, and be the same library.
- */
-
 /** The archive's parts, read in one transaction so the passages and collections agree. */
 export const libraryArchive = (
 	db: MemoriamDatabase,
@@ -37,14 +29,9 @@ export const libraryArchive = (
 /** What an archive is called: the app, and the day on the user's own clock. */
 export const archiveName = (now: Date): string => `memoriam-${localDay(now)}.zip`;
 
-/** How long the archive's address is kept for the browser to read, once the download is asked for. */
+// docs/ARCHITECTURE.md#export-download
 const DOWNLOAD_GRACE_MS = 60_000;
 
-/**
- * Hand an archive to the user's disk, through a link clicked and taken away
- * again. Its address is let go a minute later: the click only asks for the
- * download, and some browsers have not begun reading when it returns.
- */
 const save = (parts: readonly Uint8Array<ArrayBuffer>[], filename: string): void => {
 	const url = URL.createObjectURL(new Blob([...parts], { type: 'application/zip' }));
 	const link = document.createElement('a');

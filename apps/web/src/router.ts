@@ -11,8 +11,6 @@ export const createAppRouter = (history: RouterHistory = createHashHistory()) =>
 	createRouter({
 		routeTree,
 		history,
-		// The app renders from local state before any network call, so there
-		// is nothing to wait on at boot.
 		defaultPreload: 'intent',
 	});
 

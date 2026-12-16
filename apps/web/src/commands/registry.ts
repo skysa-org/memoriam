@@ -4,22 +4,9 @@ import { cell } from '@skysa/storage';
 import type { Chord } from './chord.js';
 
 /**
- * The things the app can be asked to do, as a list rather than as a pile of
- * click handlers.
- *
- * One list serves two callers that must never disagree: the keyboard, which
- * runs a command when its chord is pressed, and the palette, which shows the
- * user what there is and what each one's chord is. A shortcut that exists only
- * in a listener is one nobody can discover; a palette entry with a chord typed
- * into its label is one that goes stale the day the listener changes.
- *
- * Commands are *registered by whoever owns the action*, not collected in one
- * place. Leaving a practice run needs the pass recorded first, and what is
- * pending is known only inside the practice screen — hoisting that into a
- * central list would mean hoisting the state it depends on. So each component
- * declares what it can do, and this holds the union.
+ * Something the app can be asked to do, declared by whoever owns the action, so
+ * the keyboard and the palette read one list (docs/ARCHITECTURE.md#command-registry).
  */
-
 export interface Command {
 	/** Stable, and unique across the app: it is the registration key. */
 	readonly id: string;
@@ -60,16 +47,9 @@ export interface CommandRegistry {
 }
 
 export const createCommandRegistry = (): CommandRegistry => {
-	// A Map keyed by id, so a component registering the same command again, as
-	// its label or whether it can run changes, replaces rather than duplicates.
 	const commands = new Map<string, Command>();
 	const changes = createEmitter();
-	// Each holder is its own object, so releasing one twice is not releasing
-	// somebody else's.
 	const holds = new Set<object>();
-	// `list` must return the *same* array until something actually changes:
-	// `useSyncExternalStore` compares snapshots by identity and would otherwise
-	// re-render forever.
 	const snapshot = cell<readonly Command[]>([]);
 
 	const changed = () => {
@@ -82,9 +62,6 @@ export const createCommandRegistry = (): CommandRegistry => {
 			commands.set(command.id, command);
 			changed();
 			return () => {
-				// Only if it is still ours. Under React's strict-mode double
-				// mount the new registration lands before the old cleanup runs,
-				// and an unconditional delete would remove the live one.
 				if (commands.get(command.id) === command) {
 					commands.delete(command.id);
 					changed();
