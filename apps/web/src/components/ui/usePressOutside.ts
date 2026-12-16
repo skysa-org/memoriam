@@ -1,7 +1,7 @@
 import { cell } from '@skysa/storage';
 import { type RefObject, useEffect } from 'react';
 
-import { useLatest } from '../../hooks/useLatest.js';
+import { useLatest } from '../../framework/kit.js';
 
 /**
  * A press on the page around a dialog, begun there and let go there, is its
@@ -30,7 +30,7 @@ export const usePressOutside = (
 		const onClick = (event: MouseEvent) => {
 			const outside = began.current && event.target === element;
 			began.current = false;
-			if (outside) close.current?.();
+			if (outside) close()?.();
 		};
 		element.addEventListener('pointerdown', onDown);
 		element.addEventListener('pointerup', onUp);
