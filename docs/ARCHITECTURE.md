@@ -342,6 +342,53 @@ A value that is not a non-negative number reads as 0.
 - The day's line is a node made by the writer and set before it is used; the two `eslint-disable-next-line functional/immutable-data` lines in `activity.ts` are for that, and go with an immutable node builder.
 - In sync, an activity file that cannot be read on the remote is not merged as no days at all: that would merge as nothing to add, and the push would write this device's file over the remote's (`sync/merge.ts`).
 
+<a id="zip-writing"></a>
+**Writing a ZIP** (`apps/web/src/archive/zip.ts`, pinned in `apps/web/tests/archive.test.ts`).
+The archive is written by hand, stored and not compressed, as skysa-notes writes its own: DEFLATE would be a dependency or a few hundred lines, and a stored archive is a header, the bytes and a table of contents, little enough to get exactly right and check field by field.
+The format is PKWARE's [APPNOTE.TXT](https://pkware.cachefly.net/webdocs/casestudies/APPNOTE.TXT): the local header, the central directory, the end record, and the flag bits.
+- Every entry says it needs version 2.0 to be read, the lowest any reader asks for.
+- Flag bit 11 says the name is UTF-8.
+- A folder entry carries the MS-DOS directory attribute (`0x10`) as well as its trailing slash, for readers that go by the attribute.
+- The local header and the central directory share the fields from the flags to the extra field's length, in the same order; stored, the compressed size is the size.
+- The central directory gives no comment, disk 0 and no internal attributes.
+- A field's all-ones value means ZIP64, "look elsewhere": so 65,535 entries or more, an archive of `0xFFFFFFFF` bytes or more, or a name over 65,535 bytes is refused (`limit`), never written as ZIP64.
+- Times are MS-DOS stamps, in local time and two-second steps, and can say only 1980 to 2107; a time outside that, or none, is written as 1980-01-01 00:00.
+- A name is made safe for the least careful tool that unpacks it ("zip slip"): relative, with no empty, `.` or `..` segment, and a backslash, which some Windows tools read as a separator, turned into `_`.
+- Names are compared folded, as the disk most people unpack onto compares them; a later file at a name already taken, by a file or by a folder another file implies, is numbered `name (2).md`, the first number free, with the extension kept so the file still opens as what it is.
+- The same files give the same bytes, and `crc32` gives the standard's check value, `0xCBF43926` for `123456789`.
+
+<a id="zip-reading"></a>
+**Reading a ZIP** (`apps/web/src/archive/readZip.ts`, ported from skysa-notes, pinned in `apps/web/tests/archive.test.ts` and `apps/web/tests/importLibrary.test.ts`).
+It reads the archive an export writes and the one an operating system makes of a folder, and trusts nothing in either to be what it says.
+- Two methods are read: stored (0), and deflate (8), which Finder, Windows and `zip` write, inflated by the browser's own `DecompressionStream('deflate-raw')`, so nothing is added to the bundle.
+- The end record is found from the back: the last place its signature appears with a comment length that reaches exactly to the end.
+  An archive comment may be up to 65,535 bytes, so the search goes that far back from the last 22 bytes.
+  It is a loop where the rest of the app recurses, because recursion 65,535 steps deep would overflow the stack; so is the walk of the central directory, one step per entry.
+  Both loops are a workaround, each under an `eslint-disable` of the no-loop rule; the fix is a search with no stack, such as `findLastIndex` over the candidate offsets, and a walk that folds over the entry count the end record declares.
+- An archive split across disks, or a ZIP64 one, is refused: either is far past anything the app makes.
+- A name is UTF-8 where it reads as UTF-8; otherwise it is decoded as `windows-1252`, the nearest `TextDecoder` has to code page 437, which older tools write and browsers cannot decode.
+- An entry's data starts after the local header's own name and extra field, whose lengths can differ from the central directory's copy of them, so they are read from the local header.
+- A name ending in `/`, or in `\` as Windows tools write it, is a folder.
+- An encrypted entry (flag bit 0), another method, or an entry declaring more than 8 MiB (far past any passage, short of filling a tab) is listed as unreadable and not inflated.
+- Compressed bytes go into the decompressor 16 KiB at a time, and deflate inflates at most about 1032 to 1, so at most some 17 MB come out before the count sees that an entry has passed the size it declared and stops it.
+- Every entry's length and CRC-32 are compared, so a damaged archive is a file the user is told about, not a passage that quietly holds the wrong words.
+- Entries are read one at a time, so at most one is being inflated at once.
+
+<a id="import-details"></a>
+**What an import reads** (`apps/web/src/archive/importLibrary.ts`, pinned in `apps/web/tests/importLibrary.test.ts`).
+- What an operating system leaves in an archive of a folder (`__MACOSX/`, `.DS_Store`, `Thumbs.db`, `desktop.ini`) is dropped, and the app's own folder is found wherever in the archive the library's root is.
+- Text is UTF-8, with its byte order mark dropped.
+  A NUL is dropped too: nothing else refuses one, and a passage holding one would be unreadable on every device that pulled it.
+- A row is matched only if it is live: a tombstone is a passage deleted, and its name is free.
+  A tombstone's id is still its row's key, so a passage deleted here and brought back by a backup comes back under a new id.
+- A passage's path in the library ends `.md`, whatever the file came as.
+- What is added is queued collection by collection, so another device fills in one collection at a time.
+- Settings' file field is emptied after each choice, so choosing the same file again is a change again (`components/Backup.tsx`).
+
+<a id="export-download"></a>
+**The download.** An export, and the practice reminder's calendar file, are handed to the disk through a hidden link clicked and taken away again.
+The click only asks for the download, and some browsers have not begun reading when it returns, so the object URL is kept for a minute (`DOWNLOAD_GRACE_MS`, now `saveFile` in `framework/download.ts`) before it is revoked.
+
 <a id="practice"></a><a id="s4"></a>
 ## 4. Practice
 
@@ -425,6 +472,23 @@ Ligatures (æ, œ) and ß are folded, final sigma and Hebrew final forms are nor
 Punctuation and symbols are never typed.
 
 **After a pass,** the user repairs only the lines that had misses, until each is clean once.
+
+<a id="practice-screen-typing"></a>
+**The practice screen** (`apps/web/src/practice/`, pinned in `apps/web/tests/sessionScreen.test.tsx` and `apps/web/tests/typingSession.test.ts`).
+- One `input` event can carry several characters, a wrong letter and then the right one, or the last two letters of a pass.
+  The events are applied in turn, at once, so one event can reveal a missed word and move past it before React draws; what is announced is worked out inside the batch, not from the next render ("announces a miss when one input event has the wrong letter then the right one", "writes once when the last two letters come in one input event").
+- A tick of the hint clock can clear a word's effect while the same word is still being typed, and the announcement stays ("announces a miss, and keeps it while only a tick clears the effect").
+- The hint clock ticks every 250 ms while a pass is under way.
+- The common part of the old and new values is counted in code units, but only whole characters: a character outside the BMP is never cut in half (`practice/capture.ts`, pinned in `apps/web/tests/capture.test.ts`).
+- Pressing a practice control does not move the focus out of the capture input, so a phone's keyboard stays up.
+- At L5 a line is not drawn until its first word is reached.
+- A practice screen is keyed by passage, so going from one to another starts afresh; each run through a whole passage is a fresh session, and a day's session works from the plan as it stood at Start, since each pass recorded changes the plan and the session itself says what follows.
+
+<a id="word-heat"></a>
+**Misses marked on a passage's page** (`components/ChunkedText.tsx`).
+Each word's misses over all time, from `progress.misses`, are marked in three strengths: one miss, two or three, and four or more.
+A passage cut by a chunker this build does not have is shown as written, with nothing marked.
+A line with no word to type (`* * *`, a line in a script that has none) is shown where it is, with the chunk before it; most lines are one piece, and only a line too long for one chunk is cut where a chunk starts in it (`components/shownPassage.ts`, pinned in `apps/web/tests/shownPassage.test.ts`).
 
 <a id="scheduling"></a><a id="s5"></a>
 ## 5. Scheduling
@@ -734,6 +798,150 @@ A command is registered again only when what the palette shows of it changes (it
 - `components/AppCommands.tsx` registers what can be done from anywhere: go to each screen, start today's practice, add a passage, export a backup.
   A passage's page adds practising and editing that passage while it is open.
 
+<a id="chord-handling"></a>
+**How a chord is heard** (`apps/web/src/commands/`, pinned in `apps/web/tests/commandPalette.test.tsx` and `apps/web/tests/chord.test.ts`).
+A shortcut is two things that must agree, what the app listens for and what it tells the user it listens for, so a chord is written down once, as a thing to match against an event and a thing to print.
+- One listener hears every chord: two listeners for the same chord would both fire, and the second's `preventDefault` comes too late to mean anything; here the first match wins and nothing after it runs.
+- A disabled command still takes its chord, so pressing it does not fall through to the browser's own (`Mod+N` opening a window), a stranger answer than nothing ("is swallowed rather than passed on when the command cannot run").
+- A keystroke something nearer has already handled is left alone: the listener checks `defaultPrevented`.
+  The case that matters is CodeMirror's default keymap, in skysa-notes' editor: on a Mac its emacs bindings take `Ctrl+K` (kill to the end of the line) and `Ctrl+E` (to the end of the line), and a handled binding calls `preventDefault` but still lets the event bubble.
+  Without the check the editor would delete the rest of the line and the palette open over it, with the undo out of reach ("leaves alone a keystroke something nearer has already handled").
+- A key held down is heard once, not once per repeat: auto-repeat on skysa-notes' `Mod+E` would remount its editor several times a second, each remount flushing a pending edit ("fires once for a key held down, not once per repeat").
+- While a dialog is up every chord is held, since a chord behind it would act on a screen the user cannot see, and the Enter after it would run a second command.
+- The registry is read when a key is pressed, not subscribed to: the keyboard needs the commands as they are at that moment, and a subscription would draw the listening component again on every registration.
+- `Mod` is Cmd or Ctrl, both accepted everywhere, not a platform sniff: on macOS `Ctrl+K` is free, and on Windows `Meta+K` is the system's, so accepting either costs nothing, and a browser that reports an unexpected platform still gets a working shortcut.
+- A spec naming a modifier other than `Mod`, `Shift` or `Alt` throws: `Ctrl+K` read quietly as `K` would fire on every `k` typed outside a field and be printed as `K`, both halves agreeing and both wrong; specs are in the source, so the throw is seen the first time the app opens ("refuses a modifier it does not know").
+- Only the label asks which platform it is on: `navigator.platform` is deprecated and `userAgentData` is Chromium's alone, so both are asked, with the user agent, and any of them will do.
+  A wrong guess prints `Ctrl` to someone holding a Mac, a wrong label and never a broken shortcut.
+- The arrows, Enter and the Apple modifiers (⌘ ⌥ ⇧) are symbols, the same in every language, and run together with no separator, as Apple writes them; the keys that are words come from the catalog, joined with `+`.
+
+<a id="command-registry"></a>
+**The registry** (`commands/registry.ts`, `commands/context.tsx`, pinned in `apps/web/tests/commandPalette.test.tsx`).
+Commands are registered by whoever owns the action, not collected in one place: leaving a practice run needs the pass recorded first, and what is pending is known only inside the practice screen.
+- The registry lives in a provider, not a module singleton: a test renders the app more than once in a file, and a registry outliving one render would carry one test's commands into the next.
+- The provider makes it with `useState`'s initialiser, not `useMemo`: both give one value for the life of the component, but React documents `useMemo` as a cache it may drop, and a registry dropped would take every registration with it.
+- Declaring a command with no provider above does nothing, since a screen drawn on its own is not wrong to offer what it can do; reading the list with none throws, since that is a mistake ("says so rather than silently registering nothing").
+- Commands are kept by id, so registering the same command again replaces it rather than doubling it.
+- A hold on the chords is an object of its own, counted, so releasing one twice never releases somebody else's.
+- `list` returns the same array until something changes: `useSyncExternalStore` compares snapshots by identity, and a new array on every read would draw again for ever ("hands back the same list until something changes").
+- In StrictMode's double mount the new registration lands before the old cleanup runs, so a cleanup removes a command only while it is still its own ("does not let a stale cleanup remove a live registration").
+- The hold is taken in the layout phase, not a passive effect, which React flushes after the commit: a keystroke could fall in the gap.
+  The gap is near unreachable, since React flushes pending passive effects when a discrete event reaches its root listener, but closing it costs nothing.
+
+<a id="palette-behaviour"></a>
+**The palette** (`components/shell/CommandPalette.tsx`, pinned in `apps/web/tests/commandPalette.test.tsx`).
+It exists because a shortcut nobody can see is one nobody has: each row prints its chord, from the same registration the keyboard reads.
+- A row matches when every typed word appears somewhere in its label or group, in any order ("passage new" finds "New passage"); it is not fuzzy, since a list this size is read rather than searched.
+- Rows are sorted by group, then label: registration order is mount order, which changes as the user moves about, and rows that move cannot be learnt.
+- The cursor starts on the first row that can run, since commands that cannot run are shown on purpose, and Enter on a disabled first row did nothing; it rests unset until the user moves, because the resting place depends on the filtered list.
+- The highlight is an index, pulled back inside the list when a screen unmounting under the open palette takes its commands away, or Enter would run nothing.
+- The highlight is an `aria-activedescendant`, not the focus, so nothing scrolls it into view by itself; the active row is scrolled into view as it moves.
+- The keys are handled on the field, where the focus is from the moment the palette opens.
+  The field is the only thing that takes the focus, so refusing Tab is the whole focus trap, and Escape stays reachable because it is bound there.
+- The field is a `combobox` naming the active row, or a screen reader says nothing as the arrows move; it is `aria-expanded` only while there is a list, since pointing at a `ul` that is not drawn is worse than saying the box is closed.
+- ARIA gives `option` presentational children, so a row holds nothing focusable: a `button` in a row is announced as plain text while still in the tab order, which is how the focus used to escape the dialog.
+  A row acts on `mousedown`, with its default prevented, so the field keeps the focus and the keyboard still works.
+- A press on the backdrop has its default prevented too, so one not let go there leaves the focus in the field.
+- Choosing closes the palette, then runs the command; both happen in one handler, so the order does not decide where the focus ends up.
+- The focus goes back as it closes only where nothing took it: whether a command ran is not the question, since most commands do not touch the focus.
+
+<a id="dialog-focus"></a>
+**Dialogs and the focus** (`components/ui/useFocusBack.ts` and `components/ui/usePressOutside.ts` at the start of the hardening, now `framework/modal.ts`; pinned in `apps/web/tests/useFocusBack.test.tsx` and `apps/web/tests/usePressOutside.test.tsx`).
+- Removing the focused element does not put the focus back where it came from: the browser drops it on the page's body, and a keyboard user who opened a dialog and pressed Escape has lost their place.
+- So the focus goes back to the button that opened the dialog where it is named, and otherwise to whatever had the focus as the dialog was first drawn, read then, before a field inside takes it; it is not handed to an element that has left the page.
+- A press on the page around a dialog closes it only if it began and was let go there: not a drag begun in the dialog (across a field's text, or a palette row) that ends outside, nor one begun outside that ends in it.
+  A press let go on the dialog still sends its `click` to the element that holds both, so where it was let go is noted on `pointerup`.
+  The handler is read as the press ends, since a draw between its start and its end would make a new one.
+- A `dialog` element may lack `showModal` and `close` (jsdom has neither), so the clean-paste preview opens it by its `open` attribute there.
+  Its second control takes the focus: Cleaned in the comparison, Cancel in the prompt to discard (`components/CleanPreview.tsx`).
+
+<a id="notices-timing"></a>
+**Notices** (`components/Notices.tsx`, `components/UndoNotice.tsx`, `components/BadgeKeeper.tsx`).
+The notices are held above the screens, because the screen a delete was made on is often the one it takes away: a passage deleted from its own page is read about from the Library.
+- A delete can be taken back for 10 seconds (`UNDO_WINDOW_MS`), long enough to notice and reach for the button.
+- The clock stops while the notice holds the pointer or the focus, and the two are tracked apart, since either can end while the other goes on.
+- A touch sends `mouseenter` and never `mouseleave`, which held the notice up for good; so a `mouseenter` within a second of a `touchstart` (`TOUCH_ECHO_MS`) is the touch's own, and a mouse on the same device later still holds it.
+- A second delete is a new notice with a new clock, not the first one's running on.
+- The badge notice stays 8 seconds (`SHOWN_MS`).
+  The badges last tried are remembered, so a file that cannot be written is not tried again on every change.
+
+<a id="screen-boundaries"></a>
+**Errors and boundaries** (`routes/__root.tsx`, `routes/index.tsx`, `components/shell/`, pinned in `apps/web/tests/errorScreen.test.tsx`).
+- The root route's boundary is the last there is: a route without one lands there, and so does anything the layout throws.
+- Each screen has its own boundary under the root's layout, so the layout, and the update prompt in it, outlive a screen that throws.
+- `throw` takes anything, and the error screen is the one place that must not throw over what it was handed ("does not throw over something that is not an Error").
+- Try again draws the same screen again, which is enough when what failed has since passed: the other tab closed, the space freed.
+- The stale-tab gate is outside the router, so no route's error screen can take its place: once the database has closed, every query under it fails.
+  Its reload is injected for tests, since jsdom has no navigation.
+- The router has nothing to wait on at boot: the app draws from local state before any network call.
+
+<a id="passage-editor"></a>
+**The editor** (`components/PassageEditor.tsx`, pinned in `apps/web/tests/libraryScreens.test.tsx` and `apps/web/tests/cleanPasteScreen.test.tsx`).
+A passage is saved when the user says so, not as they type: it is practised from what was saved, and half an edit is not a passage anyone means to learn.
+- What editing began from is kept, so a save of the same passage in another tab meanwhile is not taken for a change made here.
+- Leaving with changes unsaved asks first, by Cancel, by the bar of screens, or by closing the tab.
+  The blocker reads whether a save is leaving from a ref at the moment it is asked, which is after the save has begun to navigate, when state still says there are changes.
+- A paste that cleaning would change is held, and nothing is written into the field until the user picks a version; a paste that needs nothing goes in as the browser would put it.
+- A textarea's value has `\n` line endings and its selection offsets count in that value, so the paste is made `\n` too before it is spliced in.
+- The collection chosen is always one of the options, even one the editor was opened into that is not among the known collections, so what is shown is what will be saved.
+
+<a id="window-queries"></a>
+**What the window is** (`components/ui/layout.ts`).
+A media query is asked in code only when its answer changes what is drawn: a practice session on a touch screen, or the install banner in a browser tab.
+A width or a pointer decided in code and again in the stylesheet is two answers that can disagree by a pixel, so what only changes how something looks is a media or container query in the stylesheet.
+`matchMedia` hands back a new object on every call, and a new object would be a new subscription, so one is kept per query.
+The query is read on the first render, so the first frame is already right.
+A browser with no `matchMedia` (jsdom, in every test) answers no to every query.
+
+<a id="icons-and-bars"></a>
+**Icons, the bar and the run's progress.**
+- The icons are drawn in the app (`components/Icon.tsx`), not installed: a package would be a dependency for a dozen conventional shapes.
+  Each is a path on a 24-unit grid, stroked in `currentColor`, so a button's colour and the dark theme reach it with no second rule: Today a sun rising over the horizon, the Library books on a shelf, Progress a rising bar chart, a streak a flame, a hint a light bulb, a badge a rosette on two ribbons, a freeze a snowflake.
+- The bar of screens (`components/shell/NavBar.tsx`) is across the bottom of a phone, within reach of a thumb, and across the top of a wider window.
+  A passage's own screens and the editor belong to the Library, and the bar says so: it shows where a screen belongs, not only which one is open.
+- A long run's progress (`components/ui/RunProgress.tsx`, as skysa-notes') is a bar, with the file it is on under it, lightly.
+  A path too long for its line is cut in the middle, keeping its last 24 code points whole (`KEPT_END`): its start says where the file is and its end which file it is.
+  CSS cuts only the end of a line, so the path is two spans and only the first gives way; it is split by code point, so a character outside the BMP is never cut in half.
+  The file's line is not live, since it changes faster than anyone could listen and the sentence above says how far the run has got, and a space holds the line so the buttons do not jump.
+
+<a id="catalog-shape"></a>
+**The catalog's shape** (`i18n/catalog.ts`, `i18n/t.ts`, pinned in `apps/web/tests/i18n.test.tsx`).
+A catalog is plain data, the shape a translation platform reads as JSON, grouped in namespaces by the part of the app that says each message.
+It holds no functions, so a translator never writes code, and nothing is compiled at runtime, which the Content-Security-Policy would refuse ([§9](#security)).
+- A placeholder is `{name}`, filled from the call's params: a number written in the catalog's locale, a string as it is.
+- A plural is `{ one, other }`, or whichever of the [CLDR plural categories](https://cldr.unicode.org/index/cldr-spec/plural-rules) the language has, picked by `Intl.PluralRules` from `count`; `other` is always there.
+  Each form is a whole sentence: "it" or "them", "was" or "were", are the translator's to choose, never the code's.
+- Rich text is `<name>…</name>` around the words a tag wraps, drawn by `rich()` with a function per tag, never nested.
+- A namespace has no key named after a plural category, since an object with `other` in it is read as a plural.
+- The locale is settled once as the page loads and never changes under it: a language chosen later would be a reload, so nothing tells React that the words moved.
+- A key with no message answers with the key rather than throwing: it cannot happen while keys are typed, and a missing word is not worth taking the screen down for.
+
+<a id="dates-shown"></a>
+**Days and times shown** (`i18n/dates.ts`).
+The names of days and months come from the browser's own locale data (`Intl`), not the catalog: they are the language's words, not the app's.
+A day, `YYYY-MM-DD`, is formatted at its noon in local time, the same day whatever the clocks do.
+A weekday's name by number takes 4 January 1970, a Sunday, plus the number.
+A moment is the time alone today, and the day with it before today.
+The examples the formats were written with, for 13 October 2026 at 14:32:
+- `weekday`: "Thursday" (the long weekday name);
+- `medium`: "13 Oct 2026";
+- `short`: "Tue 13 Oct";
+- a moment before today: "13 Oct 2026, 14:32";
+- a moment today: "14:32".
+
+Those are en-GB's forms.
+The locale is `en`, which Node 22 and the browsers resolve to en-US, giving "Oct 13, 2026", "Tue, Oct 13", "Oct 13, 2026, 2:32 PM" and "2:32 PM"; a test that pins them settles which is meant.
+
+<a id="sample-passage"></a>
+**The sample** (`sample/psalm23.ts`, pinned in `apps/web/tests/sample.test.tsx`) is Psalm 23 in the King James Version, which is in the public domain.
+A blank line parts each verse, and a chunk never crosses one ([§3](#files)), so the first pass is the opening line.
+It is made as any new passage is, with the same details.
+
+<a id="size-budget-workaround"></a>
+**Owed: the empty screens' buttons borrow `practice-actions`.**
+On Today and in the Library, the buttons offered on an empty library are wrapped in `practice-actions`, the practice screen's class, because it already stacks buttons and the stylesheet's size budget (`allStyles` in `apps/web/scripts/size.mjs`) had no room for a rule of their own.
+That is a workaround: the fix is a class of the empty state's own, with the budget raised for it in the same pull request or room made elsewhere in the sheet.
+
 <a id="hardening"></a>
 ### Hardening
 
@@ -851,6 +1059,53 @@ A service is a function `(deps) => stop`, started once at boot, rather than an e
   - TEXT is escaped as RFC 5545 §3.3.11 says, the backslash first, or the escapes themselves would be escaped again.
   - A content line is folded at 75 octets (RFC 5545 §3.1): a continuation is a CRLF and one space, and the space counts toward the 75; a fold never splits a code point.
 
+<a id="install-paths"></a>
+**How each browser installs** (`apps/web/src/install/`, pinned in `apps/web/tests/install.test.tsx`).
+The banner names only what a browser can do; anything else would be advice it cannot follow.
+- **Chromium** says for itself, with `beforeinstallprompt`: the app can be installed now, and here is the prompt to do it with ([MDN](https://developer.mozilla.org/en-US/docs/Web/API/BeforeInstallPromptEvent)).
+  TypeScript's DOM types do not have the event, so the app declares it.
+  It comes once, whenever Chromium decides, which can be before the banner that shows it has mounted, so `installPrompt.ts` listens from the moment `main.tsx` imports it, and holds the event until the banner asks.
+  Its default, Chromium's own install bubble, is prevented, so the banner is the one way it is offered.
+  Its `prompt()` may be called once: the offer is spent from the moment it is asked, whatever the answer, and Chromium sends a fresh one when it would offer again.
+  A decline is not kept; only the banner's own dismissal is for good.
+- **iPhone and iPad**: "Add to Home Screen" in the Share menu, Safari's and, since iOS 16.4, every browser's there; there is no `beforeinstallprompt`.
+- **Safari on a Mac, from 17 (Sonoma)**: File › Add to Dock.
+- Neither has an API that says so, so both are read from the user agent ([MDN](https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps/Guides/Making_PWAs_installable)).
+  iPadOS asks for desktop pages and reports itself as a Mac (`Macintosh`), so a Mac with more than one touch point is an iPad.
+  A Mac user agent naming Chrome, Chromium, Edge, Firefox, Opera or Brave is not Safari.
+- Firefox on a desktop does not install web apps at all, and is not named.
+- An installed app opens in a window of its own (`display: standalone`), and Chromium moves a tab into one as it installs, so the banner shows only in `(display-mode: browser)`.
+- The app's name in the banner is the brand's (`VITE_APP_NAME`, [below](#build-constants)).
+
+<a id="storage-asks"></a>
+**Asking to keep the library** (`components/StorageKeeper.tsx`, pinned in `apps/web/tests/persistence.test.ts`).
+It shows nothing: Firefox asks the user itself, and the other browsers answer without asking.
+It asks once a page load, as soon as there is any live passage; a second ask while the first is out would be a second prompt in Firefox.
+Where there was nothing to ask about yet (no passage, only the app's own files), it asks again on a later change.
+
+<a id="update-waits"></a>
+**The update prompt** (`components/shell/UpdatePrompt.tsx`, pinned in `apps/web/tests/UpdatePrompt.test.tsx`).
+Reload stops the app's requests first because, asked while a sync was going, the new build waited minutes to take over and the button looked dead.
+If the page has not reloaded 10 seconds after Reload (`SLOW_MS`), the prompt says what else will do it.
+What it does before the update is injected, since a test has no sync to pause and no other tab to tell.
+Another tab's Reload pauses syncing here too (`makeWayWhenAsked`, which `main.tsx` starts and never stops).
+
+<a id="build-constants"></a>
+**What the build tells the app** (`ImportMetaEnv` in `apps/web/src/env.d.ts`, set by `define` in `apps/web/vite.config.ts`).
+- `VITE_APP_VERSION` is `package.json`'s version, which the sync client reports as the app's (`sync/runtime.ts`).
+- `VITE_APP_NAME` is the brand's `name`, read by the kit's `loadBrand`, which the install banner names.
+- Both are absent under Vitest, and the code falls back: `0.0.0-dev`, and the catalog's "this app".
+
+<a id="boot-order"></a>
+**What `main.tsx` does, in order, up to the first render.**
+1. Imports `./jitless.js` first, before any module that builds a zod schema ([§9](#zod-jitless)).
+2. Imports the install listener, since Chromium's offer can come before the banner mounts.
+3. Takes the connect outcome out of the query before the router reads the address (`sync/connectReturn.ts`).
+4. Asks again about a code an operator's gate gave this device to hold, where that is due: hourly, and at once after a refused connect (`askAgain`).
+5. Starts the sync scheduler, which is never stopped: it follows the library's binding, and syncs nothing while there is none.
+6. Listens for another tab's Reload (`makeWayWhenAsked`).
+7. Draws the stale-tab gate outside the router ([above](#screen-boundaries)).
+
 <a id="security"></a><a id="s9"></a>
 ## 9. Security
 
@@ -866,6 +1121,14 @@ The Content-Security-Policy in `apps/web/public/_headers`, checked by `tests/csp
   The kit's relay link still asks for a ticket again there, each time the app comes to the front, and at most once a minute while it is in view.
   `wss:` is not added for it, since that would let script reach any WebSocket host.
 - `src/jitless.ts` stops zod probing for `new Function`.
+
+<a id="zod-jitless"></a>
+**zod without `new Function`** (`apps/web/src/jitless.ts`).
+zod decides whether it may compile parsers with `new Function` the first time an object schema is built, which in this app is at import time.
+Under `script-src 'self'` the probe is refused; zod catches the refusal, but the browser still reports a CSP violation for it.
+`z.config({ jitless: true })` turns the compiling off and skips the probe; parsing is interpreted either way under this policy.
+The option is not in zod's documentation: it is read in zod's `allowsEval`, in `v4/core/util.ts`.
+So `./jitless.js` is the first import of `main.tsx`, before any module that builds a schema.
 
 <a id="sync"></a><a id="s10"></a>
 ## 10. Sync (Phase 2)
@@ -1201,6 +1464,35 @@ What is this app's:
   Settings has room, so they are drawn in place.
 - **Disconnect** asks first, then signs this device out on the server and lets go here.
   Where the server will not or cannot answer, the section offers to stop syncing on this device alone (`stopSyncingHere`).
+
+<a id="gate-screen"></a>
+**The gate's screen** (`apps/web/src/components/SyncGate.tsx`, pinned in `apps/web/tests/syncScreens.test.tsx`).
+- Each step takes the focus with it, as skysa-notes' gate does: the control pressed is gone once the step changes, and a focus left on nothing starts again at the top of the page.
+  Where the focus goes is a new object each time, so the same place twice moves it twice; Cancel goes back to the button the field was opened from.
+  Where the buttons' place has nothing in it to press, the container takes the focus, not the top of the page ("leaves the focus on the buttons’ place where there is nothing in it to press").
+- The field takes a code as typed, with nothing capitalised or corrected (`autoCapitalize="off"`, `autoCorrect="off"`, no spell check): whether case matters is the policy's to say.
+  A new keystroke clears what was said, which was about the code before.
+- Why a code was turned down is said under the field in a live region, since the answer comes after the press.
+- The button stays pressable while the policy is asked, as in skysa-notes: a button disabled under the press takes the focus with it.
+  The field is read-only meanwhile and Cancel cannot be had, since the answer is about the code asked about and is held as it comes ("takes neither an edit nor Cancel while the policy is asked about a code").
+- The code held and "Use another", or "Have a code? Enter it", is one button either way, so a hold that ends by the clock, or one another tab takes or drops, leaves the focus where it was ("leaves the focus on the button beside Connect again as a hold ends").
+- A hold may run a year, longer than a timer can count: `setTimeout` takes at most 2^31-1 ms (about 24.8 days) as meant, and fires a longer delay at once.
+  So the wake for a hold's end is armed for at most that long and armed again from there ([the framework](#framework)'s `alarm`).
+- The hold is read at every render, and another tab can take or drop one.
+- The operator's link opens in this window, as skysa-notes' gate link does.
+
+<a id="sync-section"></a>
+**The sync section's lines** (`apps/web/src/components/SyncSettings.tsx`, pinned in `apps/web/tests/syncScreens.test.tsx`).
+- What the server offers to connect is one of three: still asking, its providers, or no answer; the providers shown are those it offers that this build can sync with.
+- The bound connection reads `null` once read and there is none, so the screen can tell that from still reading.
+- A binding with no provider is one this app never writes (`bindLibrary` names it), and connecting again replaces it.
+- A run still reading the provider's pages says so from the first, the pages of what changed or of a re-scan: after another device moved many passages that can take minutes, and "Syncing…" alone said nothing of why.
+- A library bound to a provider this build has no adapter for (`CONNECTABLE`) is one the kit's scheduler gives its attention without an error of its own, so the app says why.
+- What stands (`standingOf`) is worked out as each report arrives, not in render: a render sees only the last report of a turn, and what stood before would stay through the run that follows.
+- A policy's own words reach the screen only through the status of an account it stops minting tokens for: a refused connect comes back in a URL, which carries none, and `/token` never carries a code.
+- Whether the server has a gate is asked before Connect again is offered, so a gate that requires a code is not stepped round ("offers to connect again only once the server has said whether it has a gate").
+- What a part of the section says as it may go (a disconnect, a stop) is said under the section, which stays.
+- How a connect went is said once, for as long as the screen is shown, and not again ("says how connecting went once, not again after leaving Settings and coming back").
 
 **Conflicts** (S6: `store/conflicts.ts`, `routes/conflicts.tsx`).
 What sync could not merge it keeps twice.
