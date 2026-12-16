@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useInsertionEffect, useRef } from 'react';
 
 /**
  * A temporary local copy of the shared kit's primitives, replaced by the import from `@skysa/*` once the kit v1.2.0 (`@skysa/eslint-config` 1.2.0) is released; nothing is added to this file.
@@ -25,7 +25,7 @@ export const afterThis = (cb: () => void): void => {
 /** One getter for the life of the component, returning the value from the last commit: call it where the value is used, never during render. */
 export const useLatest = <T>(value: T): (() => T) => {
 	const latest = useRef(value);
-	useEffect(() => {
+	useInsertionEffect(() => {
 		latest.current = value;
 	}, [value]);
 	return useCallback(() => latest.current, []);

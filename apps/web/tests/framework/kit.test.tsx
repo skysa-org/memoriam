@@ -1,5 +1,5 @@
 import { act, render } from '@testing-library/react';
-import { useEffect } from 'react';
+import { useEffect, useLayoutEffect } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { afterThis, setTimer, sleep, useLatest } from '../../src/framework/kit.js';
@@ -31,6 +31,31 @@ describe('useLatest', () => {
 		rerender(<Probe value={2} />);
 
 		expect(seen[0]?.()).toBe(2);
+	});
+
+	it("is up to date in a layout effect and in a child's effect, as soon as the commit is done", () => {
+		const inLayout: number[] = [];
+		const inChild: number[] = [];
+		const Child = ({ latest }: Readonly<{ latest: () => number }>) => {
+			useEffect(() => {
+				inChild.push(latest());
+			});
+			return null;
+		};
+		const Probe = ({ value }: Readonly<{ value: number }>) => {
+			const latest = useLatest(value);
+			useLayoutEffect(() => {
+				inLayout.push(latest());
+			});
+			return <Child latest={latest} />;
+		};
+		const { rerender } = render(<Probe value={1} />);
+		act(() => {
+			rerender(<Probe value={2} />);
+		});
+
+		expect(inLayout).toEqual([1, 2]);
+		expect(inChild).toEqual([1, 2]);
 	});
 
 	it('is up to date for an effect declared after it', () => {
