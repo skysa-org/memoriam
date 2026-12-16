@@ -10,6 +10,7 @@ import {
 import type { EntitlementCode } from '@skysa/protocol';
 
 import { t } from '../i18n/t.js';
+import type { Returned } from './connectReturn.js';
 
 /**
  * The code an operator's gate asks for before connecting (docs/ARCHITECTURE.md
@@ -90,3 +91,8 @@ export const codeWasRefused = (code: EntitlementCode | undefined): boolean =>
 	(code === undefined || code === 'not_allowed') &&
 	heldConnectCode() !== undefined &&
 	heldConnectCodeShown();
+
+/** Lets go of the held code when the connect just returned was refused about it. */
+export const dropRefusedCode = (returned: Returned | undefined): void => {
+	if (returned?.aboutCode === true) dropConnectCode();
+};

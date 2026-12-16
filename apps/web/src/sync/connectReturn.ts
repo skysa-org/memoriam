@@ -25,7 +25,12 @@ const CONNECT_OUTCOMES = ['ok', 'denied', 'failed', 'partial', 'refused', 'expir
 export type ConnectOutcome = (typeof CONNECT_OUTCOMES)[number];
 
 /** How a connect went, and for a refusal, the kind of no where the policy gave one. */
-export type Returned = Readonly<{ outcome: ConnectOutcome; code?: EntitlementCode }>;
+export type Returned = Readonly<{
+	outcome: ConnectOutcome;
+	code?: EntitlementCode;
+	/** A refusal decided, as the app loaded, to be about the code typed into the gate. */
+	aboutCode?: true;
+}>;
 
 const PARAM = 'connect';
 const CODE = 'code';
@@ -67,7 +72,8 @@ export interface ConnectReturn {
 	 */
 	readonly take: (
 		location: Pick<Location, 'href'>,
-		history: Pick<History, 'replaceState'>
+		history: Pick<History, 'replaceState'>,
+		aboutCode?: (code: EntitlementCode | undefined) => boolean
 	) => void;
 	/** The outcome waiting to be shown, if any. */
 	readonly peek: () => Returned | undefined;
@@ -78,11 +84,16 @@ export interface ConnectReturn {
 export const createConnectReturn = (): ConnectReturn => {
 	const held = cell<Returned | undefined>(undefined);
 	return {
-		take: (location, history) => {
+		take: (location, history, aboutCode = () => false) => {
 			const read = readConnectReturn(location.href);
 			if (read === undefined) return;
 			history.replaceState(null, '', read.href);
-			if (read.returned !== undefined) held.current = read.returned;
+			const { returned } = read;
+			if (returned === undefined) return;
+			held.current =
+				returned.outcome === 'refused' && aboutCode(returned.code)
+					? { ...returned, aboutCode: true }
+					: returned;
 		},
 		peek: () => held.current,
 		forget: () => {

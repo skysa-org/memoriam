@@ -1,11 +1,10 @@
 import { cleanPaste, toLf } from '@memoriam/core';
-import { cell, ROOT } from '@skysa/storage';
-import { useRouter } from '@tanstack/react-router';
+import { ROOT } from '@skysa/storage';
+import { useBlocker } from '@tanstack/react-router';
 import {
 	type ChangeEvent,
 	type ClipboardEvent,
 	type SyntheticEvent,
-	useEffect,
 	useId,
 	useRef,
 	useState,
@@ -64,7 +63,7 @@ export const PassageEditor = ({
 	const [saving, setSaving] = useState(false);
 	// A paste, or the whole field, waiting on the preview. Nothing is written
 	// into the field until the user picks one of the two versions.
-	const [offer, setOffer] = useState<Offer | ((block: boolean) => void)>();
+	const [offer, setOffer] = useState<Offer>();
 	// Read by the blocker at the moment it is asked, which is after a save has
 	// begun to navigate: state would still say there were changes.
 	const leaving = useRef(false);
@@ -75,26 +74,16 @@ export const PassageEditor = ({
 	const canSave = !saving && details.text.trim() !== '';
 
 	const changed = FIELD_NAMES.some((field) => details[field] !== start[field]);
-	const { history } = useRouter();
-	useEffect(() => {
-		if (!changed) return undefined;
-		const pending = cell<((block: boolean) => void) | undefined>(undefined);
-		const unblock = history.block({
-			enableBeforeUnload: () => !leaving.current,
-			blockerFn: () => {
-				if (leaving.current) return false;
-				pending.current?.(true);
-				return new Promise<boolean>((resolve) => {
-					pending.current = resolve;
-					setOffer(() => resolve);
-				});
-			},
-		});
-		return () => {
-			unblock();
-			pending.current?.(true);
-		};
-	}, [changed, history]);
+	const blocker = useBlocker({
+		shouldBlockFn: () => {
+			if (leaving.current) return false;
+			if (blocker.status === 'blocked') blocker.reset();
+			return true;
+		},
+		enableBeforeUnload: () => !leaving.current,
+		disabled: !changed,
+		withResolver: true,
+	});
 
 	const onChange = (
 		event: ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>
@@ -123,8 +112,9 @@ export const PassageEditor = ({
 
 	const choose = (accept: boolean): void => {
 		setOffer(undefined);
-		if (typeof offer === 'function') {
-			offer(!accept);
+		if (blocker.status === 'blocked') {
+			if (accept) blocker.proceed();
+			else blocker.reset();
 			return;
 		}
 		if (!offer || (!offer.selection && !accept)) return;
@@ -224,12 +214,10 @@ export const PassageEditor = ({
 				</div>
 			</form>
 
-			{offer && (
-				<CleanPreview
-					key={typeof offer}
-					offer={typeof offer === 'function' ? undefined : offer}
-					onChoose={choose}
-				/>
+			{blocker.status === 'blocked' ? (
+				<CleanPreview key="discard" offer={undefined} onChoose={choose} />
+			) : (
+				offer && <CleanPreview key="clean" offer={offer} onChoose={choose} />
 			)}
 		</>
 	);

@@ -3,7 +3,6 @@ import {
 	api as appApi,
 	type ApiClient,
 	type Asked,
-	dropConnectCode,
 	type InstanceConfig,
 	isLongRun,
 	type SchedulerStatus,
@@ -13,7 +12,7 @@ import {
 import type { EntitlementCode, ProviderKind } from '@skysa/protocol';
 import type { SyncProgress } from '@skysa/sync';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useCallback, useRef, useState, useSyncExternalStore } from 'react';
 
 import { formatMoment } from '../i18n/dates.js';
 import { t } from '../i18n/t.js';
@@ -27,8 +26,11 @@ import {
 	startConnecting,
 	stopSyncingHere,
 } from '../sync/account.js';
-import { codeWasRefused } from '../sync/connectCode.js';
-import { connectReturn as appConnectReturn, type Returned } from '../sync/connectReturn.js';
+import {
+	type ConnectReturn,
+	connectReturn as appConnectReturn,
+	type Returned,
+} from '../sync/connectReturn.js';
 import { syncScheduler, useSyncStatus } from '../sync/runtime.js';
 import { needsReconnect } from '../sync/status.js';
 import { ConflictsBanner } from './ConflictsBanner.js';
@@ -289,7 +291,7 @@ const ConnectAgain = ({ connect, busy }: Readonly<{ connect: () => void; busy: b
 interface Props {
 	client?: Client;
 	scheduler?: Pick<SyncScheduler, 'status' | 'subscribe' | 'syncNow' | 'pause'>;
-	connectReturn?: Pick<typeof appConnectReturn, 'peek' | 'forget'>;
+	connectReturn?: Pick<ConnectReturn, 'peek'>;
 	/** Where the browser goes to consent. */
 	leave?: (url: string) => void;
 	now?: () => number;
@@ -551,20 +553,9 @@ export const SyncSettings = ({
 	const offer = offerOf(config);
 	const gate = answer(config)?.connectGate;
 	const [returned] = useState(() => connectReturn.peek());
-	const [codeRefused] = useState(
-		() => returned?.outcome === 'refused' && codeWasRefused(returned.code)
-	);
+	const codeRefused = returned?.aboutCode === true;
 	const [busy, setBusy] = useState<ProviderKind | undefined>(undefined);
 	const [said, setSaid] = useState<string | undefined>(undefined);
-
-	// Said once: shown for as long as the screen is, and not again.
-	useEffect(() => {
-		connectReturn.forget();
-	}, [connectReturn]);
-	// The code just turned down is let go of, so the field is empty for the next.
-	useEffect(() => {
-		if (codeRefused) dropConnectCode();
-	}, [codeRefused]);
 
 	const connect = (provider: ProviderKind) => {
 		setBusy(provider);
