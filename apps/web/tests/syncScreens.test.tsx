@@ -23,7 +23,6 @@ import { act, cleanup, render, screen, waitFor, within } from '@testing-library/
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { SyncKeeper } from '../src/components/SyncKeeper.js';
 import { SyncSettings } from '../src/components/SyncSettings.js';
 import { createAppRouter } from '../src/router.js';
 import { bindLibrary, boundConnection } from '../src/store/connection.js';
@@ -34,6 +33,7 @@ import {
 	connectReturn as appConnectReturn,
 	type Returned,
 } from '../src/sync/connectReturn.js';
+import { startSyncKeeping } from '../src/sync/keeping.js';
 import { holdCredential } from './support/connection.js';
 import { over } from './support/database.js';
 import { freshDatabase } from './support/db.js';
@@ -1184,12 +1184,13 @@ describe('keeping the binding in step', () => {
 	it('takes up the connection a flow just consented to', async () => {
 		await beginConnect(database, 'dropbox');
 		const { client } = fakes();
-		render(<SyncKeeper client={client} scheduler={schedulerShowing()} />, over(database));
+		const stop = startSyncKeeping({ db: database, client, scheduler: schedulerShowing() });
 
 		await waitFor(async () => {
 			expect((await boundConnection(database))?.connectionId).toBe('c1');
 		});
 		expect(await pendingCredential(database)).toBeUndefined();
+		stop();
 	});
 
 	it('lets the library go when its credential reaches nothing, keeping every passage', async () => {
@@ -1201,18 +1202,17 @@ describe('keeping the binding in step', () => {
 			text: 'The Lord is my shepherd.\n',
 		});
 		const { client } = fakes({ ok: false, refusal: 'credential_revoked' });
-		render(
-			<SyncKeeper
-				client={client}
-				scheduler={schedulerShowing({ phase: 'attention', refusal: 'credential_revoked' })}
-			/>,
-			over(database)
-		);
+		const stop = startSyncKeeping({
+			db: database,
+			client,
+			scheduler: schedulerShowing({ phase: 'attention', refusal: 'credential_revoked' }),
+		});
 
 		await waitFor(async () => {
 			expect(await boundConnection(database)).toBeUndefined();
 		});
 		expect(await database.notes.count()).toBe(1);
+		stop();
 	});
 
 	it('keeps the binding when the server cannot be reached', async () => {
@@ -1222,10 +1222,15 @@ describe('keeping the binding in step', () => {
 			...client,
 			withCredential: () => ({ ...client, connection: unused }),
 		};
-		render(<SyncKeeper client={unreachable} scheduler={schedulerShowing()} />, over(database));
+		const stop = startSyncKeeping({
+			db: database,
+			client: unreachable,
+			scheduler: schedulerShowing(),
+		});
 
 		await new Promise((settle) => setTimeout(settle, 20));
 		expect(await boundConnection(database)).toBeDefined();
+		stop();
 	});
 });
 

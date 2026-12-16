@@ -101,6 +101,15 @@ export const rewardsFor = (
 	};
 };
 
+/** The rewards as the database holds them now, worked out for the present moment. */
+export const readRewards = async (
+	db: MemoriamDatabase,
+	connectionId: string = LOCAL_CONNECTION_ID
+): Promise<Rewards> => {
+	const rows = await rowsOf(db.notes, connectionId).filter(isLive).toArray();
+	return rewardsFor(rows, await readSettings(db), new Date());
+};
+
 /** The rewards, live. */
 export const useRewards = (
 	now: Date = new Date(),
@@ -109,10 +118,7 @@ export const useRewards = (
 	const db = useDb();
 	const day = localDay(now);
 	return useLiveQuery(
-		async () => {
-			const rows = await rowsOf(db.notes, connectionId).filter(isLive).toArray();
-			return rewardsFor(rows, await readSettings(db), new Date());
-		},
+		() => readRewards(db, connectionId),
 		// The day, so a page left open past midnight counts the new one.
 		[db, connectionId, day]
 	);
