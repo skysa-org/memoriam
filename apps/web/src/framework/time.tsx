@@ -1,10 +1,11 @@
+import { cell } from '@skysa/storage';
 import {
 	createContext,
 	type ReactNode,
 	use,
-	useCallback,
 	useEffect,
 	useEffectEvent,
+	useMemo,
 	useSyncExternalStore,
 } from 'react';
 
@@ -50,18 +51,23 @@ export const useAlarm = (
 	}, [clock, read, at]);
 };
 
-/** Whether the `read` reading is at or past `at`, drawn again when it gets there; false for `undefined`. */
+/** Whether the `read` reading has reached `at`, drawn again when it gets there and true from then on; false for `undefined`. */
 export const useDue = (at: number | undefined, read: 'wall' | 'monotonic' = 'wall'): boolean => {
 	const clock = useClock();
-	const subscribe = useCallback(
-		(changed: () => void) =>
+	const store = useMemo(() => {
+		const latched = cell(false);
+		const isDue = (): boolean => {
+			if (!latched.current && at !== undefined && clock[read]() >= at) latched.current = true;
+			return latched.current;
+		};
+		const subscribe = (changed: () => void): (() => void) =>
 			at === undefined
 				? () => undefined
 				: alarm(clock, read, at, () => {
+						latched.current = true;
 						changed();
-					}),
-		[clock, read, at]
-	);
-	const isDue = useCallback(() => at !== undefined && clock[read]() >= at, [clock, read, at]);
-	return useSyncExternalStore(subscribe, isDue, isDue);
+					});
+		return { subscribe, isDue };
+	}, [clock, read, at]);
+	return useSyncExternalStore(store.subscribe, store.isDue, store.isDue);
 };

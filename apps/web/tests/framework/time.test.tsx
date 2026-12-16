@@ -1,3 +1,4 @@
+import { cell } from '@skysa/storage';
 import { act, render } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
@@ -201,5 +202,42 @@ describe('useDue', () => {
 
 		rerender(<Due at={undefined} />);
 		expect(container.textContent).toBe('waiting');
+	});
+
+	it('stays true when the wall clock steps back after the time was reached', () => {
+		const clock = fakeClock(10_000);
+		const offset = cell(0);
+		const stepped = { ...clock, wall: () => clock.wall() + offset.current };
+		const due = (
+			<ClockProvider clock={stepped}>
+				<Due at={10_100} />
+			</ClockProvider>
+		);
+		const { container, rerender } = render(due);
+		advance(clock, 100);
+		expect(container.textContent).toBe('due');
+
+		offset.current = -1_000;
+		rerender(
+			<ClockProvider clock={stepped}>
+				<Due at={10_100} />
+			</ClockProvider>
+		);
+
+		expect(stepped.wall()).toBeLessThan(10_100);
+		expect(container.textContent).toBe('due');
+	});
+
+	it('starts again from waiting when the time changes to a later one', () => {
+		const clock = fakeClock(10_000);
+		const { container, rerender } = render(<Due at={10_100} />, { wrapper: within(clock) });
+		advance(clock, 100);
+		expect(container.textContent).toBe('due');
+
+		rerender(<Due at={10_300} />);
+		expect(container.textContent).toBe('waiting');
+
+		advance(clock, 200);
+		expect(container.textContent).toBe('due');
 	});
 });

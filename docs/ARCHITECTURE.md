@@ -996,7 +996,7 @@ It imports only `react`, `react-dom`, `@skysa/storage` and its own files, and ho
 |---|---|
 | `kit.ts` | `setTimer(cb, ms)`, which returns its cancel; `sleep(ms)`; `afterThis(cb)`, over `queueMicrotask`; `useLatest(value)`, a ref written after the render that brought the value |
 | `clock.ts` | `Clock` (`wall`, `monotonic`, `setTimer`), `Cancel`, `browserClock`; `alarm(clock, read, at, run)`, once a reading reaches a time; `within(clock, work, ms)` and `TIMED_OUT`; `yieldToMain()` |
-| `time.tsx` | `ClockProvider`, `useClock`; `useTimeout(ms, onElapsed)`; `useAlarm(at, onDue, read)`; `useDue(at, read)`, a store read with `useSyncExternalStore` whose subscription arms an `alarm` |
+| `time.tsx` | `ClockProvider`, `useClock`; `useTimeout(ms, onElapsed)`; `useAlarm(at, onDue, read)`; `useDue(at, read)`, a store read with `useSyncExternalStore` whose subscription arms an `alarm`, and which stays true once reached |
 | `registered.ts` | `Registrar`; `useRegistered` and `useRegisteredInLayout`, an entry held while drawn; `useWindowEvent(type, handler)` |
 | `modal.ts` | `useModal`: Escape and a Tab cycle on the dialog, a press begun and let go on the backdrop, and the focus given back as the dialog goes |
 | `focus.ts` | the ref callbacks `focusOnMount`, `focusFirstOnMount`, `selectOnMount`, `scrollIntoViewOnMount`; `useFocusable`, one ref for the life of a component, with a `focus()` for a handler |
