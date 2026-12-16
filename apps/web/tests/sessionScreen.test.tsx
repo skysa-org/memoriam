@@ -10,15 +10,27 @@ import { ROOT } from '@skysa/storage';
 import { createMemoryHistory, RouterProvider } from '@tanstack/react-router';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, onTestFinished, vi } from 'vitest';
+import { StrictMode } from 'react';
+import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import { COARSE_POINTER } from '../src/components/ui/layout.js';
 import { createAppRouter } from '../src/router.js';
 import { db } from '../src/store/db.js';
 import { createPassage } from '../src/store/passages.js';
+import type * as Practice from '../src/store/practice.js';
+import { recordPass, recordPractice } from '../src/store/practice.js';
 import { readSettings, saveSetting } from '../src/store/settings.js';
 
 /** The day's practice, from Today, through the app's own router. */
+
+vi.mock('../src/store/practice.js', async (importOriginal) => {
+	const actual = await importOriginal<typeof Practice>();
+	return {
+		...actual,
+		recordPass: vi.fn(actual.recordPass),
+		recordPractice: vi.fn(actual.recordPractice),
+	};
+});
 
 const open = (path: string) => {
 	const router = createAppRouter(createMemoryHistory({ initialEntries: [path] }));
@@ -234,5 +246,143 @@ describe('Settings', () => {
 			expect(settings.slips).toBe(false);
 		});
 		expect(screen.getByLabelText<HTMLSelectElement>('New words a day').value).toBe('80');
+	});
+});
+
+describe('recording a pass, in StrictMode', () => {
+	const TWO = 'Jesus wept.\n\nJohn ran.\n';
+	const [FIRST = '', SECOND = ''] = chunkPassage(TWO, 1)?.chunks.map((chunk) => chunk.key) ?? [];
+
+	beforeEach(() => {
+		vi.mocked(recordPass).mockReset();
+		vi.mocked(recordPractice).mockReset();
+	});
+
+	const openStrict = (path: string) => {
+		const router = createAppRouter(createMemoryHistory({ initialEntries: [path] }));
+		render(
+			<StrictMode>
+				<RouterProvider router={router} />
+			</StrictMode>
+		);
+	};
+
+	/** A passage of two chunks, both due for review today. */
+	const addTwoDue = async () => {
+		const passage = await createPassage(db, {
+			title: 'Two',
+			reference: '',
+			collection: ROOT,
+			text: TWO,
+		});
+		const source = passage.source.replace(
+			'chunker: 1\n',
+			`chunker: 1\nprogress:\n  ${FIRST}: { level: 5, due: ${today()} }\n  ${SECOND}: { level: 5, due: ${today()} }\n`
+		);
+		await db.notes.put({ ...passage, source });
+		return passage;
+	};
+
+	const keysWritten = () => vi.mocked(recordPass).mock.calls.map(([, pass]) => pass.key);
+
+	/** Long enough for any write the pass set off to have been made. */
+	const settle = () =>
+		new Promise<void>((resolve) => {
+			setTimeout(resolve, 600);
+		});
+
+	it('writes a finished pass exactly once', async () => {
+		const user = userEvent.setup();
+		const passage = await add('{ level: 4 }');
+		openStrict('/session');
+
+		await user.click(await screen.findByRole('button', { name: 'Start' }));
+		await user.keyboard('jw');
+		expect(await screen.findByText('You recalled 2 of 2 words.')).toBeTruthy();
+		await waitFor(async () => {
+			expect((await progressOf(passage.id))?.level).toBe(5);
+		});
+		await settle();
+		expect(keysWritten()).toEqual([KEY]);
+		expect(recordPractice).not.toHaveBeenCalled();
+	});
+
+	it('writes once when the last two letters come in one input event', async () => {
+		const user = userEvent.setup();
+		await add('{ level: 4 }');
+		openStrict('/session');
+
+		await user.click(await screen.findByRole('button', { name: 'Start' }));
+		const capture = screen.getByRole('textbox', { name: 'Type the first letter of each word' });
+		fireEvent.input(capture, { target: { value: 'jw' } });
+		expect(await screen.findByText('You recalled 2 of 2 words.')).toBeTruthy();
+		await settle();
+		expect(keysWritten()).toEqual([KEY]);
+	});
+
+	it('writes a pass begun by its first letter, without Start, once and as its own', async () => {
+		const user = userEvent.setup();
+		const passage = await add(`{ level: 5, due: ${today()} }`);
+		openStrict('/session');
+
+		await screen.findByRole('button', { name: 'Start' });
+		await user.keyboard('jw');
+		expect(await screen.findByText(/^Next review in \d+ days?\.$/)).toBeTruthy();
+		expect((await progressOf(passage.id))?.reps).toBe(1);
+		await settle();
+		expect(keysWritten()).toEqual([KEY]);
+	});
+
+	it('writes a second pass once more, for its own chunk', async () => {
+		const user = userEvent.setup();
+		await addTwoDue();
+		openStrict('/session');
+
+		await screen.findByRole('button', { name: 'Start' });
+		await user.keyboard('jw');
+		expect(await screen.findByText(/^Next review in \d+ days?\.$/)).toBeTruthy();
+		await user.keyboard('{Enter}');
+		expect(await screen.findByText(/Review · Part 2 of 2/)).toBeTruthy();
+		expect(screen.queryByText(/^Next review in/)).toBeNull();
+		await user.keyboard('jr');
+		expect(await screen.findByText(/^Next review in \d+ days?\.$/)).toBeTruthy();
+		await settle();
+		expect(keysWritten()).toEqual([FIRST, SECOND]);
+	});
+
+	it('says a write failed, and shows no next review for that pass', async () => {
+		const user = userEvent.setup();
+		await addTwoDue();
+		vi.mocked(recordPass)
+			.mockImplementationOnce(vi.mocked(recordPass).getMockImplementation() ?? recordPass)
+			.mockResolvedValueOnce({ ok: false, reason: 'changed' });
+		openStrict('/session');
+
+		await screen.findByRole('button', { name: 'Start' });
+		await user.keyboard('jw');
+		expect(await screen.findByText(/^Next review in \d+ days?\.$/)).toBeTruthy();
+		await user.keyboard('{Enter}jr');
+		expect(
+			await screen.findByText('Pass not saved. The passage’s words changed during practice.')
+		).toBeTruthy();
+		// The first pass's review is its own: the second, unsaved, has none to show.
+		expect(screen.getByText('You recalled 2 of 2 words.')).toBeTruthy();
+		expect(screen.queryByText(/^Next review in/)).toBeNull();
+		expect(keysWritten()).toEqual([FIRST, SECOND]);
+	});
+
+	it('writes nothing more for a tick or a key after the pass is typed', async () => {
+		const user = userEvent.setup();
+		await add('{ level: 4 }');
+		openStrict('/session');
+
+		await user.click(await screen.findByRole('button', { name: 'Start' }));
+		await user.keyboard('jw');
+		expect(await screen.findByText('You recalled 2 of 2 words.')).toBeTruthy();
+		expect(screen.queryByRole('button', { name: 'Hint' })).toBeNull();
+		const capture = screen.getByRole('textbox', { name: 'Type the first letter of each word' });
+		fireEvent.input(capture, { target: { value: 'j' } });
+		await settle();
+		expect(keysWritten()).toEqual([KEY]);
 	});
 });
