@@ -10,13 +10,6 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { useDb } from './database.js';
 import type { MemoriamDatabase } from './db.js';
 
-/**
- * How practice is scheduled, typed and shown, as the user has set it on this
- * device (docs/ARCHITECTURE.md §5, §6). Each is one of a few choices, and a
- * value that is none of them reads as the default. Quiet mode hides the streak
- * and the badges; the counting of both continues.
- */
-
 export interface Settings {
 	/** How likely a review should find a chunk remembered. */
 	readonly retention: Retention;

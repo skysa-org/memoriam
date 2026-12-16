@@ -12,14 +12,7 @@ import { t } from '../i18n/t.js';
 import { db } from '../store/db.js';
 import { createLibraryScheduler } from './libraryScheduler.js';
 
-/**
- * The app's one sync scheduler, the kit's, over the app's one database
- * (`libraryScheduler.ts`). Started by `main.tsx` before the first render, not
- * by a component, so a remount — or React running an effect twice in
- * development — never stops and starts it.
- */
-
-/** Written into the marker file on first connect. */
+// docs/ARCHITECTURE.md#sync-ports
 const APP_VERSION = import.meta.env.VITE_APP_VERSION ?? '0.0.0-dev';
 
 export const syncScheduler: SyncScheduler = createLibraryScheduler(db, {
@@ -30,8 +23,6 @@ export const syncScheduler: SyncScheduler = createLibraryScheduler(db, {
 		appVersion: APP_VERSION,
 		timedOut: () => t('sync.timedOut'),
 	}),
-	// Asks `/config` first, so an instance without a relay is never asked for
-	// a ticket (`createRelayFactory`, the kit's). Polling goes on as it is.
 	relay: createRelayFactory({ credentials: db, client: api }),
 });
 

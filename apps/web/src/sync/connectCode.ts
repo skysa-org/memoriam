@@ -13,17 +13,11 @@ import { t } from '../i18n/t.js';
 import type { Returned } from './connectReturn.js';
 
 /**
- * The code an operator's gate asks for before connecting (docs/ARCHITECTURE.md
- * §10, "The gate"). What is held, and for how long, is the kit's client's
- * (`holdAcceptedCode`, kept where every tab reads it); this is when the
- * operator's policy is asked about it, and what is said when it says no.
- */
-
-/**
  * Asks the policy about a code typed into the gate, and holds it — or what the
- * policy gave in its place — for as long as the policy says. Otherwise, what
- * to say under the field: the policy's reason, or this app's words for a
- * refusal without one, a limit reached, or no answer at all.
+ * policy gave in its place — for as long as the policy says. Otherwise, what to
+ * say under the field: the policy's reason, or this app's words for a refusal
+ * without one, a limit reached, or no answer at all
+ * (docs/ARCHITECTURE.md#sync).
  */
 export const askAbout = async (
 	client: Pick<ApiClient, 'checkConnectCode'>,
@@ -43,7 +37,6 @@ export const askAbout = async (
 	}
 };
 
-/** How long the policy's word on a held value stands before the app asks again as it loads. */
 const ASK_AGAIN_MS = 60 * 60_000;
 
 /**
@@ -75,7 +68,7 @@ export const askAgain = async (
 		if (result.value.accepted) holdAcceptedCode(held, result.value);
 		else dropConnectCode();
 	} catch {
-		// A limit reached or no answer at all: kept, as it was.
+		return;
 	}
 };
 

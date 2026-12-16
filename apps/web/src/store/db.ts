@@ -6,23 +6,7 @@ import Dexie, { type Table } from 'dexie';
 import { letGoWhenFrozen } from './frozenTab.js';
 import { watchForNewerTab } from './staleTab.js';
 
-/**
- * The local store. The app boots and renders from here before any network
- * call, and every read and write works offline. See docs/ARCHITECTURE.md §7.
- *
- * Rows mirror skysa-notes' (`NoteRecord`, keyed `[connectionId+id]`), so that
- * its sync store could be ported onto them; §10, "The web store", says where it
- * differs. A "note" here is any markdown file in the library — a passage, or a
- * year's activity.
- *
- * A version only adds, and what an older build wrote is carried forward by an
- * upgrade.
- */
-
-/**
- * IndexedDB cannot index a boolean, and `dirty` is indexed, as it is in
- * skysa-notes. 0/1 it is.
- */
+// docs/ARCHITECTURE.md#store-fields
 type Flag = 0 | 1;
 
 /**
@@ -109,7 +93,6 @@ export interface SyncStateRecord {
 	unreadable?: { remoteId: string; path: string; movedAside?: string[] }[];
 }
 
-/** The kinds of op the queue holds: core's, so a new one is a row the app can store. */
 type QueuedOperation = SyncOperation;
 
 /** What the remote is owed, in order (`store/queue.ts`). */
@@ -161,8 +144,6 @@ export interface FileBytesRecord {
 	lastUsedAt: number;
 }
 
-// A credential this device holds is a row of `credentials`, defined beside the
-// functions over it, which are the kit's (`@skysa/client`).
 export type { CredentialRecord } from '@skysa/client';
 
 interface PreferenceRecord {
@@ -170,6 +151,7 @@ interface PreferenceRecord {
 	value: string;
 }
 
+// docs/ARCHITECTURE.md#local-store-and-the-app
 export type MemoriamDatabase = Dexie & {
 	notes: Table<NoteRecord, NoteKey>;
 	folders: Table<FolderRecord, FolderKey>;
@@ -189,7 +171,6 @@ export type NoteKey = [connectionId: string, id: string];
 /** A file's primary key, in `files` and `fileBytes`: its connection, then its id. */
 export type FileKey = [connectionId: string, id: string];
 
-/** A collection's primary key: its connection, then its path. */
 type FolderKey = [connectionId: string, path: string];
 
 export const noteKey = (note: Pick<NoteRecord, 'connectionId' | 'id'>): NoteKey => [
@@ -204,19 +185,12 @@ export const noteKey = (note: Pick<NoteRecord, 'connectionId' | 'id'>): NoteKey 
 export const createDatabase = (name: string = DATABASE_NAME): MemoriamDatabase => {
 	const db = new Dexie(name) as MemoriamDatabase;
 
-	// `[connectionId+path]` is not declared unique, as skysa-notes' is not: a
-	// tombstone keeps its path until its delete has been sent, and a new
-	// passage may be made there meanwhile. Writers keep live paths apart
-	// (`store/passages.ts`).
 	db.version(1).stores({
 		notes: '[connectionId+id], id, connectionId, path, [connectionId+path], dirty, updatedAt',
 		folders: '[connectionId+path], connectionId, path',
 		prefs: 'key',
 	});
 
-	// Sync (§10): what the remote is owed, the connection it is owed to, and
-	// the files beside the passages. A row from version 1 is live: nothing
-	// could delete one but outright.
 	db.version(2)
 		.stores({
 			notes: '[connectionId+id], id, connectionId, path, [connectionId+path], dirty, deletedLocally, updatedAt, remoteId',
@@ -233,8 +207,6 @@ export const createDatabase = (name: string = DATABASE_NAME): MemoriamDatabase =
 			await tx.table('notes').bulkPut(rows.map((row) => ({ ...row, deletedLocally: 0 })));
 		});
 
-	// Connecting (§10, "The sync client"): the credential each connection is
-	// reached with. IndexedDB, never localStorage (CLAUDE.md).
 	db.version(3).stores({ credentials: 'id' });
 
 	return db;
@@ -247,12 +219,7 @@ export const createDatabase = (name: string = DATABASE_NAME): MemoriamDatabase =
  * behind it for every one made. Returns the way to stop watching.
  */
 export const watchTab = (db: Dexie): (() => void) => {
-	// A build with a later version than the last one in `createDatabase`,
-	// opening this database in another tab, must find this tab stopped rather
-	// than still writing (`store/staleTab.ts`).
 	watchForNewerTab(db);
-	// And a frozen tab must not hold reads open that every other tab then waits
-	// behind (`store/frozenTab.ts`).
 	return letGoWhenFrozen(db);
 };
 

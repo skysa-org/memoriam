@@ -24,22 +24,9 @@ import { rowsOf } from './rows.js';
 import { isLive } from './rowStates.js';
 import { writerTables } from './scopes.js';
 
-/**
- * Passages changed in two places at once (docs/ARCHITECTURE.md §10,
- * "Conflicts"). Sync merges what it can — the progress of two devices that
- * practised the same words — and keeps both versions of anything else: the
- * remote's at the passage's path, and this device's beside it as a copy named
- * `name (conflict 2026-10-13T14-32).md` (`conflictPath` in core). Nothing is
- * lost, and nothing is decided for the user. These are the ways to decide.
- *
- * A copy is found by its name alone, so it is found on every device the copy
- * reaches, however long ago the sync that made it.
- */
-
-/** ` (conflict 2026-10-13T14-32)`, with `-2` for a second in the minute, before `.md`. */
+// docs/ARCHITECTURE.md#sync
 const CONFLICT_SUFFIX = / \(conflict \d{4}-\d{2}-\d{2}T\d{2}-\d{2}\)(?:-\d+)?(?=\.md$)/u;
 
-/** The stamp alone, in UTC as `conflictStamp` in core writes it. */
 const STAMP = / \(conflict (\d{4}-\d{2}-\d{2})T(\d{2})-(\d{2})\)(?:-\d+)?\.md$/u;
 
 /** When sync made a copy, to the minute, from its name. */
@@ -109,7 +96,6 @@ interface Pair {
 	readonly originalId: string;
 }
 
-/** Both rows of a pair, live, or nothing: either may have gone in another tab. */
 const bothOf = async (
 	db: MemoriamDatabase,
 	{ copyId, originalId }: Pair
@@ -122,7 +108,6 @@ const bothOf = async (
 	return isLive(copy) && isLive(original) ? { copy, original } : undefined;
 };
 
-/** `row` with its file now `source`, queued for the remote; the source written. */
 const rewrite = async (
 	db: MemoriamDatabase,
 	row: NoteRecord,
@@ -136,12 +121,6 @@ const rewrite = async (
 	return source;
 };
 
-/**
- * Put a pair back as it was before a choice: the copy brought back from its
- * delete, and the original's file as it was — unless the original has changed
- * since the choice wrote it (`written`), practised or pulled. That change is
- * kept, and with the copy back, so is every version there was.
- */
 const putPairBack =
 	(db: MemoriamDatabase, original: NoteRecord, copy: NoteRecord, written: string) =>
 	async (): Promise<void> => {
@@ -168,7 +147,6 @@ export const keepCopy = (
 		const both = await bothOf(db, pair);
 		if (both === undefined) return { ok: false, reason: 'missing' } as const;
 		const { copy, original } = both;
-		// The copy's file as the original's: the same text, with the original's id.
 		const taking = conflictContent(copy.source, original.id);
 		const merged = mergePassage(taking, original.source);
 		const written = await rewrite(
@@ -190,9 +168,7 @@ export const keepOriginal = (db: MemoriamDatabase, pair: Pair): Promise<Resolved
 		const both = await bothOf(db, pair);
 		if (both === undefined) return { ok: false, reason: 'missing' } as const;
 		const { copy, original } = both;
-		// Compared under one id: the copy's own is the one thing it must differ in.
 		const merged = mergePassage(original.source, conflictContent(copy.source, original.id));
-		// Practice is not an edit: `updatedAt` stays.
 		const written =
 			merged.kind === 'merged'
 				? await rewrite(db, original, merged.text, original.updatedAt)
@@ -249,7 +225,6 @@ export const keepOrphan = (db: MemoriamDatabase, copyId: string): Promise<Edited
 			.map((row) => basename(row.path));
 		const wanted = basename(originalPathOf(copy.path));
 		const free = !taken.some((name) => foldName(name) === foldName(wanted));
-		// A move and no write, so as dirty as it was (`updatePassage`).
 		const next = {
 			...copy,
 			path: joinPath(folder, free ? wanted : uniqueFilename(copy.title, taken)),

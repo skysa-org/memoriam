@@ -6,50 +6,7 @@ import type { FileRecord, MemoriamDatabase, NoteRecord, OpQueueRecord } from './
 import { rowsOf } from './rows.js';
 import { isTombstone } from './rowStates.js';
 
-/**
- * The push queue: what the sync engine owes the remote, in the order it has to
- * happen. Ported from skysa-notes' `store/queue.ts`, whose rules these are.
- * Every writer in `store/` that changes a passage or a collection calls one of
- * these in the same transaction as the change itself, so a change and the op
- * that carries it land together or not at all. Pulls never do: what a pull
- * writes came from the remote.
- *
- * **Nothing is queued while the library is bound to no connection** (§10, "The
- * web store"). There is nowhere to send it, and binding queues the whole
- * library afresh (`queueByNotebook`), so an op kept from before would only be
- * sent twice. Every helper here asks through `add`, inside the writer's
- * transaction, which binding locks too.
- *
- * The engine reads the queue once, asks for each op again just before sending
- * it — so one withdrawn here in the meantime is never sent — and holds it while
- * it is at the network, and the user can go on meanwhile. So what is queued is
- * kept to what the engine needs, and every rule below has to hold even for an
- * op that is already on its way:
- *
- * - **A write carries no content.** The engine reads the passage when it runs
- *   the op, so one queued write covers every edit and every pass made before it
- *   runs, and one made while its write is in flight is left dirty by the store
- *   and owed a fresh write (`settle` in `sync/store.ts`).
- * - **A pass's write is lazy, and an edit's is not.** The scheduler sends a
- *   lazy write with the next sync rather than straight after (§10, "Push
- *   timing"). An edit that finds a lazy write queued replaces it with one that
- *   is not, at the back of the queue, which is how the scheduler sees it.
- * - **A move says where the passage is going, so a second rename replaces
- *   it.** Two moves queued for one passage would move the file to the first
- *   name and back again.
- * - **A passage never sent is not moved.** There is nothing at the old path;
- *   its write creates the file wherever the passage is by then.
- * - **A delete withdraws the passage's writes and keeps its moves, and a
- *   deleted passage is still moved.** A tombstone owes the remote its delete
- *   and nothing else. The moves stay because the file is still at the name it
- *   had, and a tombstone carried along by a collection's rename can be
- *   restored, when its write needs the file where the passage is.
- *
- * A collection's rename or delete goes up as the passages inside it moving or
- * being deleted one by one — the engine has no op that moves a whole folder —
- * and an `rmdir` queued behind them removes the directory they left.
- */
-
+// docs/ARCHITECTURE.md#push-queue-rules
 type QueueDb = Pick<MemoriamDatabase, 'opQueue' | 'syncState'>;
 
 /**
@@ -59,17 +16,13 @@ type QueueDb = Pick<MemoriamDatabase, 'opQueue' | 'syncState'>;
  */
 export const MAX_OP_ATTEMPTS = 8;
 
-// Every helper here returns the promise Dexie made rather than being an `async`
-// function. They run inside the writers' transactions, and Dexie follows its
-// own promises through a transaction reliably but native ones only for a
-// limited number of hops (skysa-notes lost one to a `PrematureCommitError`).
+// docs/ARCHITECTURE.md#dexie-transactions
 type Queued = PromiseExtended<void>;
 
 /** Whether the library is bound to a connection, and so owed anything. */
 export const isBound = (db: Pick<MemoriamDatabase, 'syncState'>): PromiseExtended<boolean> =>
 	db.syncState.count().then((count) => count > 0);
 
-/** The ops queued for one passage. */
 export const opsFor = (
 	db: QueueDb,
 	note: Pick<NoteRecord, 'connectionId' | 'id'>
@@ -83,7 +36,6 @@ export const opsFor = (
 const seqsOf = (ops: readonly OpQueueRecord[]): number[] =>
 	ops.flatMap((op) => (op.seq === undefined ? [] : [op.seq]));
 
-/** The library's ops about one path, by the `path` index. */
 const atPath = (
 	db: QueueDb,
 	connectionId: string,
@@ -119,7 +71,6 @@ export const queueWrite = (
 	except?: number,
 	timing: Timing = 'soon'
 ): Queued => {
-	// A tombstone owes the remote its delete and nothing else.
 	if (isTombstone(note)) return nothing();
 	return opsFor(db, note).then((ops) => {
 		const queued = ops.filter((op) => op.op === 'write' && op.seq !== except);
@@ -127,8 +78,6 @@ export const queueWrite = (
 		if (queued.length > 0 && (lazy || queued.some((op) => op.lazy !== true))) {
 			return undefined;
 		}
-		// Withdrawn even while it is on its way: the store finds the passage
-		// changed again when it lands, and this write is owed it.
 		return db.opQueue.bulkDelete(seqsOf(queued)).then(() =>
 			add(db, {
 				connectionId: note.connectionId,
@@ -153,12 +102,8 @@ export const queuePracticeWrite = (db: QueueDb, note: NoteRecord): Queued =>
 export const queueMove = (db: QueueDb, note: NoteRecord, from: string): Queued =>
 	opsFor(db, note).then((ops) => {
 		const moves = ops.filter((op) => op.op === 'move');
-		// Already on its way to where the passage is: left where it stands in
-		// the queue rather than sent to the back.
 		if (moves.length === 1 && moves[0]?.targetPath === note.path) return undefined;
 		const origin = moves[0]?.path ?? from;
-		// A tombstone is moved too: it can be restored, and its write is then
-		// addressed to where the passage has got to.
 		const owed = note.remoteId !== undefined && origin !== note.path;
 		return db.opQueue.bulkDelete(seqsOf(moves)).then(() =>
 			owed
@@ -253,7 +198,6 @@ export const queueRmdir = (
 	remoteId === undefined
 		? nothing()
 		: atPath(db, connectionId, path).then((queued) =>
-				// By path and id together, as skysa-notes matches them.
 				queued.some((op) => op.op === 'rmdir' && op.remoteId === remoteId)
 					? undefined
 					: add(db, { connectionId, op: 'rmdir', path, remoteId })
@@ -302,7 +246,6 @@ export interface Owed {
 	readonly notes: readonly NoteRecord[];
 }
 
-/** One owed op, by the collection it is in (folded segments) and which of its ops it is. */
 interface InCollection {
 	readonly collection: readonly string[];
 	readonly rank: number;
@@ -311,7 +254,6 @@ interface InCollection {
 
 const collectionOf = (path: string): string[] => pathSegments(path).map(foldName);
 
-/** Collections in depth-first pre-order: each before every one inside it, siblings by name. */
 const preOrder = (a: readonly string[], b: readonly string[]): number => {
 	const [name, ...insideA] = a;
 	const [other, ...insideB] = b;
