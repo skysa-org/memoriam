@@ -1,4 +1,6 @@
-import { useEffect, useEffectEvent, useLayoutEffect } from 'react';
+import { useEffect, useLayoutEffect } from 'react';
+
+import { useLatest } from './kit.js';
 
 export type Registrar<T> = Readonly<{ register: (entry: T) => () => void }>;
 
@@ -17,14 +19,14 @@ export const useWindowEvent = <K extends 'keydown'>(
 	type: K,
 	handler: (event: WindowEventMap[K]) => void
 ): void => {
-	const handle = useEffectEvent(handler);
+	const handle = useLatest(handler);
 	useEffect(() => {
 		const listener = (event: WindowEventMap[K]): void => {
-			handle(event);
+			handle()(event);
 		};
 		window.addEventListener(type, listener);
 		return () => {
 			window.removeEventListener(type, listener);
 		};
-	}, [type]);
+	}, [type, handle]);
 };

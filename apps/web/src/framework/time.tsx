@@ -4,12 +4,12 @@ import {
 	type ReactNode,
 	use,
 	useEffect,
-	useEffectEvent,
 	useMemo,
 	useSyncExternalStore,
 } from 'react';
 
 import { alarm, browserClock, type Clock } from './clock.js';
+import { useLatest } from './kit.js';
 
 const ClockContext = createContext<Clock>(browserClock);
 
@@ -26,13 +26,13 @@ export const useClock = (): Clock => use(ClockContext);
 /** Calls the latest `onElapsed` once `ms` has passed; `undefined` disarms, a new `ms` re-arms. */
 export const useTimeout = (ms: number | undefined, onElapsed: () => void): void => {
 	const clock = useClock();
-	const elapsed = useEffectEvent(onElapsed);
+	const elapsed = useLatest(onElapsed);
 	useEffect(() => {
 		if (ms === undefined) return undefined;
 		return clock.setTimer(() => {
-			elapsed();
+			elapsed()();
 		}, ms);
-	}, [clock, ms]);
+	}, [clock, ms, elapsed]);
 };
 
 /** Calls the latest `onDue` once the `read` reading is at or past `at`; `undefined` disarms. */
@@ -42,13 +42,13 @@ export const useAlarm = (
 	read: 'wall' | 'monotonic' = 'wall'
 ): void => {
 	const clock = useClock();
-	const due = useEffectEvent(onDue);
+	const due = useLatest(onDue);
 	useEffect(() => {
 		if (at === undefined) return undefined;
 		return alarm(clock, read, at, (now) => {
-			due(now);
+			due()(now);
 		});
-	}, [clock, read, at]);
+	}, [clock, read, at, due]);
 };
 
 /** Whether the `read` reading has reached `at`, drawn again when it gets there and true from then on; false for `undefined`. */

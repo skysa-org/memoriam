@@ -68,7 +68,7 @@ export const useModal = ({
 		(dialog: HTMLElement | null) => {
 			if (dialog === null) return undefined;
 			const onKey = (event: KeyboardEvent): void => {
-				const { onCancel: cancel, stops: within } = keys.current;
+				const { onCancel: cancel, stops: within } = keys();
 				if (event.key === 'Escape' && cancel !== undefined) {
 					event.preventDefault();
 					cancel();

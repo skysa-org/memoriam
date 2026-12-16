@@ -5,18 +5,32 @@ import { describe, expect, it, vi } from 'vitest';
 import { afterThis, setTimer, sleep, useLatest } from '../../src/framework/kit.js';
 
 describe('useLatest', () => {
-	it('is one ref for the life of the component, holding the last value rendered', () => {
-		const seen: { current: number }[] = [];
+	it('is one getter for the life of the component, across rerenders', () => {
+		const seen: (() => number)[] = [];
 		const Probe = ({ value }: { value: number }) => {
-			const latest = useLatest(value);
-			seen.push(latest);
+			seen.push(useLatest(value));
 			return null;
 		};
 		const { rerender } = render(<Probe value={1} />);
 		rerender(<Probe value={2} />);
+		rerender(<Probe value={3} />);
 
-		expect(seen[0]).toBe(seen.at(-1));
-		expect(seen.at(-1)?.current).toBe(2);
+		expect(seen).toHaveLength(3);
+		expect(new Set(seen).size).toBe(1);
+	});
+
+	it('returns the value from the last commit', () => {
+		const seen: (() => number)[] = [];
+		const Probe = ({ value }: { value: number }) => {
+			seen.push(useLatest(value));
+			return null;
+		};
+		const { rerender } = render(<Probe value={1} />);
+		expect(seen.at(-1)?.()).toBe(1);
+
+		rerender(<Probe value={2} />);
+
+		expect(seen[0]?.()).toBe(2);
 	});
 
 	it('is up to date for an effect declared after it', () => {
@@ -24,7 +38,7 @@ describe('useLatest', () => {
 		const Probe = ({ value }: { value: number }) => {
 			const latest = useLatest(value);
 			useEffect(() => {
-				read.push(latest.current);
+				read.push(latest());
 			});
 			return null;
 		};

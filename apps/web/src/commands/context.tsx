@@ -48,7 +48,7 @@ const useOptionalRegistry = (): CommandRegistry | undefined => useContext(Comman
 export const useCommand = (command: Command): void => {
 	const registry = useOptionalRegistry();
 	const { id, label, group, chord, enabled, run } = command;
-	const latestRun = useLatest(run);
+	const getRun = useLatest(run);
 	const entry = useMemo(
 		(): Command => ({
 			id,
@@ -57,10 +57,10 @@ export const useCommand = (command: Command): void => {
 			chord,
 			enabled,
 			run: () => {
-				latestRun.current();
+				getRun()();
 			},
 		}),
-		[id, label, group, chord, enabled, latestRun]
+		[id, label, group, chord, enabled, getRun]
 	);
 	useRegistered(registry, entry);
 };

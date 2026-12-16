@@ -1,4 +1,4 @@
-import { type RefObject, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 
 /**
  * A temporary local copy of the shared kit's primitives, replaced by the import from `@skysa/*` once the kit v1.2.0 (`@skysa/eslint-config` 1.2.0) is released; nothing is added to this file.
@@ -22,11 +22,11 @@ export const afterThis = (cb: () => void): void => {
 	queueMicrotask(cb);
 };
 
-/** A ref holding the last value rendered, written after that render: read `.current` where it is used, never during render. */
-export const useLatest = <T>(value: T): Readonly<RefObject<T>> => {
+/** One getter for the life of the component, returning the value from the last commit: call it where the value is used, never during render. */
+export const useLatest = <T>(value: T): (() => T) => {
 	const latest = useRef(value);
 	useEffect(() => {
 		latest.current = value;
 	}, [value]);
-	return latest;
+	return useCallback(() => latest.current, []);
 };
