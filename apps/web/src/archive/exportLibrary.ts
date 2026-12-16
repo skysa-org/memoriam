@@ -7,14 +7,6 @@ import { rowsOf } from '../store/rows.js';
 import { isLive } from '../store/rowStates.js';
 import { zipParts, type ZipWrite } from './zip.js';
 
-/**
- * The whole library as a ZIP of its files (docs/ARCHITECTURE.md §3, "Layout"):
- * every passage at its path, each collection a folder, and the app's own
- * activity files under `.memoriam/`. Each file goes in byte for byte as this
- * device holds it, so the archive can be unpacked into any folder, or imported
- * here or on another device, and be the same library.
- */
-
 /** The archive's parts, read in one transaction so the passages and collections agree. */
 export const libraryArchive = (
 	db: MemoriamDatabase,
@@ -44,7 +36,8 @@ export type Exported =
 
 /**
  * Export the library, and say what the file is called, or why there is none.
- * The day is noted, so the reminder to back up waits a while (`store/backup.ts`).
+ * The day is noted, so the reminder to back up waits a while (`store/backup.ts`)
+ * (docs/ARCHITECTURE.md#export-download).
  */
 export const exportLibrary = async (
 	db: MemoriamDatabase,

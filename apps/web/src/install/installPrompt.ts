@@ -1,29 +1,11 @@
 import { createStore } from '@skysa/client';
 
-/**
- * Installing the app from the page (docs/ARCHITECTURE.md §8, "Installing from
- * the browser"): what the browser has said about it, kept from the moment the
- * page loads, for the banner that offers it (`InstallBanner.tsx`).
- *
- * Chromium alone says, with `beforeinstallprompt`: the app can be installed
- * now, and here is the prompt to do it with. The event comes once, whenever
- * Chromium decides, which can be before any component that would listen has
- * mounted, so the listener is put on as `main.tsx` loads and holds the event
- * until the banner asks. Its default — Chromium's own install bubble — is
- * prevented, so the banner is the one way it is offered.
- * https://developer.mozilla.org/en-US/docs/Web/API/BeforeInstallPromptEvent
- *
- * Its `prompt()` may be called once. After an answer the event is spent, and
- * Chromium sends a fresh one when it would offer the install again.
- */
-
-/** Chromium's install event, which TypeScript's DOM types do not have. */
+// docs/ARCHITECTURE.md#install-paths
 interface InstallPromptEvent extends Event {
 	readonly prompt: () => Promise<unknown>;
 	readonly userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
 }
 
-/** What the browser has said: nothing, that it can install now, or that it has. */
 type InstallState =
 	| Readonly<{ kind: 'none' }>
 	| Readonly<{ kind: 'ready'; install: () => Promise<'accepted' | 'dismissed'> }>
@@ -48,7 +30,6 @@ export const createInstallPrompt = (target: EventTarget | undefined): InstallPro
 		if (!isInstallPrompt(event)) return;
 		event.preventDefault();
 		const install = async () => {
-			// Spent from the moment it is asked, whatever the answer.
 			become(NONE);
 			await event.prompt();
 			const { outcome } = await event.userChoice;
