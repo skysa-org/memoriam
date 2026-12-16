@@ -853,6 +853,7 @@ describe('connected', () => {
 		});
 
 		const another = await screen.findByRole('button', { name: 'Use another Invite code' });
+		await act(() => Promise.resolve());
 		another.focus();
 		// Let go of in another tab, or by the clock.
 		act(() => {
