@@ -6,7 +6,7 @@ import { useTimeout } from '../../framework/time.js';
 import { t } from '../../i18n/t.js';
 import { syncScheduler } from '../../sync/runtime.js';
 
-/** How long Reload may go unanswered before the prompt says what else to do. */
+// docs/ARCHITECTURE.md#update-waits
 const SLOW_MS = 10_000;
 
 /**
@@ -22,7 +22,6 @@ export const UpdatePrompt = ({
 	beforeUpdate = () => makeWay(syncScheduler, updateChannel()),
 	slowAfter = SLOW_MS,
 }: Readonly<{
-	/** Injected: a test has no sync to pause and no other tab to tell. */
 	beforeUpdate?: () => Promise<void>;
 	slowAfter?: number;
 }>) => {

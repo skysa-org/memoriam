@@ -12,12 +12,6 @@ import { type Rewards, useRewards } from '../store/rewards.js';
 import { type DayPlan, planCounts, useDayPlan } from '../store/schedule.js';
 import { useSettings } from '../store/settings.js';
 
-/**
- * What there is to practise today, and the way into it: the streak, unless
- * quiet mode hides it, the day's goal — the reviews due, and the day's new
- * words (docs/ARCHITECTURE.md §6) — and Start.
- */
-
 const StreakLine = ({ streak }: Readonly<{ streak: Streak }>) => {
 	if (streak.length === 0 && streak.repair === undefined) return null;
 	return (
@@ -57,7 +51,6 @@ const Meter = ({
 	</div>
 );
 
-/** The day's goal: the reviews due, and the day's new words, and how far through each it is. */
 const Goal = ({ plan, rewards }: Readonly<{ plan: DayPlan; rewards: Rewards }>) => {
 	const { reviews, fresh } = planCounts(plan);
 	const reviewed = rewards.days.get(plan.today)?.reviews ?? 0;
@@ -86,6 +79,7 @@ const Goal = ({ plan, rewards }: Readonly<{ plan: DayPlan; rewards: Rewards }>) 
 	);
 };
 
+// docs/ARCHITECTURE.md#size-budget-workaround
 const Today = () => {
 	const library = useLibrary();
 	const plan = useDayPlan();
@@ -108,7 +102,6 @@ const Today = () => {
 			{library.count === 0 && (
 				<>
 					<p className="empty">{t('today.empty')}</p>
-					{/* `practice-actions` already stacks these; the size budget has no room for a new rule. */}
 					<div className="practice-actions">
 						<SampleOffer screen="today" />
 						<Link to="/new" search={{}} className="button">
@@ -141,7 +134,5 @@ const Today = () => {
 
 export const Route = createFileRoute('/')({
 	component: Today,
-	// Its own boundary, under the root's layout, so the layout — and the "new
-	// version" prompt in it — outlives a screen that throws.
 	errorComponent: ErrorScreen,
 });

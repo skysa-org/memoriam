@@ -1,19 +1,9 @@
 import { useCallback, useMemo, useSyncExternalStore } from 'react';
 
 /**
- * What the window is, asked of the browser rather than worked out.
- *
- * A query lives here when its answer changes what is *rendered*: a practice
- * session on a touch screen, or the install banner in a browser tab. A width
- * or a pointer decided in code and again in the stylesheet is two answers that
- * can disagree by a pixel, so what only changes how something looks is a media
- * or container query in the stylesheet.
- *
- * A browser with no `matchMedia` (jsdom, in every test) answers "no" to every
- * query.
+ * A finger rather than a mouse: where typing raises an on-screen keyboard
+ * (docs/ARCHITECTURE.md#window-queries).
  */
-
-/** A finger rather than a mouse: where typing raises an on-screen keyboard. */
 export const COARSE_POINTER = '(pointer: coarse)';
 
 const noSubscription = () => () => undefined;
@@ -25,8 +15,6 @@ const noSubscription = () => () => undefined;
  * right layout rather than the default one corrected a frame later.
  */
 export const useMediaQuery = (query: string): boolean => {
-	// One list per query, not per render: `matchMedia` hands back a new object
-	// every time it is called, and a new object would be a new subscription.
 	const media = useMemo(
 		() =>
 			typeof window === 'undefined' || typeof window.matchMedia !== 'function'

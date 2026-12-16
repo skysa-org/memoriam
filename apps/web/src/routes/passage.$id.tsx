@@ -13,11 +13,6 @@ import { usePassage } from '../store/hooks.js';
 import { deletePassage, restorePassages } from '../store/passages.js';
 import { useRewards } from '../store/rewards.js';
 
-/**
- * One passage: its words, as the chunks they are learnt in, where they are
- * from, and what can be done with it.
- */
-
 const Passage = () => {
 	const db = useDb();
 	const { id } = Route.useParams();

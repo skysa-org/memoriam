@@ -11,20 +11,11 @@ import { t } from '../i18n/t.js';
 import { passageText } from '../store/passages.js';
 import { type ShownLine, shownPassage } from './shownPassage.js';
 
-/**
- * A passage's words, as they are learnt: each section under its label, and
- * each chunk set apart from the next, with the words most often missed marked
- * (docs/ARCHITECTURE.md §6, "Heat maps"). For a passage cut by a chunker this
- * build does not have, the words as written.
- */
-
-/** How strongly a word is marked, by how often it has been missed. */
 const heatOf = (misses: number): number => {
 	if (misses >= 4) return 3;
 	return misses >= 2 ? 2 : 1;
 };
 
-/** Each word's misses over all time, by its place in the passage. */
 const missesOf = (chunked: ChunkedPassage, source: string): ReadonlyMap<number, number> => {
 	const progress = readProgress(parsePassageFile(source).progress);
 	return new Map(

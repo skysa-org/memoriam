@@ -9,7 +9,7 @@ import { t } from '../i18n/t.js';
  */
 export const UNDO_WINDOW_MS = 10_000;
 
-/** How soon after a touch a `mouseenter` is the touch's own, and not a mouse. */
+// docs/ARCHITECTURE.md#notices-timing
 const TOUCH_ECHO_MS = 1000;
 
 export interface UndoNoticeProps {
@@ -49,8 +49,6 @@ export const UndoNotice = ({ message, onUndo, onDismiss }: UndoNoticeProps) => {
 				touchedAt.current = Date.now();
 			}}
 			onMouseEnter={() => {
-				// The one a touch sends follows it at once; a mouse on the same
-				// device, later, is a pointer that does rest here.
 				if (Date.now() - touchedAt.current > TOUCH_ECHO_MS) setHovered(true);
 			}}
 			onMouseLeave={() => {
