@@ -1,12 +1,13 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 
+import { useTimeout } from '../framework/time.js';
 import { t } from '../i18n/t.js';
 
 /**
  * How long a delete can be taken back from here. Long enough to notice what has
  * gone and reach for the button.
  */
-const UNDO_WINDOW_MS = 10_000;
+export const UNDO_WINDOW_MS = 10_000;
 
 /** How soon after a touch a `mouseenter` is the touch's own, and not a mouse. */
 const TOUCH_ECHO_MS = 1000;
@@ -38,13 +39,7 @@ export const UndoNotice = ({ message, onUndo, onDismiss }: UndoNoticeProps) => {
 	const [focused, setFocused] = useState(false);
 	const touchedAt = useRef(0);
 	const held = hovered || focused;
-	useEffect(() => {
-		if (held) return undefined;
-		const timer = setTimeout(onDismiss, UNDO_WINDOW_MS);
-		return () => {
-			clearTimeout(timer);
-		};
-	}, [held, onDismiss]);
+	useTimeout(held ? undefined : UNDO_WINDOW_MS, onDismiss);
 
 	return (
 		<div
