@@ -999,7 +999,7 @@ It imports only `react`, `react-dom`, `@skysa/storage` and its own files, with `
 
 | File | Exports |
 |---|---|
-| `kit.ts` | `setTimer(cb, ms)`, which returns its cancel; `sleep(ms)`; `afterThis(cb)`, over `queueMicrotask`; `useLatest(value)`, one stable getter returning the value from the last commit |
+| `kit.ts` | `setTimer(cb, ms)`, which returns its cancel; `sleep(ms)`; `afterThis(cb)`, over `queueMicrotask`; `useLatest(value)`, one stable getter returning the value from the last commit, read in callbacks and never in an effect's cleanup, which would see the incoming value |
 | `clock.ts` | `Clock` (`wall`, `monotonic`, `setTimer`), `Cancel`, `browserClock`; `alarm(clock, read, at, run)`, once a reading reaches a time; `within(clock, work, ms)` and `TIMED_OUT`; `yieldToMain()` |
 | `time.tsx` | `ClockProvider`, `useClock`; `useTimeout(ms, onElapsed)`; `useAlarm(at, onDue, read)`; `useDue(at, read)`, a store read with `useSyncExternalStore` whose subscription arms an `alarm`, and which stays true once reached |
 | `registered.ts` | `Registrar`; `useRegistered` and `useRegisteredInLayout`, an entry held while drawn; `useWindowEvent(type, handler)` |

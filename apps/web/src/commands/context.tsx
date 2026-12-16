@@ -42,8 +42,7 @@ const useOptionalRegistry = (): CommandRegistry | undefined => useContext(Comman
  * group, chord or whether it can run — and not for a new `run`, which a caller
  * that does not memoise it hands over every render: each registration tells
  * the palette, which would draw itself again for nothing. The command
- * runs the latest `run`, taken once the render's effects have run, as a
- * registration was, so it does not close over stale state.
+ * runs the `run` of the last commit, so it does not close over stale state.
  */
 export const useCommand = (command: Command): void => {
 	const registry = useOptionalRegistry();

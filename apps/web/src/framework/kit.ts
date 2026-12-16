@@ -22,7 +22,7 @@ export const afterThis = (cb: () => void): void => {
 	queueMicrotask(cb);
 };
 
-/** One getter for the life of the component, returning the value from the last commit: call it where the value is used, never during render. */
+/** One getter for the life of the component, returning the value from the last commit: call it where the value is used, never during render, and never in an effect's cleanup, which would read the value coming in rather than the one it cleans up after. */
 export const useLatest = <T>(value: T): (() => T) => {
 	const latest = useRef(value);
 	useInsertionEffect(() => {
