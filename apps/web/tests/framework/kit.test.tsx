@@ -1,0 +1,84 @@
+import { act, render } from '@testing-library/react';
+import { useEffect } from 'react';
+import { describe, expect, it, vi } from 'vitest';
+
+import { afterThis, setTimer, sleep, useLatest } from '../../src/framework/kit.js';
+
+describe('useLatest', () => {
+	it('is one ref for the life of the component, holding the last value rendered', () => {
+		const seen: { current: number }[] = [];
+		const Probe = ({ value }: { value: number }) => {
+			const latest = useLatest(value);
+			seen.push(latest);
+			return null;
+		};
+		const { rerender } = render(<Probe value={1} />);
+		rerender(<Probe value={2} />);
+
+		expect(seen[0]).toBe(seen.at(-1));
+		expect(seen.at(-1)?.current).toBe(2);
+	});
+
+	it('is up to date for an effect declared after it', () => {
+		const read: number[] = [];
+		const Probe = ({ value }: { value: number }) => {
+			const latest = useLatest(value);
+			useEffect(() => {
+				read.push(latest.current);
+			});
+			return null;
+		};
+		const { rerender } = render(<Probe value={1} />);
+		act(() => {
+			rerender(<Probe value={2} />);
+		});
+
+		expect(read).toEqual([1, 2]);
+	});
+});
+
+describe('setTimer', () => {
+	it('runs its callback once, after the delay', async () => {
+		const ran = vi.fn();
+		setTimer(ran, 5);
+		expect(ran).not.toHaveBeenCalled();
+
+		await sleep(30);
+
+		expect(ran).toHaveBeenCalledOnce();
+	});
+
+	it('does not run a callback that was cancelled', async () => {
+		const ran = vi.fn();
+		const cancel = setTimer(ran, 5);
+		cancel();
+
+		await sleep(30);
+
+		expect(ran).not.toHaveBeenCalled();
+	});
+});
+
+describe('sleep', () => {
+	it('resolves after its delay, not before', async () => {
+		const order: string[] = [];
+		setTimer(() => order.push('timer at 20'), 20);
+
+		await sleep(1).then(() => order.push('slept 1'));
+
+		expect(order).toEqual(['slept 1']);
+	});
+});
+
+describe('afterThis', () => {
+	it('runs after the current synchronous code and before a timer', async () => {
+		const order: string[] = [];
+		setTimer(() => order.push('timer'), 0);
+		afterThis(() => order.push('after this'));
+		order.push('now');
+
+		await sleep(10);
+
+		expect(order).toEqual(['now', 'after this', 'timer']);
+	});
+});
