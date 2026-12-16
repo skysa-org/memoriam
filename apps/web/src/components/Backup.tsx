@@ -1,10 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState, useSyncExternalStore } from 'react';
 
 import { exportLibrary } from '../archive/exportLibrary.js';
 import { gather, importLibrary, type ImportReport } from '../archive/importLibrary.js';
 import { LOCALE, t } from '../i18n/t.js';
 import { useDb } from '../store/database.js';
-import { askToKeep, type Persistence, persistence } from '../store/persistence.js';
+import { askToKeep, persistenceStore } from '../store/persistence.js';
 import { Icon } from './Icon.js';
 
 /**
@@ -37,11 +37,8 @@ const reported = (report: ImportReport): string[] => {
 
 /** Whether the browser has agreed to keep the library, and a way to ask it where not. */
 const Keeping = () => {
-	const [state, setState] = useState<Persistence>();
+	const state = useSyncExternalStore(persistenceStore.subscribe, persistenceStore.get);
 	const [refused, setRefused] = useState(false);
-	useEffect(() => {
-		void persistence().then(setState);
-	}, []);
 	if (state === undefined || state === 'unknown') return null;
 	if (state === 'kept') return <p className="field-hint">{t('settings.backup.kept')}</p>;
 	return (
@@ -53,7 +50,6 @@ const Keeping = () => {
 					className="button"
 					onClick={() => {
 						void askToKeep().then((answer) => {
-							setState(answer);
 							setRefused(answer === 'unkept');
 						});
 					}}

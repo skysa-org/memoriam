@@ -10,6 +10,7 @@ import { RouterProvider } from '@tanstack/react-router';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 
+import { startBackground } from './background.js';
 import { StaleTabGate } from './components/shell/StaleTabGate.js';
 import { createAppRouter } from './router.js';
 import { askAgain, codeWasRefused, dropRefusedCode } from './sync/connectCode.js';
@@ -32,6 +33,7 @@ syncScheduler.start();
 // Another tab's Reload pauses syncing here too, so the new build can take over
 // (`makeWayWhenAsked`, the kit's client's). Never stopped either.
 makeWayWhenAsked(syncScheduler, updateChannel());
+startBackground();
 
 const rootElement = document.getElementById('root');
 if (!rootElement) throw new Error('#root is missing from index.html');
