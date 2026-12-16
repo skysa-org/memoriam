@@ -1,10 +1,10 @@
 import { type ApiClient, connectCodeHeldUntil, watchConnectCode } from '@skysa/client';
 import { type ConnectGate, MAX_CONNECT_CODE } from '@skysa/protocol';
 import { cell } from '@skysa/storage';
-import { type ReactNode, useCallback, useId, useMemo, useState, useSyncExternalStore } from 'react';
+import { type ReactNode, useId, useMemo, useState, useSyncExternalStore } from 'react';
 
 import { focusFirstOnMount, focusOnMount, useFocusable } from '../framework/focus.js';
-import { useClock, useDue } from '../framework/time.js';
+import { useDue } from '../framework/time.js';
 import { formatMoment } from '../i18n/dates.js';
 import { t } from '../i18n/t.js';
 import { askAbout } from '../sync/connectCode.js';
@@ -25,12 +25,12 @@ import { askAbout } from '../sync/connectCode.js';
 
 type Client = Pick<ApiClient, 'checkConnectCode'>;
 
+const storedUntil = (): number | undefined => connectCodeHeldUntil(Number.NEGATIVE_INFINITY);
+
 const useHeldUntil = (): number | undefined => {
-	const clock = useClock();
-	const read = useCallback(() => connectCodeHeldUntil(clock.wall()), [clock]);
-	const until = useSyncExternalStore(watchConnectCode, read);
-	useDue(until);
-	return until;
+	const stored = useSyncExternalStore(watchConnectCode, storedUntil);
+	const ended = useDue(stored);
+	return ended ? undefined : stored;
 };
 
 /**

@@ -52,10 +52,12 @@ const advance = (clock: FakeClock, ms: number) => {
 afterEach(() => {
 	cleanup();
 	dropConnectCode();
+	vi.restoreAllMocks();
 });
 
 describe('the code the gate holds', () => {
 	it('leaves the screen at the moment its hold ends, not a moment later', () => {
+		const errors = vi.spyOn(console, 'error');
 		const clock = fakeClock(START);
 		holdConnectCode('INVITE-7', 600, START);
 		showGate(clock);
@@ -66,6 +68,18 @@ describe('the code the gate holds', () => {
 		advance(clock, 1);
 		expect(screen.queryByText(LINE)).toBeNull();
 		expect(screen.getByRole('textbox', { name: 'Invite code' })).toBeTruthy();
+		expect(errors).not.toHaveBeenCalled();
+	});
+
+	it('shows the field and no line for a hold that ended before the gate appeared', () => {
+		const errors = vi.spyOn(console, 'error');
+		const clock = fakeClock(START);
+		holdConnectCode('INVITE-7', 600, START - 600_000);
+		showGate(clock);
+
+		expect(screen.queryByText(LINE)).toBeNull();
+		expect(screen.getByRole('textbox', { name: 'Invite code' })).toBeTruthy();
+		expect(errors).not.toHaveBeenCalled();
 	});
 
 	it('stays for a hold longer than a timer can count, to its end', () => {
