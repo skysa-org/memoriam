@@ -1,15 +1,10 @@
 import { type ApiClient, connectCodeHeldUntil, watchConnectCode } from '@skysa/client';
 import { type ConnectGate, MAX_CONNECT_CODE } from '@skysa/protocol';
-import {
-	type ReactNode,
-	type RefObject,
-	useEffect,
-	useId,
-	useLayoutEffect,
-	useRef,
-	useState,
-} from 'react';
+import { cell } from '@skysa/storage';
+import { type ReactNode, useId, useMemo, useState, useSyncExternalStore } from 'react';
 
+import { focusFirstOnMount, focusOnMount, useFocusable } from '../framework/focus.js';
+import { useDue } from '../framework/time.js';
 import { formatMoment } from '../i18n/dates.js';
 import { t } from '../i18n/t.js';
 import { askAbout } from '../sync/connectCode.js';
@@ -30,39 +25,12 @@ import { askAbout } from '../sync/connectCode.js';
 
 type Client = Pick<ApiClient, 'checkConnectCode'>;
 
-/** The longest delay `setTimeout` takes as meant; one longer fires at once. */
-const LONGEST_TIMER_MS = 2 ** 31 - 1;
+const storedUntil = (): number | undefined => connectCodeHeldUntil(Number.NEGATIVE_INFINITY);
 
-/**
- * Until when this device holds a code the gate took, read at every render.
- * Another tab can take or drop one, and the hold ends by the clock, each with
- * a render. Watched in a layout effect, so a drop in the turn the line appears
- * is still seen. A hold may run a year, longer than a timer can count, so the
- * timer wakes at its longest and is set again from there.
- */
 const useHeldUntil = (): number | undefined => {
-	const until = connectCodeHeldUntil();
-	const [woken, setWoken] = useState(0);
-	useLayoutEffect(
-		() =>
-			watchConnectCode(() => {
-				setWoken((n) => n + 1);
-			}),
-		[]
-	);
-	useEffect(() => {
-		if (until === undefined) return;
-		const timer = setTimeout(
-			() => {
-				setWoken((n) => n + 1);
-			},
-			Math.min(Math.max(0, until - Date.now()) + 50, LONGEST_TIMER_MS)
-		);
-		return () => {
-			clearTimeout(timer);
-		};
-	}, [until, woken]);
-	return until;
+	const stored = useSyncExternalStore(watchConnectCode, storedUntil);
+	const ended = useDue(stored);
+	return ended ? undefined : stored;
 };
 
 /**
@@ -92,10 +60,9 @@ const CodeForm = ({
 	focused: boolean;
 }>) => {
 	const id = useId();
-	const field = useRef<HTMLInputElement>(null);
-	useEffect(() => {
-		if (focused) field.current?.focus();
-	}, [focused]);
+	const { ref: attachField } = useFocusable<HTMLInputElement>({
+		onMount: focused ? 'focus' : undefined,
+	});
 	const [code, setCode] = useState('');
 	const [checking, setChecking] = useState(false);
 	const [problem, setProblem] = useState<string | undefined>(undefined);
@@ -121,7 +88,7 @@ const CodeForm = ({
 			<label htmlFor={id}>{label}</label>
 			<input
 				id={id}
-				ref={field}
+				ref={attachField}
 				className="field"
 				value={code}
 				readOnly={checking}
@@ -171,23 +138,30 @@ const CodeForm = ({
  */
 type FocusTo = Readonly<{ to: 'buttons' | 'field' | 'opener' }>;
 
-/** Moves the focus to where a step said, once the step is drawn. */
-const useStepFocus = (
-	focus: FocusTo | undefined,
-	buttons: RefObject<HTMLDivElement | null>,
-	opener: RefObject<HTMLButtonElement | null>
-): void => {
-	useEffect(() => {
-		if (focus?.to === 'buttons') {
-			// The container, where there is nothing in it to press: not the top of the page.
-			(
-				buttons.current?.querySelector<HTMLElement>('button:not(:disabled), a') ??
-				buttons.current
-			)?.focus();
-		}
-		if (focus?.to === 'opener') opener.current?.focus();
-	}, [focus, buttons, opener]);
+type FocusRef<T extends HTMLElement> = (element: T | null) => void;
+
+const once = <T extends HTMLElement>(move: FocusRef<T>): FocusRef<T> => {
+	const moved = cell(false);
+	return (element) => {
+		if (element === null || moved.current) return;
+		moved.current = true;
+		move(element);
+	};
 };
+
+const useStepFocus = (
+	focus: FocusTo | undefined
+): Readonly<{
+	buttons: FocusRef<HTMLDivElement> | undefined;
+	opener: FocusRef<HTMLButtonElement> | undefined;
+}> =>
+	useMemo(
+		() => ({
+			buttons: focus?.to === 'buttons' ? once(focusFirstOnMount) : undefined,
+			opener: focus?.to === 'opener' ? once(focusOnMount) : undefined,
+		}),
+		[focus]
+	);
 
 /**
  * The code this device holds, under the operator's label and until when, and
@@ -204,7 +178,7 @@ const CodeLine = ({
 	label: string;
 	until: number | undefined;
 	/** The button Cancel brings the focus back to, where there is one. */
-	opener?: RefObject<HTMLButtonElement | null>;
+	opener?: FocusRef<HTMLButtonElement> | undefined;
 	onClick: () => void;
 }>) => (
 	<p className="field-hint">
@@ -246,9 +220,7 @@ export const SyncGate = ({
 	const [shown, setShown] = useState(false);
 	const [changing, setChanging] = useState(false);
 	const [focus, setFocus] = useState<FocusTo | undefined>(undefined);
-	const buttons = useRef<HTMLDivElement>(null);
-	const change = useRef<HTMLButtonElement>(null);
-	useStepFocus(focus, buttons, change);
+	const { buttons: buttonsMove, opener: openerMove } = useStepFocus(focus);
 	if (gate === undefined) return children;
 	const held = asked !== undefined && until !== undefined;
 	const required = asked?.required === true;
@@ -284,7 +256,7 @@ export const SyncGate = ({
 			<CodeLine
 				label={asked.label}
 				until={until}
-				opener={change}
+				opener={openerMove}
 				onClick={() => {
 					if (held) setChanging(true);
 					setShown(false);
@@ -304,7 +276,7 @@ export const SyncGate = ({
 			</p>
 			{step()}
 			{showing ? (
-				<div ref={buttons} tabIndex={-1}>
+				<div ref={buttonsMove} tabIndex={-1}>
 					{children}
 				</div>
 			) : (
@@ -353,9 +325,7 @@ export const CodeBeside = ({
 	const until = useHeldUntil();
 	const [open, setOpen] = useState(false);
 	const [focus, setFocus] = useState<FocusTo | undefined>(undefined);
-	const buttons = useRef<HTMLDivElement>(null);
-	const opener = useRef<HTMLButtonElement>(null);
-	useStepFocus(focus, buttons, opener);
+	const { buttons: buttonsMove, opener: openerMove } = useStepFocus(focus);
 	const ask = () => {
 		setOpen(true);
 		setFocus({ to: 'field' });
@@ -378,12 +348,12 @@ export const CodeBeside = ({
 				/>
 			);
 		}
-		return <CodeLine label={code.label} until={until} opener={opener} onClick={ask} />;
+		return <CodeLine label={code.label} until={until} opener={openerMove} onClick={ask} />;
 	};
 	return (
 		<>
 			{!open && (
-				<div ref={buttons} tabIndex={-1}>
+				<div ref={buttonsMove} tabIndex={-1}>
 					{children}
 				</div>
 			)}
