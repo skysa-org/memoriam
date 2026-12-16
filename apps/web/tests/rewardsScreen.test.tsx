@@ -1,22 +1,43 @@
 import { activityPath, addDays, chunkPassage, localDay, readActivity } from '@memoriam/core';
 import { ROOT } from '@skysa/storage';
 import { createMemoryHistory, RouterProvider } from '@tanstack/react-router';
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 
+import { SHOWN_MS } from '../src/components/BadgeKeeper.js';
+import type { Clock } from '../src/framework/clock.js';
+import { ClockProvider } from '../src/framework/time.js';
 import { createAppRouter } from '../src/router.js';
+import { earnedBadges, startBadgeKeeping } from '../src/store/badgeKeeping.js';
 import { db } from '../src/store/db.js';
 import { createPassage, rowFor } from '../src/store/passages.js';
 import { readSettings, saveSetting } from '../src/store/settings.js';
+import { fakeClock } from './support/fakeClock.js';
 
 /** The streak, the Progress screen, and badges, through the app's own router. */
 
-const open = (path: string) => {
+const open = (path: string, clock?: Clock) => {
 	const router = createAppRouter(createMemoryHistory({ initialEntries: [path] }));
-	render(<RouterProvider router={router} />);
+	render(
+		clock === undefined ? (
+			<RouterProvider router={router} />
+		) : (
+			<ClockProvider clock={clock}>
+				<RouterProvider router={router} />
+			</ClockProvider>
+		)
+	);
 	return router;
 };
+
+beforeEach(() => {
+	const stop = startBadgeKeeping({ db });
+	return () => {
+		stop();
+		earnedBadges.clear();
+	};
+});
 
 const today = () => localDay(new Date());
 const year = () => Number(today().slice(0, 4));
@@ -125,6 +146,45 @@ describe('badges', () => {
 		await waitFor(async () => {
 			expect((await badgesRecorded()).get('first-learnt')).toBe(today());
 		});
+	});
+
+	it('say so until the notice has been shown its while, then go', async () => {
+		const clock = fakeClock();
+		await add(`{ level: 5, due: ${addDays(today(), 30)}, learnt: ${today()} }`);
+		open('/', clock);
+		expect(await screen.findByText('New badge: First passage learnt')).toBeTruthy();
+		act(() => {
+			clock.advance(SHOWN_MS - 1);
+		});
+		expect(screen.getByText('New badge: First passage learnt')).toBeTruthy();
+		act(() => {
+			clock.advance(1);
+		});
+		expect(screen.queryByText('New badge: First passage learnt')).toBeNull();
+	});
+
+	it('close the notice by its button', async () => {
+		const user = userEvent.setup();
+		await add(`{ level: 5, due: ${addDays(today(), 30)}, learnt: ${today()} }`);
+		open('/', fakeClock());
+		const notice = (await screen.findByText('New badge: First passage learnt')).closest(
+			'.celebration'
+		);
+		expect(notice).toBeInstanceOf(HTMLElement);
+		await user.click(within(notice as HTMLElement).getByRole('button', { name: 'Close' }));
+		expect(screen.queryByText('New badge: First passage learnt')).toBeNull();
+	});
+
+	it('are written down in quiet mode, and no notice says so', async () => {
+		await saveSetting(db, 'quiet', true);
+		await add(`{ level: 5, due: ${addDays(today(), 30)}, learnt: ${today()} }`);
+		open('/');
+		await waitFor(async () => {
+			expect((await badgesRecorded()).get('first-learnt')).toBe(today());
+		});
+		await screen.findByRole('heading', { name: 'Today' });
+		expect(screen.queryByText('New badge: First passage learnt')).toBeNull();
+		expect(document.querySelector('.celebration')).toBeNull();
 	});
 
 	it('are earned by a run through a whole passage without a miss', async () => {

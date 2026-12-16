@@ -1,11 +1,10 @@
 import type { Badge } from '@memoriam/core';
 import { Link } from '@tanstack/react-router';
-import { useEffect, useRef, useState } from 'react';
+import { useSyncExternalStore } from 'react';
 
-import { useLatest } from '../framework/kit.js';
+import { useTimeout } from '../framework/time.js';
 import { t } from '../i18n/t.js';
-import { useDb } from '../store/database.js';
-import { recordBadges, useRewards } from '../store/rewards.js';
+import { earnedBadges } from '../store/badgeKeeping.js';
 import { useSettings } from '../store/settings.js';
 import { Icon } from './Icon.js';
 
@@ -17,72 +16,41 @@ import { Icon } from './Icon.js';
  */
 
 /** How long the notice stays. */
-const SHOWN_MS = 8000;
+export const SHOWN_MS = 8000;
+
+const Notice = ({ badges }: Readonly<{ badges: readonly Badge[] }>) => {
+	useTimeout(SHOWN_MS, earnedBadges.clear);
+	return (
+		<div className="celebration">
+			<Icon name="badge" />
+			<div className="celebration-text">
+				{badges.map((badge) => (
+					<p key={badge}>{t('stats.badges.new', { name: t(`badges.${badge}.name`) })}</p>
+				))}
+				<Link to="/stats" onClick={earnedBadges.clear}>
+					{t('stats.badges.see')}
+				</Link>
+			</div>
+			<button
+				type="button"
+				className="icon"
+				aria-label={t('stats.badges.close')}
+				title={t('stats.badges.close')}
+				onClick={earnedBadges.clear}
+			>
+				<Icon name="close" />
+			</button>
+		</div>
+	);
+};
 
 export const BadgeKeeper = () => {
-	const db = useDb();
-	const rewards = useRewards();
 	const settings = useSettings();
-	const [shown, setShown] = useState<readonly Badge[]>([]);
-	// What was last tried, so a file that cannot be written is not tried on every change.
-	const tried = useRef('');
-	const quiet = useLatest(settings?.quiet === true);
-	if (settings?.quiet === true && shown.length > 0) setShown([]);
-
-	useEffect(() => {
-		if (rewards === undefined || settings === undefined || rewards.unrecorded.size === 0)
-			return;
-		const earned = [...rewards.unrecorded.keys()];
-		const attempt = earned.join(' ');
-		if (tried.current === attempt) return;
-		tried.current = attempt;
-		void recordBadges(db, rewards.unrecorded).then((recorded) => {
-			if (recorded && !quiet.current) setShown(earned);
-		});
-	}, [db, rewards, settings, quiet]);
-
-	useEffect(() => {
-		if (shown.length === 0) return undefined;
-		const timer = window.setTimeout(() => {
-			setShown([]);
-		}, SHOWN_MS);
-		return () => {
-			window.clearTimeout(timer);
-		};
-	}, [shown]);
-
+	const badges = useSyncExternalStore(earnedBadges.subscribe, earnedBadges.get);
 	return (
 		<div className="celebration-region" aria-live="polite">
-			{shown.length > 0 && settings?.quiet !== true && (
-				<div className="celebration">
-					<Icon name="badge" />
-					<div className="celebration-text">
-						{shown.map((badge) => (
-							<p key={badge}>
-								{t('stats.badges.new', { name: t(`badges.${badge}.name`) })}
-							</p>
-						))}
-						<Link
-							to="/stats"
-							onClick={() => {
-								setShown([]);
-							}}
-						>
-							{t('stats.badges.see')}
-						</Link>
-					</div>
-					<button
-						type="button"
-						className="icon"
-						aria-label={t('stats.badges.close')}
-						title={t('stats.badges.close')}
-						onClick={() => {
-							setShown([]);
-						}}
-					>
-						<Icon name="close" />
-					</button>
-				</div>
+			{badges.length > 0 && settings?.quiet !== true && (
+				<Notice key={badges.join(' ')} badges={badges} />
 			)}
 		</div>
 	);
