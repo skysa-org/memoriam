@@ -1,21 +1,9 @@
 /**
- * Line endings, which CommonMark says are interchangeable.
- *
- * The spec defines a line ending as `\n`, `\r\n` or `\r` and draws no
- * distinction between them, so two files differing only in how their lines end
- * are the same passage: the same lines, the same sections, the same chunks and
- * so the same chunk keys. A passage written on Windows, or arriving through a
- * provider that stores CRLF, is read as `\n` (`toLf`) before anything counts
- * its lines, and written back the way it came (`withLineEnding`), so a file is
- * never given a second style it did not have.
- *
- * See docs/ARCHITECTURE.md §3. https://spec.commonmark.org/0.31.2/#line-ending
+ * The three spellings, which are one thing to a reader and three to a writer
+ * (docs/ARCHITECTURE.md#line-endings).
  */
-
-/** The three spellings, which are one thing to a reader and three to a writer. */
 export type LineEnding = '\r\n' | '\n' | '\r';
 
-/** CRLF first, or the alternation would match its `\r` and leave the `\n`. */
 const ANY_ENDING = /\r\n|\n|\r/;
 
 /** Every line ending as `\n`, so a document is read the way the spec reads it. */

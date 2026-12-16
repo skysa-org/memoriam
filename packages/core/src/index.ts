@@ -1,13 +1,3 @@
-/**
- * What the apps may use of core, by name. A name is here because something in
- * `apps/` imports it, in its source or its tests (which assert with core's real
- * errors and functions). One nothing outside core needs stays in its module,
- * so the surface is chosen rather than whatever a module happens to export.
- * `tests/exports.test.ts` lists the values and the types, so a change to this
- * list is a change a reviewer sees. The test doubles are the kit's
- * (`@skysa/storage/testing`, `@skysa/sync/testing`).
- */
-
 export { CURRENT_CHUNKER, MARKER_FILE, MEMORIAM_FOLDER, PASSAGE_EXTENSION } from './config.js';
 
 export { syncsHidden } from './appFolder.js';

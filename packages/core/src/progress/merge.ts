@@ -6,30 +6,14 @@ import { parsePassageFile } from '../markdown/passage.js';
 import { chunkPassage } from '../passage/chunk.js';
 import { type ChunkProgress, readProgress, writeProgress } from './codec.js';
 
-/**
- * Two copies of one passage made one, where that can be done without guessing
- * (docs/ARCHITECTURE.md §10): for an import over the library, sync (through
- * `mergeFile`), the conflict screen, and an undone delete.
- *
- * Only progress is merged. Where the words or the other details differ, there
- * is no telling which side changed them without the version both came from,
- * so the two are kept apart, and the caller keeps both files. Progress merges
- * chunk by chunk: the entry practised later wins, and the incoming one wins a
- * tie, as the remote does in sync.
- */
-
 export type PassageMerge =
-	/** Nothing in the incoming copy that ours does not have. */
 	| Readonly<{ kind: 'same' }>
-	/** Ours, with the incoming progress merged in, and every other byte as it was. */
 	| Readonly<{ kind: 'merged'; text: string }>
-	/** The words or details differ, or a file cannot be read: keep both. */
 	| Readonly<{ kind: 'apart' }>;
 
 const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
 	typeof value === 'object' && value !== null && !Array.isArray(value);
 
-/** A value with every mapping's keys in order, so two that say the same compare equal. */
 const sorted = (value: unknown): unknown => {
 	if (Array.isArray(value)) return value.map(sorted);
 	if (!isRecord(value)) return value;
@@ -40,7 +24,6 @@ const sorted = (value: unknown): unknown => {
 	);
 };
 
-/** A file's details, its progress left out, as a string to compare; none if they cannot be read. */
 const detailsOf = (frontmatter: string | null): string | undefined => {
 	if (frontmatter === null) return '{}';
 	const doc = parseDocument(frontmatter);
@@ -52,13 +35,11 @@ const detailsOf = (frontmatter: string | null): string | undefined => {
 	return JSON.stringify(sorted(details));
 };
 
-/** When an entry was practised, for ordering; the earliest there is for none. */
 const practisedAt = (entry: ChunkProgress): number => {
 	const at = Date.parse(entry.reviewed ?? '');
 	return Number.isNaN(at) ? -Infinity : at;
 };
 
-/** The later of two entries for one chunk; the incoming one on a tie. */
 const later = (ours: ChunkProgress, theirs: ChunkProgress): ChunkProgress =>
 	practisedAt(ours) > practisedAt(theirs) ? ours : theirs;
 
@@ -76,6 +57,11 @@ export const sameApartFromProgress = (one: string, two: string): boolean => {
 	return a.body === b.body && details !== undefined && details === detailsOf(b.frontmatter);
 };
 
+/**
+ * Two copies of one passage made one, where that can be done without guessing:
+ * only progress merges, chunk by chunk, the later practice winning and the incoming
+ * copy a tie; other differences keep the two apart (docs/ARCHITECTURE.md#sync).
+ */
 export const mergePassage = (ours: string, theirs: string): PassageMerge => {
 	if (ours === theirs) return { kind: 'same' };
 	if (!sameApartFromProgress(ours, theirs)) return { kind: 'apart' };
