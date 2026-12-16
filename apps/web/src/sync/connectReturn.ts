@@ -1,25 +1,7 @@
 import { ENTITLEMENT_CODES, type EntitlementCode } from '@skysa/protocol';
 import { cell } from '@skysa/storage';
 
-/**
- * The way back from connecting a storage account (docs/ARCHITECTURE.md §10,
- * "Connecting"). The server's callback sends the browser to the path the app
- * started from with the outcome in its query — `/?connect=ok` — and nothing in
- * the hash, which it never sees (`safeReturnTo` in the kit's server). Where the app
- * is lives in the hash, so the outcome is read out of the real query before the
- * router reads the address, the query is put back as it was without it, and the
- * app opens at Settings, where connecting began and where the outcome is shown.
- *
- * Read once and taken out, so a reload, or the back button, does not say it
- * again. It is held here until Settings has shown it.
- */
-
-/**
- * What the callback can redirect with: `Outcome` in the kit's server
- * (`@skysa/server`). `refused` is an operator's entitlement policy saying no,
- * with the kind of no it gave in `&code=` (`EntitlementCode`); a URL carries
- * no free text, so the policy's own reason is not among it.
- */
+// docs/ARCHITECTURE.md#connect-return
 const CONNECT_OUTCOMES = ['ok', 'denied', 'failed', 'partial', 'refused', 'expired'] as const;
 
 export type ConnectOutcome = (typeof CONNECT_OUTCOMES)[number];
@@ -35,7 +17,6 @@ export type Returned = Readonly<{
 const PARAM = 'connect';
 const CODE = 'code';
 
-/** Where the app opens once it has come back. */
 const SETTINGS_HASH = '#/settings';
 
 /**

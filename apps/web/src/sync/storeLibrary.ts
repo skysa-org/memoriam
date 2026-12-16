@@ -6,12 +6,7 @@ import { opsFor, opsForFile } from '../store/queue.js';
 import { rowsOf } from '../store/rows.js';
 import { cachedAs, heldBytesAreCurrent, LIBRARY, type Scope } from './storeRecords.js';
 
-/**
- * The library's rows, for one connection's store (docs/ARCHITECTURE.md#sync).
- * Every row stays under `LOCAL_CONNECTION_ID`. The connection is only which
- * binding a write is still allowed for, and that check is the store's own.
- */
-
+// docs/ARCHITECTURE.md#sync
 export const notesOf = (scope: Scope): Promise<NoteRecord[]> =>
 	rowsOf(scope.notes, LIBRARY).toArray();
 
@@ -53,7 +48,6 @@ export const fileKey = (id: string): FileKey => [LIBRARY, id];
 export const ownFile = (scope: Scope, id: string): Promise<FileRecord | undefined> =>
 	scope.files.get(fileKey(id));
 
-/** A row and whatever is held for it, together. */
 const dropFile = async (scope: Scope, id: string): Promise<void> => {
 	await scope.files.delete(fileKey(id));
 	await scope.fileBytes.delete(fileKey(id));
@@ -152,7 +146,6 @@ export const queue = async (scope: Scope, op: NewSyncOp, now: () => number): Pro
 	await scope.opQueue.add({ connectionId: LIBRARY, attempts: 0, queuedAt: now(), ...op });
 };
 
-/** One passage's queued ops. */
 export const noteOpsOf = (scope: Scope, noteId: string): Promise<OpQueueRecord[]> =>
 	opsFor(scope, { connectionId: LIBRARY, id: noteId });
 

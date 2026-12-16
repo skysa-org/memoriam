@@ -1,19 +1,8 @@
 import type { MemoriamDatabase } from './db.js';
 
-/**
- * This device's name for itself: eight characters, made the first time it is
- * asked for and kept. A day's practice is recorded under it
- * (`activity-YYYY.md`, docs/ARCHITECTURE.md §3), so that each day key has one
- * writer and two devices' records merge exactly.
- *
- * Not a fingerprint and not sent anywhere but into the user's own files. A
- * device whose storage is cleared is a new device, which costs nothing: its
- * days are its own either way.
- */
-
+// docs/ARCHITECTURE.md#store-fields
 const DEVICE_KEY = 'device.id';
 
-/** Crockford's base 32, lowercased, as chunk keys are. */
 const BASE32 = '0123456789abcdefghjkmnpqrstvwxyz';
 
 const freshId = (): string =>
