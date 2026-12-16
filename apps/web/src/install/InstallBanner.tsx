@@ -11,20 +11,7 @@ import { isLive } from '../store/rowStates.js';
 import { type Device, type ManualInstall, manualInstall, thisDevice } from './installHow.js';
 import { type InstallPrompt, installPrompt } from './installPrompt.js';
 
-/**
- * An offer to install the app, across the top of it while it runs in a
- * browser tab (docs/ARCHITECTURE.md §8, "Installing from the browser"). Where
- * the browser can install it from the page (Chromium), it has an Install
- * button; where installing is a menu item of the browser's own (Safari, on an
- * iPhone, an iPad or a Mac), it says which. Nowhere else, since anything it
- * said there would be advice the browser cannot follow.
- *
- * Not shown until there is a passage to keep: installing is what keeps it, in
- * Safari above all (§8, "Keeping data"). Gone once the app is installed, or
- * opened as an installed app, and for good once dismissed: the dismissal is
- * kept on this device (`dismissInstall`).
- */
-
+// docs/ARCHITECTURE.md#install-paths
 export interface InstallBannerProps {
 	/** What the browser has said about installing. Injected for tests. */
 	prompt?: InstallPrompt;
@@ -51,8 +38,6 @@ export const InstallBanner = ({
 			(await db.notes.filter((row) => isLive(row) && !isHidden(row.path)).count()) > 0,
 		[db]
 	);
-	// An installed app opens in a window of its own (`display: standalone` in
-	// the manifest), and Chromium moves a tab into one as it installs.
 	const inBrowser = useMediaQuery('(display-mode: browser)');
 	const state = useSyncExternalStore(prompt.subscribe, prompt.state);
 
@@ -70,9 +55,6 @@ export const InstallBanner = ({
 					type="button"
 					className="install-banner-install"
 					onClick={() => {
-						// Declined, the event is spent and the banner goes until the
-						// browser offers the install again, but nothing is kept:
-						// only the banner's own dismissal is for good.
 						void state.install();
 					}}
 				>

@@ -3,14 +3,6 @@ import type { Shown, Typing } from '@memoriam/core';
 import type { ShownLine } from '../components/shownPassage.js';
 import { t } from '../i18n/t.js';
 
-/**
- * A chunk being typed: each word as far as the pass has got (docs/ARCHITECTURE.md
- * §4). Typed words are shown, a missed one marked; the word to type shows its
- * hint, or in red after a wrong key; the rest are shown, hidden as
- * placeholders the length of the word, or, at the top level, not there at
- * all until they are typed.
- */
-
 type State = 'typed' | 'missed' | 'wrong' | 'hint' | 'outline' | Shown;
 
 const stateOf = (typing: Typing, shown: Shown, at: number): State => {
@@ -41,7 +33,6 @@ export const ChunkView = ({
 	onTap,
 }: Readonly<{
 	lines: readonly ShownLine[];
-	/** The chunk's first word's index in the passage. */
 	start: number;
 	shown: readonly Shown[];
 	typing: Typing;
@@ -53,14 +44,12 @@ export const ChunkView = ({
 		role="group"
 		aria-label={label}
 		onPointerDown={(event) => {
-			// Keep the focus in the capture input, and with it the keyboard.
 			event.preventDefault();
 			onTap();
 		}}
 	>
 		{lines.map((line) => {
 			const first = line.words[0];
-			// At the top level a line is not there until its first word is reached.
 			if (
 				first === undefined ||
 				(first.index - start > typing.results.length &&

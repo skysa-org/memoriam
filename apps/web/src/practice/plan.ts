@@ -8,11 +8,6 @@ import {
 
 import type { ShownLine } from '../components/shownPassage.js';
 
-/**
- * What a practice screen needs of a passage: which chunk to learn next, its
- * lines, and the line of context shown above it (docs/ARCHITECTURE.md §4).
- */
-
 /** The first chunk not yet learnt, at or after `from`, then from the start; none when all are. */
 export const nextToLearn = (
 	chunked: ChunkedPassage,
