@@ -1,11 +1,11 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 
 import { chordLabel } from '../../commands/chord.js';
 import { useCommands, useSuspendShortcuts } from '../../commands/context.js';
 import type { Command } from '../../commands/registry.js';
+import { focusOnMount, scrollIntoViewOnMount } from '../../framework/focus.js';
+import { useModal } from '../../framework/modal.js';
 import { t } from '../../i18n/t.js';
-import { useFocusBack } from '../ui/useFocusBack.js';
-import { usePressOutside } from '../ui/usePressOutside.js';
 
 /**
  * One list of everything the app can be asked to do, opened with a chord and
@@ -74,18 +74,13 @@ export const CommandPalette = ({ onClose }: CommandPaletteProps) => {
 	// open palette acts on the screen underneath, which the user cannot see, and
 	// the Enter that follows runs a second command on top of it.
 	useSuspendShortcuts();
-	const takeFocus = useCallback((field: HTMLInputElement | null) => {
-		field?.focus();
-	}, []);
 
 	// Given back as it closes, unless a command took the focus somewhere on
 	// purpose, in which case putting it back would undo what the command did.
 	// Where the focus is as it closes is the question, not whether a command
 	// ran: most commands do not touch it, and one run from here would leave the
 	// user on the page's body exactly as Escape would.
-	useFocusBack(undefined, { onlyIfLost: true });
-	const backdrop = useRef<HTMLDivElement>(null);
-	usePressOutside(backdrop, onClose);
+	const { backdropProps } = useModal({ onlyIfLost: true, onPressOutside: onClose });
 
 	const shown = useMemo(() => matching(commands, query), [commands, query]);
 	// The highlight is an index, so it has to be pulled back when the list under
@@ -95,14 +90,6 @@ export const CommandPalette = ({ onClose }: CommandPaletteProps) => {
 	// an index left past the end is an Enter that runs nothing at all.
 	const cursor = shown.length === 0 ? 0 : Math.min(at ?? firstUsable(shown), shown.length - 1);
 	const active = shown[cursor];
-
-	// The list scrolls, and the highlight is an `aria-activedescendant` rather
-	// than focus — so nothing moves it into view on its own, and arrowing past
-	// the fold leaves the user driving a selection they cannot see.
-	useEffect(() => {
-		if (active === undefined) return;
-		document.getElementById(`palette-${active.id}`)?.scrollIntoView({ block: 'nearest' });
-	}, [active]);
 
 	const choose = (command: Command) => {
 		if (!command.enabled) return;
@@ -116,13 +103,13 @@ export const CommandPalette = ({ onClose }: CommandPaletteProps) => {
 
 	return (
 		// A press begun and let go on the backdrop closes it, as it closes a
-		// dialog (`usePressOutside`). One that is not let go there leaves it
+		// dialog (`useModal`). One that is not let go there leaves it
 		// open, and so must not take the focus from the field, where its keys
 		// are heard.
 		<div
-			ref={backdrop}
 			className="palette-backdrop"
 			role="presentation"
+			{...backdropProps}
 			onMouseDown={(event) => {
 				if (event.target === event.currentTarget) event.preventDefault();
 			}}
@@ -142,7 +129,7 @@ export const CommandPalette = ({ onClose }: CommandPaletteProps) => {
 					// stable identity, so React attaches it once — an inline one is
 					// re-attached on every render and would drag focus back out of
 					// wherever the user had just put it.
-					ref={takeFocus}
+					ref={focusOnMount}
 					type="text"
 					onKeyDown={(event) => {
 						if (event.key === 'Escape') {
@@ -219,6 +206,10 @@ export const CommandPalette = ({ onClose }: CommandPaletteProps) => {
 							<li
 								key={command.id}
 								id={`palette-${command.id}`}
+								// The list scrolls, and the highlight is an `aria-activedescendant` rather
+								// than focus — so nothing moves it into view on its own, and arrowing past
+								// the fold leaves the user driving a selection they cannot see.
+								ref={index === cursor ? scrollIntoViewOnMount : undefined}
 								role="option"
 								aria-selected={index === cursor}
 								aria-disabled={command.enabled ? undefined : true}

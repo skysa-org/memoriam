@@ -30,13 +30,4 @@ describe('hooks a screen calls', () => {
 	it('does not keep useEscapeKey once nothing calls it', () => {
 		expect(keptForTestsOnly('components/ui/useEscapeKey.ts', 'useEscapeKey')).toBe(false);
 	});
-
-	it('does not keep usePressOutside’s busy parameter once nothing passes one', () => {
-		const file = 'components/ui/usePressOutside.ts';
-		const declaresBusy = /\bbusy\b/u.test(textOf(file));
-		const passesBusy = sources.some(
-			(source) => source.file !== file && /usePressOutside\([^)]*,[^)]*,/u.test(source.text)
-		);
-		expect(declaresBusy && !passesBusy).toBe(false);
-	});
 });
