@@ -4,7 +4,7 @@ import {
 	type ReactNode,
 	use,
 	useEffect,
-	useMemo,
+	useState,
 	useSyncExternalStore,
 } from 'react';
 
@@ -51,23 +51,38 @@ export const useAlarm = (
 	}, [clock, read, at, due]);
 };
 
+type DueStore = Readonly<{
+	clock: Clock;
+	read: 'wall' | 'monotonic';
+	at: number | undefined;
+	subscribe: (changed: () => void) => () => void;
+	isDue: () => boolean;
+}>;
+
+const dueStore = (clock: Clock, read: 'wall' | 'monotonic', at: number | undefined): DueStore => {
+	const latched = cell(false);
+	const isDue = (): boolean => {
+		if (!latched.current && at !== undefined && clock[read]() >= at) latched.current = true;
+		return latched.current;
+	};
+	const subscribe = (changed: () => void): (() => void) =>
+		at === undefined
+			? () => undefined
+			: alarm(clock, read, at, () => {
+					latched.current = true;
+					changed();
+				});
+	return { clock, read, at, subscribe, isDue };
+};
+
 /** Whether the `read` reading has reached `at`, drawn again when it gets there and true from then on; false for `undefined`. */
 export const useDue = (at: number | undefined, read: 'wall' | 'monotonic' = 'wall'): boolean => {
 	const clock = useClock();
-	const store = useMemo(() => {
-		const latched = cell(false);
-		const isDue = (): boolean => {
-			if (!latched.current && at !== undefined && clock[read]() >= at) latched.current = true;
-			return latched.current;
-		};
-		const subscribe = (changed: () => void): (() => void) =>
-			at === undefined
-				? () => undefined
-				: alarm(clock, read, at, () => {
-						latched.current = true;
-						changed();
-					});
-		return { subscribe, isDue };
-	}, [clock, read, at]);
+	const [kept, keep] = useState(() => dueStore(clock, read, at));
+	const store =
+		kept.clock === clock && kept.read === read && Object.is(kept.at, at)
+			? kept
+			: dueStore(clock, read, at);
+	if (store !== kept) keep(store);
 	return useSyncExternalStore(store.subscribe, store.isDue, store.isDue);
 };
