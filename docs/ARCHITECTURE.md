@@ -10,6 +10,7 @@ Where a section says "as skysa-notes", that project's `docs/ARCHITECTURE.md` has
 
 Each section has an anchor that does not change with its number or its wording, such as `ARCHITECTURE.md#sync`, and its number as well (`#s10`).
 Cite by anchor from now on; a citation such as `§10, "Push timing"` still works, and a test (`apps/web/tests/docs.test.ts`) checks that each one leads somewhere.
+Code cites with one line of its own above the declaration it explains, such as `// docs/ARCHITECTURE.md#hardening`.
 
 ---
 
@@ -28,6 +29,9 @@ Cite by anchor from now on; a citation such as `§10, "Push timing"` still works
 | A wrong key | Shows the correct word at once, in red. The user then types its letter, and it counts as one miss |
 | Rewards | Moderate, and informational rather than controlling (`docs/research.md` §5): a forgiving streak, mastery and memory health per passage, a due queue, an activity heat map, milestone badges. Quiet mode hides the streak and badges; the counting of both continues |
 | Licence | AGPL-3.0-only, with a CLA (§13) |
+| Effects | React's effect hooks are called only inside the framework's narrow named hooks ([Hardening](#hardening)) |
+| Timers | Every timer goes through one timer module, and code that needs time is handed a `setTimer` port ([Hardening](#hardening)) |
+| Comments | Product code keeps only directives, a JSDoc on an export, a vendor-docs URL and a one-line citation of this file; the knowledge goes here, into test names and into names ([Hardening](#hardening)) |
 
 <a id="content"></a><a id="s2"></a>
 ## 2. Content
@@ -426,6 +430,67 @@ A command is registered again only when what the palette shows of it changes (it
 - `components/AppCommands.tsx` registers what can be done from anywhere: go to each screen, start today's practice, add a passage, export a backup.
   A passage's page adds practising and editing that passage while it is open.
 
+<a id="hardening"></a>
+### Hardening
+
+The web app, the Worker and core are being hardened against code that patches a problem instead of fixing it.
+The migration is in progress: the framework below is built, and the call sites move onto it stage by stage (§12, "Hardening").
+- **Effects.** `useEffect`, `useLayoutEffect` and `useInsertionEffect` are called only inside the framework's narrow named hooks.
+- **Timers.** `setTimeout`, `setInterval`, `requestAnimationFrame`, `requestIdleCallback` and `queueMicrotask` go through one timer module.
+- **Comments.** Comments in product code (`apps/web/src`, `apps/api/src`, `packages/core/src`) take only these forms:
+  - a tool directive: an `eslint-disable-next-line` that names its rules, never a `skysa/` one, and ends `-- reason`, or a `@ts-expect-error` with its reason;
+  - one `/** JSDoc */` directly above an exported declaration or a member of an exported type, short, saying what the name and the types cannot;
+  - a comment that is nothing but a vendor's documentation URL;
+  - a one-line `// docs/ARCHITECTURE.md#…` citation alone above a module-level declaration, whose anchor exists.
+  The translator's notes in `apps/web/src/i18n/en/` are kept for now, pending the owner's word.
+- **Why.** An effect or a timer patches a lifecycle or ordering problem and hides it, and the problem stays.
+  A comment justifies a quick fix, goes stale, and nothing can check it.
+- **The rules are the shared kit's.** `skysa/no-effects`, `skysa/no-timers` and `skysa/no-comments`, switched on by the `hardening` option of `@skysa/eslint-config` from 1.2.0.
+  Memoriam writes none of its own, and switches them on when that release is pinned.
+- **What to use instead:**
+  - a value worked out from props and state is derived in render;
+  - state reset for a new item is a `key`;
+  - what the user did is handled in its event handler;
+  - what changes outside React is a store read with `useSyncExternalStore`;
+  - focus, dialogs and time are the framework's hooks;
+  - work that follows data is a service started at boot ([below](#background));
+  - a request's deadline is `AbortSignal.timeout`;
+  - where time is the feature, the code is handed a `setTimer` port.
+- **Where the knowledge goes.** Reasons, and facts about browsers, libraries and formats, go in this document.
+  Behaviour goes in a test's name.
+  Meaning goes in names and types.
+
+<a id="framework"></a>
+### The framework
+
+`apps/web/src/framework/` is the bottom layer of the web app, and the only place that may call React's effect hooks or a timer.
+It imports only `react`, `react-dom`, `@skysa/storage` and its own files, and holds no words the user reads.
+
+| File | Exports |
+|---|---|
+| `kit.ts` | `setTimer(cb, ms)`, which returns its cancel; `sleep(ms)`; `afterThis(cb)`, over `queueMicrotask`; `useLatest(value)`, a ref written after the render that brought the value |
+| `clock.ts` | `Clock` (`wall`, `monotonic`, `setTimer`), `Cancel`, `browserClock`; `alarm(clock, read, at, run)`, once a reading reaches a time; `within(clock, work, ms)` and `TIMED_OUT`; `yieldToMain()` |
+| `time.tsx` | `ClockProvider`, `useClock`; `useTimeout(ms, onElapsed)`; `useAlarm(at, onDue, read)`; `useDue(at, read)`, a store read with `useSyncExternalStore` whose subscription arms an `alarm` |
+| `registered.ts` | `Registrar`; `useRegistered` and `useRegisteredInLayout`, an entry held while drawn; `useWindowEvent(type, handler)` |
+| `modal.ts` | `useModal`: Escape and a Tab cycle on the dialog, a press begun and let go on the backdrop, and the focus given back as the dialog goes |
+| `focus.ts` | the ref callbacks `focusOnMount`, `focusFirstOnMount`, `selectOnMount`, `scrollIntoViewOnMount`; `useFocusable`, one ref for the life of a component, with a `focus()` for a handler |
+| `download.ts` | `saveFile(blob, filename, clock)`: a hidden link clicked, then its object URL revoked after `DOWNLOAD_GRACE_MS` |
+
+- `kit.ts` is a temporary copy of the shared kit's primitives, replaced by the kit's import at 1.2.0, and nothing is added to it.
+  After that, the effect allow-list is `time.tsx`, `registered.ts` and `modal.ts`, and the timer allow-list is empty.
+- `setTimeout` treats a delay above 2^31-1 ms (about 24.8 days) as zero, so `alarm` arms at most that long, reads the clock again on waking, and arms again while it is early.
+- Browsers hold a nested `setTimeout` to at least 4 ms after five levels, so `yieldToMain` posts a message on a `MessageChannel` instead.
+- An inline ref callback is a new function on every render, which React attaches again and which pulls the focus back each time, so the focus refs are module-level functions, and `useFocusable` makes its ref once.
+  There is no merging of refs for the same reason.
+- A dialog gives the focus back in a passive effect's cleanup: a layout effect's runs before the dialog is removed, and would see the dialog's own field focused.
+- Tests drive time with a fake `Clock` (`apps/web/tests/support/fakeClock.ts`), and never `vi.useFakeTimers`, since fake-indexeddb runs on real timers.
+
+<a id="background"></a>
+### Work in the background
+
+Work that follows data, whether or not a screen is open, is moving to services: recording earned badges, asking the browser to keep storage, claiming the connection, reconciling the account.
+A service is a function `(deps) => stop`, started once at boot, rather than an effect in a component that happens to be drawn.
+
 <a id="pwa"></a><a id="s8"></a>
 ## 8. PWA
 
@@ -797,10 +862,11 @@ apps/web/              the PWA
   src/
     main.tsx jitless.ts the entry, and what it imports first: zod is never to use new Function
     router.ts          the router, over hash history
+    framework/         the only home of effect hooks and timers: narrow hooks the rest of the app
+                       builds on
     routes/            TanStack Router, a file route per screen (routeTree.gen.ts, generated)
     components/        the screens' parts; shell/ for the app's frame (the bar, the palette, the
                        error, stale-tab and update screens), ui/ for the building blocks they share
-    hooks/             React hooks the UI shares that hold no app state (from skysa-notes)
     practice/          the practice screen and keystroke capture
     store/             Dexie: every local read and write, the push queue, the day's plan;
                        database.tsx: the database a screen reads, the app's or a test's
@@ -846,6 +912,7 @@ docs/
 ```
 
 Inside `apps/web/src` the layers point one way, and ESLint's `no-restricted-imports` holds them there.
+`framework/` is the bottom layer: it imports none of the other folders.
 `store/` is the data layer: it imports none of `sync/`, `components/`, `routes/`, `practice/`, `archive/`, `install/` or `commands/`.
 `sync/` imports the store and `i18n/`, and none of the UI or the features above it.
 To `store/`, the kit's client (`@skysa/client`, which holds most of the sync layer) gives only its emitter and store, and the credential row's type.
@@ -884,6 +951,12 @@ Phase 2 is sync (§10), in milestones of its own:
 | S5 | `apps/api`: the Worker for OAuth, with per-connection credentials |
 | S6 | Connecting storage in Settings, the conflict screen, and the two-device soak |
 | S7 | Onto the shared kit (skysa-notes' record 0018, step 5): the Worker, the PWA build, the lint, the adapters, the engine and the client, then the change relay, the gate and connect codes |
+
+**Hardening** ([§7](#hardening)) is delivered in stages:
+1. the framework (`apps/web/src/framework/`);
+2. every effect and timer moved onto it, or designed away;
+3. the knowledge in comments recorded here, in test names and in names, and then the comments removed;
+4. the kit's rules switched on when `@skysa/eslint-config` 1.2.0 is pinned.
 
 Phase 3, later:
 - full-word or spoken recall checks;

@@ -8,7 +8,7 @@ import {
 	useSyncExternalStore,
 } from 'react';
 
-import { useLatest } from '../hooks/useLatest.js';
+import { useLatest } from '../framework/kit.js';
 import { type Chord, matchesChord } from './chord.js';
 import {
 	type Command,
