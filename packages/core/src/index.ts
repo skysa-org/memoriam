@@ -66,6 +66,7 @@ export { randoms } from './practice/random.js';
 export {
 	hesitationThreshold,
 	isTyped,
+	nextHintAt,
 	startTyping,
 	type Typing,
 	typing,

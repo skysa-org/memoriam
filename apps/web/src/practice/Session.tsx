@@ -11,24 +11,21 @@ import {
 	learningPass,
 	localDay,
 	MAX_LEVEL,
+	nextHintAt,
 	QWERTY,
 	reviewed,
 	summarize,
+	type Typing,
 	type WordResult,
 } from '@memoriam/core';
 import { useLiveQuery } from 'dexie-react-hooks';
-import {
-	type PointerEvent,
-	type ReactNode,
-	useEffect,
-	useRef,
-	useState,
-	useSyncExternalStore,
-} from 'react';
+import { type PointerEvent, type ReactNode, useState, useSyncExternalStore } from 'react';
 
 import { Icon } from '../components/Icon.js';
 import { type Notices, useNotices } from '../components/Notices.js';
 import { COARSE_POINTER, useMediaQuery } from '../components/ui/layout.js';
+import { useFocusable } from '../framework/focus.js';
+import { useAlarm, useClock } from '../framework/time.js';
 import { t } from '../i18n/t.js';
 import { useDb } from '../store/database.js';
 import type { MemoriamDatabase } from '../store/db.js';
@@ -246,6 +243,9 @@ const contextOf = (
 	words: passage?.chunked.words,
 });
 
+const hintDueAt = (state: Typing, running: boolean): number | undefined =>
+	running ? nextHintAt(state) : undefined;
+
 const gradeOf = (summary: ReturnType<typeof summarize>, pace: number | undefined) =>
 	grade(summary, { review: true, ...(pace === undefined ? {} : { usualMs: pace }) });
 
@@ -358,7 +358,8 @@ export const Session = ({
 	const { typing: state, message } = useSyncExternalStore(session.subscribe, session.get);
 	const context = contextOf(options, pass, passage);
 	const [saved, setSaved] = useState<Readonly<{ count: number; progress: ChunkProgress }>>();
-	const input = useRef<HTMLInputElement>(null);
+	const input = useFocusable<HTMLInputElement>({ onMount: 'focus' });
+	const clock = useClock();
 	const notices = useNotices();
 
 	const { results } = state;
@@ -369,27 +370,17 @@ export const Session = ({
 		summary === undefined || pass === undefined ? undefined : fade(pass.level, summary);
 	const graded = summary === undefined ? undefined : gradeOf(summary, pace);
 
-	// The clock, for hints.
-	useEffect(() => {
-		if (!started || done) return undefined;
-		const timer = window.setInterval(() => {
-			session.send([{ type: 'tick', at: performance.now() }], context);
-		}, 250);
-		return () => {
-			window.clearInterval(timer);
-		};
-		// eslint-disable-next-line react-hooks/exhaustive-deps -- the clock restarts as each pass starts and ends, and sends with that pass’s context
-	}, [started, done]);
+	useAlarm(
+		hintDueAt(state, started && !done),
+		(now) => {
+			session.send([{ type: 'tick', at: now }], context);
+		},
+		'monotonic'
+	);
 
 	const focus = () => {
-		input.current?.focus();
+		input.focus();
 	};
-
-	// The input has the focus from the start, so the first pass can be begun by
-	// typing its first letter (docs/ARCHITECTURE.md §4, "Typing").
-	useEffect(() => {
-		input.current?.focus();
-	}, []);
 
 	/** Start a pass: the input keeps the focus, and the clock starts. */
 	const begin = (
@@ -409,8 +400,7 @@ export const Session = ({
 		}));
 		const words = passages.get(next.task.id)?.chunked.words;
 		const keys = words?.slice(next.span.start, next.span.end).map((word) => word.key) ?? [];
-		// eslint-disable-next-line react-hooks/purity -- begin runs only in event handlers, which the compiler cannot tell through session.start
-		session.start(next, nextCount, keys, startAt ?? performance.now());
+		session.start(next, nextCount, keys, startAt ?? clock.monotonic());
 	};
 
 	const press = (pressed: readonly string[], at: number) => {
@@ -488,7 +478,7 @@ export const Session = ({
 			onClick={
 				action === 'hint'
 					? () => {
-							session.send([{ type: 'hint', at: performance.now() }], context);
+							session.send([{ type: 'hint', at: clock.monotonic() }], context);
 						}
 					: onEnter
 			}
@@ -508,7 +498,7 @@ export const Session = ({
 			<p className="practice-context">{contextBefore(chunked, start, passage.title)}</p>
 			<div className="practice-stage">
 				<LetterCapture
-					inputRef={input}
+					inputRef={input.ref}
 					label={t('practice.capture')}
 					onKeys={(pressed, at) => {
 						if (done) return;

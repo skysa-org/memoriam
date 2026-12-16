@@ -4,6 +4,7 @@ import { QWERTY } from '../../src/practice/keyboard.js';
 import {
 	hesitationThreshold,
 	isTyped,
+	nextHintAt,
 	startTyping,
 	type Typing,
 	typing,
@@ -152,6 +153,47 @@ describe('typing', () => {
 			...done,
 			effect: 'none',
 		});
+	});
+});
+
+describe('nextHintAt', () => {
+	it('is the outline deadline, then the word deadline, from when the word became the one to type', () => {
+		expect(nextHintAt(startTyping(['t', 'l'], 100))).toBe(5100);
+		expect(nextHintAt(run(['t'], [{ type: 'tick', at: 5000 }]))).toBe(8000);
+		expect(nextHintAt(run(['t', 'l'], press('t')))).toBe(6000);
+	});
+
+	it('advances the hint at each deadline until none is left', () => {
+		const step = (state: Typing, hints: readonly string[]): readonly string[] => {
+			const at = nextHintAt(state);
+			if (at === undefined) return hints;
+			const next = typing(state, { type: 'tick', at }, OPTIONS);
+			expect(next.hint).not.toBe(state.hint);
+			return step(next, [...hints, next.hint]);
+		};
+		expect(step(startTyping(['t'], 0), [])).toEqual(['outline', 'word']);
+	});
+
+	it('changes nothing a tick just before the deadline would', () => {
+		const state = startTyping(['t'], 0);
+		const at = nextHintAt(state) ?? 0;
+		expect(typing(state, { type: 'tick', at: at - 1 }, OPTIONS).hint).toBe('none');
+	});
+
+	it('is undefined once the pass is typed, after a wrong key, and once the word is shown', () => {
+		expect(nextHintAt(run(['t'], press('t')))).toBeUndefined();
+		expect(nextHintAt(run(['t'], press('x')))).toBeUndefined();
+		expect(
+			nextHintAt(
+				run(
+					['t'],
+					[
+						{ type: 'hint', at: 1 },
+						{ type: 'hint', at: 2 },
+					]
+				)
+			)
+		).toBeUndefined();
 	});
 });
 
