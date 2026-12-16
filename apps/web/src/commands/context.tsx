@@ -2,13 +2,13 @@ import {
 	createContext,
 	type ReactNode,
 	useContext,
-	useEffect,
-	useLayoutEffect,
+	useMemo,
 	useState,
 	useSyncExternalStore,
 } from 'react';
 
 import { useLatest } from '../framework/kit.js';
+import { useRegistered, useRegisteredInLayout, useWindowEvent } from '../framework/registered.js';
 import { type Chord, matchesChord } from './chord.js';
 import {
 	type Command,
@@ -72,9 +72,8 @@ export const useCommand = (command: Command): void => {
 	const registry = useOptionalRegistry();
 	const { id, label, group, chord, enabled, run } = command;
 	const latestRun = useLatest(run);
-	useEffect(() => {
-		if (registry === undefined) return;
-		return registry.register({
+	const entry = useMemo(
+		(): Command => ({
 			id,
 			label,
 			group,
@@ -83,8 +82,10 @@ export const useCommand = (command: Command): void => {
 			run: () => {
 				latestRun.current();
 			},
-		});
-	}, [registry, id, label, group, chord, enabled, latestRun]);
+		}),
+		[id, label, group, chord, enabled, latestRun]
+	);
+	useRegistered(registry, entry);
 };
 
 /**
@@ -103,7 +104,7 @@ export const useSuspendShortcuts = (): void => {
 	// gap in which a keystroke could be handled unsuspended. Near-unreachable —
 	// React flushes pending passive effects when a discrete event reaches its root
 	// listener — but closing it costs nothing.
-	useLayoutEffect(() => registry?.suspend(), [registry]);
+	useRegisteredInLayout(registry?.suspension, undefined);
 };
 
 export const useCommands = (): readonly Command[] => {
@@ -129,37 +130,31 @@ export const useShortcuts = (): void => {
 	// re-render the component that calls this on every registration for
 	// nothing.
 	const registry = useRegistry();
-	useEffect(() => {
-		const onKeyDown = (event: KeyboardEvent) => {
-			// Somebody nearer the keystroke has already acted on it. CodeMirror's
-			// default keymap is the case that matters: on a Mac its emacs bindings
-			// take `Ctrl+K` to kill to end of line and `Ctrl+E` to end of line, and
-			// a handled binding calls `preventDefault` but lets the event bubble.
-			// Without this the raw editor deletes the rest of the line *and* opens
-			// the palette over it, and the undo that would put it back is no longer
-			// reachable from where focus has gone.
-			if (event.defaultPrevented) return;
-			// Held down, not pressed again. Auto-repeat on `Mod+E` would remount the
-			// editor several times a second, each remount flushing a pending edit.
-			if (event.repeat) return;
-			// A dialog is up: it is the app asking for an answer, and a chord that
-			// fires behind it acts on a screen the user cannot see.
-			if (registry.suspended()) return;
-			const hit = registry
-				.list()
-				.find(
-					(command): command is Command & { chord: Chord } =>
-						command.chord !== undefined &&
-						matchesChord(command.chord, event) &&
-						reachable(command.chord, event.target)
-				);
-			if (hit === undefined) return;
-			event.preventDefault();
-			if (hit.enabled) hit.run();
-		};
-		window.addEventListener('keydown', onKeyDown);
-		return () => {
-			window.removeEventListener('keydown', onKeyDown);
-		};
-	}, [registry]);
+	useWindowEvent('keydown', (event) => {
+		// Somebody nearer the keystroke has already acted on it. CodeMirror's
+		// default keymap is the case that matters: on a Mac its emacs bindings
+		// take `Ctrl+K` to kill to end of line and `Ctrl+E` to end of line, and
+		// a handled binding calls `preventDefault` but lets the event bubble.
+		// Without this the raw editor deletes the rest of the line *and* opens
+		// the palette over it, and the undo that would put it back is no longer
+		// reachable from where focus has gone.
+		if (event.defaultPrevented) return;
+		// Held down, not pressed again. Auto-repeat on `Mod+E` would remount the
+		// editor several times a second, each remount flushing a pending edit.
+		if (event.repeat) return;
+		// A dialog is up: it is the app asking for an answer, and a chord that
+		// fires behind it acts on a screen the user cannot see.
+		if (registry.suspended()) return;
+		const hit = registry
+			.list()
+			.find(
+				(command): command is Command & { chord: Chord } =>
+					command.chord !== undefined &&
+					matchesChord(command.chord, event) &&
+					reachable(command.chord, event.target)
+			);
+		if (hit === undefined) return;
+		event.preventDefault();
+		if (hit.enabled) hit.run();
+	});
 };

@@ -1,9 +1,10 @@
-import { type ReactNode, type RefObject, useEffect, useId, useRef } from 'react';
+import { type ReactNode, type RefObject, useId } from 'react';
 import { createPortal } from 'react-dom';
 
 import { useSuspendShortcuts } from '../../commands/context.js';
+import { focusOnMount } from '../../framework/focus.js';
+import { useModal } from '../../framework/modal.js';
 import { t } from '../../i18n/t.js';
-import { useFocusBack } from './useFocusBack.js';
 
 /**
  * A question the app asks over everything, with one answer and Cancel.
@@ -45,41 +46,13 @@ export const ConfirmDialog = ({
 }: ConfirmDialogProps) => {
 	const titleId = useId();
 	const textId = useId();
-	const dialog = useRef<HTMLDivElement>(null);
-	const cancel = useRef<HTMLButtonElement>(null);
 	useSuspendShortcuts();
-
-	useFocusBack(returnFocus);
-	useEffect(() => {
-		cancel.current?.focus();
-	}, []);
-
-	useEffect(() => {
-		const element = dialog.current;
-		if (element === null) return undefined;
-		const onKey = (event: KeyboardEvent) => {
-			if (event.key === 'Escape') {
-				event.preventDefault();
-				onCancel();
-				return;
-			}
-			if (event.key !== 'Tab') return;
-			const buttons = [...element.querySelectorAll('button')];
-			const at = buttons.indexOf(document.activeElement as HTMLButtonElement);
-			const next = (at + (event.shiftKey ? -1 : 1) + buttons.length) % buttons.length;
-			event.preventDefault();
-			buttons[next]?.focus();
-		};
-		element.addEventListener('keydown', onKey);
-		return () => {
-			element.removeEventListener('keydown', onKey);
-		};
-	}, [onCancel]);
+	const { dialogRef } = useModal({ onCancel, stops: 'button', returnFocus });
 
 	return createPortal(
 		<div className="modal-backdrop">
 			<div
-				ref={dialog}
+				ref={dialogRef}
 				className="modal"
 				role="alertdialog"
 				aria-modal="true"
@@ -92,7 +65,7 @@ export const ConfirmDialog = ({
 					<button type="button" className={`button ${tone}`} onClick={onConfirm}>
 						{confirmLabel}
 					</button>
-					<button ref={cancel} type="button" className="button" onClick={onCancel}>
+					<button ref={focusOnMount} type="button" className="button" onClick={onCancel}>
 						{t('common.cancel')}
 					</button>
 				</div>

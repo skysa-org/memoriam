@@ -1,9 +1,10 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useId, useState } from 'react';
 import { createPortal } from 'react-dom';
 
 import { useSuspendShortcuts } from '../../commands/context.js';
+import { selectOnMount } from '../../framework/focus.js';
+import { useModal } from '../../framework/modal.js';
 import { t } from '../../i18n/t.js';
-import { useFocusBack } from './useFocusBack.js';
 
 /**
  * A name asked for over everything: a collection's, as it is made or renamed.
@@ -43,40 +44,11 @@ export const NameDialog = ({
 	const titleId = useId();
 	const textId = useId();
 	const problemId = useId();
-	const dialog = useRef<HTMLFormElement>(null);
-	const field = useRef<HTMLInputElement>(null);
 	const [name, setName] = useState(initial);
 	const [shown, setShown] = useState(problem);
 	useSuspendShortcuts();
 
-	useFocusBack();
-	useEffect(() => {
-		field.current?.select();
-	}, []);
-
-	useEffect(() => {
-		const element = dialog.current;
-		if (element === null) return undefined;
-		const onKey = (event: KeyboardEvent) => {
-			if (event.key === 'Escape') {
-				event.preventDefault();
-				onCancel();
-				return;
-			}
-			if (event.key !== 'Tab') return;
-			const stops = [
-				...element.querySelectorAll<HTMLElement>('input, button:not(:disabled)'),
-			];
-			const at = stops.indexOf(document.activeElement as HTMLElement);
-			const next = (at + (event.shiftKey ? -1 : 1) + stops.length) % stops.length;
-			event.preventDefault();
-			stops[next]?.focus();
-		};
-		element.addEventListener('keydown', onKey);
-		return () => {
-			element.removeEventListener('keydown', onKey);
-		};
-	}, [onCancel]);
+	const { dialogRef } = useModal({ onCancel, stops: 'input, button:not(:disabled)' });
 
 	const given = name.trim();
 
@@ -90,7 +62,7 @@ export const NameDialog = ({
 	return createPortal(
 		<div className="modal-backdrop">
 			<form
-				ref={dialog}
+				ref={dialogRef}
 				className="modal"
 				role="dialog"
 				aria-modal="true"
@@ -104,7 +76,7 @@ export const NameDialog = ({
 				<h2 id={titleId}>{title}</h2>
 				<p id={textId}>{text}</p>
 				<input
-					ref={field}
+					ref={selectOnMount}
 					className="field"
 					aria-label={label}
 					aria-invalid={shown === undefined ? undefined : true}

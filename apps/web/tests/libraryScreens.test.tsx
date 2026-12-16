@@ -1,8 +1,18 @@
 import { createMemoryHistory, RouterProvider } from '@tanstack/react-router';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { type ReactNode, StrictMode, useRef } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
+import { parseChord } from '../src/commands/chord.js';
+import {
+	CommandsProvider,
+	useCommand,
+	useCommands,
+	useShortcuts,
+} from '../src/commands/context.js';
+import { ConfirmDialog } from '../src/components/ui/ConfirmDialog.js';
+import { NameDialog } from '../src/components/ui/NameDialog.js';
 import { createAppRouter } from '../src/router.js';
 import { db } from '../src/store/db.js';
 import { createPassage } from '../src/store/passages.js';
@@ -213,5 +223,194 @@ describe('the Library over a database of its own', () => {
 
 		expect(await db.notes.count()).toBe(0);
 		expect(await db.prefs.count()).toBe(0);
+	});
+});
+
+const Keyboard = ({ escape, mod }: { escape: () => void; mod: () => void }) => {
+	useCommand({
+		id: 'escape',
+		label: 'Leave',
+		group: 'Test',
+		chord: parseChord('Escape'),
+		enabled: true,
+		run: escape,
+	});
+	useCommand({
+		id: 'mod-j',
+		label: 'Jump',
+		group: 'Test',
+		chord: parseChord('Mod+J'),
+		enabled: true,
+		run: mod,
+	});
+	useShortcuts();
+	return null;
+};
+
+const Asked = ({ onCancel, children }: { onCancel: () => void; children?: ReactNode }) => (
+	<ConfirmDialog
+		title="Delete it?"
+		confirmLabel="Delete"
+		tone="danger"
+		onConfirm={() => undefined}
+		onCancel={onCancel}
+	>
+		{children ?? 'It goes for good.'}
+	</ConfirmDialog>
+);
+
+describe('a question asked over everything', () => {
+	it('opens with Cancel focused, and Escape is Cancel without reaching a chord', async () => {
+		const onCancel = vi.fn();
+		const escape = vi.fn();
+		const mod = vi.fn();
+		const user = userEvent.setup();
+		render(
+			<CommandsProvider>
+				<Keyboard escape={escape} mod={mod} />
+				<Asked onCancel={onCancel} />
+			</CommandsProvider>
+		);
+		expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Cancel' }));
+
+		await user.keyboard('{Escape}');
+		await user.keyboard('{Control>}j{/Control}');
+
+		expect(onCancel).toHaveBeenCalledOnce();
+		expect(escape).not.toHaveBeenCalled();
+		expect(mod).not.toHaveBeenCalled();
+	});
+
+	it('gives the chords back once it is gone', async () => {
+		const mod = vi.fn();
+		const user = userEvent.setup();
+		const { rerender } = render(
+			<CommandsProvider>
+				<Keyboard escape={vi.fn()} mod={mod} />
+				<Asked onCancel={vi.fn()} />
+			</CommandsProvider>
+		);
+		rerender(
+			<CommandsProvider>
+				<Keyboard escape={vi.fn()} mod={mod} />
+			</CommandsProvider>
+		);
+
+		await user.keyboard('{Control>}j{/Control}');
+
+		expect(mod).toHaveBeenCalledOnce();
+	});
+
+	it('keeps Tab and Shift+Tab between its two buttons', async () => {
+		const user = userEvent.setup();
+		render(<Asked onCancel={vi.fn()} />);
+		const answer = screen.getByRole('button', { name: 'Delete' });
+		const cancel = screen.getByRole('button', { name: 'Cancel' });
+
+		await user.tab();
+		expect(document.activeElement).toBe(answer);
+		await user.tab();
+		expect(document.activeElement).toBe(cancel);
+		await user.tab({ shift: true });
+		expect(document.activeElement).toBe(answer);
+		await user.tab({ shift: true });
+		expect(document.activeElement).toBe(cancel);
+	});
+
+	it('gives the focus to the element it was told to as it goes', () => {
+		const opener = document.createElement('button');
+		const named = document.createElement('button');
+		document.body.append(opener, named);
+		opener.focus();
+		const Holder = ({ open }: { open: boolean }) => {
+			const to = useRef<HTMLElement>(named);
+			return open ? (
+				<ConfirmDialog
+					title="Delete it?"
+					confirmLabel="Delete"
+					tone="danger"
+					onConfirm={() => undefined}
+					onCancel={() => undefined}
+					returnFocus={to}
+				>
+					It goes for good.
+				</ConfirmDialog>
+			) : null;
+		};
+		const { rerender } = render(<Holder open />);
+		expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Cancel' }));
+
+		rerender(<Holder open={false} />);
+
+		expect(document.activeElement).toBe(named);
+		opener.remove();
+		named.remove();
+	});
+});
+
+describe('a name asked for over everything', () => {
+	const Naming = ({ onCancel }: { onCancel: () => void }) => (
+		<NameDialog
+			title="Rename"
+			text="A new name."
+			label="Name"
+			confirmLabel="Rename"
+			initial="Sonnets"
+			onConfirm={() => undefined}
+			onCancel={onCancel}
+		/>
+	);
+
+	it('opens with the name selected, and Escape in it is Cancel', async () => {
+		const onCancel = vi.fn();
+		const user = userEvent.setup();
+		render(<Naming onCancel={onCancel} />);
+		const field = screen.getByRole<HTMLInputElement>('textbox', { name: 'Name' });
+		expect([field.selectionStart, field.selectionEnd]).toEqual([0, 'Sonnets'.length]);
+
+		field.focus();
+		await user.keyboard('{Escape}');
+
+		expect(onCancel).toHaveBeenCalledOnce();
+	});
+
+	it('gives the focus back to what had it as it goes', () => {
+		const opener = document.createElement('button');
+		document.body.append(opener);
+		opener.focus();
+		const { unmount } = render(<Naming onCancel={vi.fn()} />);
+
+		unmount();
+
+		expect(document.activeElement).toBe(opener);
+		opener.remove();
+	});
+});
+
+describe('commands under StrictMode', () => {
+	it('are each registered once, and a dialog’s hold is let go as it closes', async () => {
+		const mod = vi.fn();
+		const user = userEvent.setup();
+		const Listed = () => <output>{useCommands().length}</output>;
+		const tree = (open: boolean) => (
+			<StrictMode>
+				<CommandsProvider>
+					<Keyboard escape={vi.fn()} mod={mod} />
+					<Listed />
+					{open && <Asked onCancel={vi.fn()} />}
+				</CommandsProvider>
+			</StrictMode>
+		);
+		const { rerender } = render(tree(true));
+		expect(screen.getByRole('status').textContent).toBe('2');
+
+		await user.keyboard('{Control>}j{/Control}');
+		expect(mod).not.toHaveBeenCalled();
+
+		rerender(tree(false));
+		await user.keyboard('{Control>}j{/Control}');
+
+		expect(mod).toHaveBeenCalledOnce();
+		expect(screen.getByRole('status').textContent).toBe('2');
 	});
 });
