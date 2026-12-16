@@ -58,6 +58,7 @@ const SURFACE = [
 	'mergeActivity',
 	'mergeFile',
 	'mergePassage',
+	'nextHintAt',
 	'parsePassageFile',
 	'planDay',
 	'randoms',

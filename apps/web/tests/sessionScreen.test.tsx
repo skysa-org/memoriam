@@ -8,18 +8,20 @@ import {
 } from '@memoriam/core';
 import { ROOT } from '@skysa/storage';
 import { createMemoryHistory, RouterProvider } from '@tanstack/react-router';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { StrictMode } from 'react';
 import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import { COARSE_POINTER } from '../src/components/ui/layout.js';
+import { ClockProvider } from '../src/framework/time.js';
 import { createAppRouter } from '../src/router.js';
 import { db } from '../src/store/db.js';
 import { createPassage } from '../src/store/passages.js';
 import type * as Practice from '../src/store/practice.js';
 import { recordPass, recordPractice } from '../src/store/practice.js';
 import { readSettings, saveSetting } from '../src/store/settings.js';
+import { type FakeClock, fakeClock } from './support/fakeClock.js';
 
 /** The day's practice, from Today, through the app's own router. */
 
@@ -384,5 +386,120 @@ describe('recording a pass, in StrictMode', () => {
 		fireEvent.input(capture, { target: { value: 'j' } });
 		await settle();
 		expect(keysWritten()).toEqual([KEY]);
+	});
+});
+
+describe('hints, woken when they are due', () => {
+	const OUTLINED = 'A hint appeared: the word is outlined.';
+
+	/** A clock that also counts the timers armed on it and not yet run or cancelled. */
+	const countedClock = (): FakeClock & Readonly<{ armed: () => number }> => {
+		const clock = fakeClock();
+		const live = new Set<number>();
+		const made = { count: 0 };
+		return {
+			...clock,
+			setTimer: (cb, ms) => {
+				made.count += 1;
+				const id = made.count;
+				live.add(id);
+				const cancel = clock.setTimer(() => {
+					live.delete(id);
+					cb();
+				}, ms);
+				return () => {
+					live.delete(id);
+					cancel();
+				};
+			},
+			armed: () => live.size,
+		};
+	};
+
+	const openTimed = (path: string, clock: FakeClock) => {
+		const router = createAppRouter(createMemoryHistory({ initialEntries: [path] }));
+		render(
+			<ClockProvider clock={clock}>
+				<RouterProvider router={router} />
+			</ClockProvider>
+		);
+	};
+
+	const advance = (clock: FakeClock, ms: number) => {
+		act(() => {
+			clock.advance(ms);
+		});
+	};
+
+	const capture = () =>
+		screen.getByRole('textbox', { name: 'Type the first letter of each word' });
+
+	it('outlines the word after five seconds idle, and shows it after eight, and not before', async () => {
+		const user = userEvent.setup();
+		const clock = fakeClock();
+		await add('{ level: 4 }');
+		openTimed('/session', clock);
+
+		await user.click(await screen.findByRole('button', { name: 'Start' }));
+		advance(clock, 4999);
+		expect(screen.queryByText(OUTLINED)).toBeNull();
+		advance(clock, 1);
+		expect(screen.getByText(OUTLINED)).toBeTruthy();
+		advance(clock, 2999);
+		expect(screen.queryByText('A hint appeared: the word is Jesus.')).toBeNull();
+		advance(clock, 1);
+		expect(screen.getByText('A hint appeared: the word is Jesus.')).toBeTruthy();
+	});
+
+	it('waits again from the start for each word typed', async () => {
+		const user = userEvent.setup();
+		const clock = fakeClock();
+		await add('{ level: 4 }');
+		openTimed('/session', clock);
+
+		await user.click(await screen.findByRole('button', { name: 'Start' }));
+		advance(clock, 4000);
+		await user.keyboard('j');
+		advance(clock, 4999);
+		expect(screen.queryByText(OUTLINED)).toBeNull();
+		advance(clock, 1);
+		expect(screen.getByText(OUTLINED)).toBeTruthy();
+	});
+
+	it('arms no clock once the pass is typed', async () => {
+		const user = userEvent.setup();
+		const clock = countedClock();
+		await add('{ level: 4 }');
+		openTimed('/session', clock);
+
+		await user.click(await screen.findByRole('button', { name: 'Start' }));
+		expect(clock.armed()).toBe(1);
+		await user.keyboard('jw');
+		expect(await screen.findByText('You recalled 2 of 2 words.')).toBeTruthy();
+		expect(clock.armed()).toBe(0);
+		advance(clock, 10_000);
+		expect(screen.queryByText(OUTLINED)).toBeNull();
+		expect(clock.armed()).toBe(0);
+	});
+
+	it('keeps the focus where it is as the screen draws again', async () => {
+		const user = userEvent.setup();
+		const clock = fakeClock();
+		await add('{ level: 4 }');
+		openTimed('/session', clock);
+
+		await user.click(await screen.findByRole('button', { name: 'Start' }));
+		expect(document.activeElement).toBe(capture());
+		advance(clock, 5000);
+		expect(screen.getByText(OUTLINED)).toBeTruthy();
+		expect(document.activeElement).toBe(capture());
+
+		const hint = screen.getByRole('button', { name: 'Hint' });
+		act(() => {
+			hint.focus();
+		});
+		advance(clock, 3000);
+		expect(screen.getByText('A hint appeared: the word is Jesus.')).toBeTruthy();
+		expect(document.activeElement).toBe(hint);
 	});
 });
