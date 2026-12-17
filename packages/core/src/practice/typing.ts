@@ -137,6 +137,13 @@ const pressed = (state: Typing, key: string, at: number, options: TypingOptions)
 	return { ...touched, wrong: slip ? 'slip' : 'miss', effect: slip ? 'slip' : 'wrong' };
 };
 
+/** When a tick would next change the hint, or `undefined` when none can. */
+export const nextHintAt = (state: Typing): number | undefined => {
+	if (isTyped(state) || state.wrong !== undefined) return undefined;
+	if (state.hint === 'none') return state.since + OUTLINE_AFTER_MS;
+	return state.hint === 'outline' ? state.since + WORD_AFTER_MS : undefined;
+};
+
 /** Where a pass gets to after an event. */
 export const typing = (state: Typing, event: TypingEvent, options: TypingOptions): Typing => {
 	if (isTyped(state)) return { ...state, effect: 'none' };

@@ -1,5 +1,6 @@
-import { type RefObject, useRef } from 'react';
+import { useRef } from 'react';
 
+import { useClock } from '../framework/time.js';
 import { typedBetween } from './capture.js';
 
 /**
@@ -18,11 +19,12 @@ export const LetterCapture = ({
 	onKeys,
 	onEnter,
 }: Readonly<{
-	inputRef: RefObject<HTMLInputElement | null>;
+	inputRef: (element: HTMLInputElement | null) => void;
 	label: string;
 	onKeys: (keys: readonly string[], at: number) => void;
 	onEnter: () => void;
 }>) => {
+	const clock = useClock();
 	const seen = useRef('');
 	const composing = useRef(false);
 
@@ -33,7 +35,7 @@ export const LetterCapture = ({
 			input.value = '';
 			seen.current = '';
 		}
-		if (keys.length > 0) onKeys(keys, performance.now());
+		if (keys.length > 0) onKeys(keys, clock.monotonic());
 	};
 
 	return (

@@ -11,30 +11,33 @@ import {
 	learningPass,
 	localDay,
 	MAX_LEVEL,
+	nextHintAt,
 	QWERTY,
 	reviewed,
-	startTyping,
 	summarize,
 	type Typing,
-	typing,
-	type TypingEvent,
+	type WordResult,
 } from '@memoriam/core';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { type PointerEvent, type ReactNode, useEffect, useReducer, useRef, useState } from 'react';
+import { type PointerEvent, type ReactNode, useState, useSyncExternalStore } from 'react';
 
 import { Icon } from '../components/Icon.js';
-import { useNotices } from '../components/Notices.js';
+import { type Notices, useNotices } from '../components/Notices.js';
 import { COARSE_POINTER, useMediaQuery } from '../components/ui/layout.js';
+import { useFocusable } from '../framework/focus.js';
+import { useAlarm, useClock } from '../framework/time.js';
 import { t } from '../i18n/t.js';
 import { useDb } from '../store/database.js';
+import type { MemoriamDatabase } from '../store/db.js';
 import { deviceId } from '../store/device.js';
 import { recordPass, recordPractice, usualPace } from '../store/practice.js';
 import type { Readied } from '../store/schedule.js';
 import type { Settings } from '../store/settings.js';
-import { announcementOf, ChunkView } from './ChunkView.js';
+import { ChunkView } from './ChunkView.js';
 import { LetterCapture } from './LetterCapture.js';
 import { chunkLines, contextBefore } from './plan.js';
 import { linkAfter, type Pass, passAt, runsAfter, type Task, withRelearning } from './tasks.js';
+import { createTypingSession, type SendContext } from './typingSession.js';
 
 /**
  * A session of practice, pass after pass as its tasks say (docs/ARCHITECTURE.md
@@ -74,9 +77,6 @@ const tallyOf = (run: Run): Tally => ({
 	runs: run.runs,
 	cleanRuns: run.cleanRuns,
 });
-
-type Action = readonly TypingEvent[] | Readonly<{ keys: readonly string[]; startAt: number }>;
-type Capture = readonly [typed: Typing, message: string];
 
 type Found = Readonly<{ pass: Pass; rest: readonly Task[] }>;
 
@@ -233,6 +233,85 @@ const passFeedback = (
 	);
 };
 
+const contextOf = (
+	options: SendContext['options'],
+	pass: Pass | undefined,
+	passage: Readied | undefined
+): SendContext => ({
+	options,
+	spanStart: pass?.span.start ?? 0,
+	words: passage?.chunked.words,
+});
+
+const hintDueAt = (state: Typing, running: boolean): number | undefined =>
+	running ? nextHintAt(state) : undefined;
+
+const gradeOf = (summary: ReturnType<typeof summarize>, pace: number | undefined) =>
+	grade(summary, { review: true, ...(pace === undefined ? {} : { usualMs: pace }) });
+
+const recordFinishedPass = async ({
+	db,
+	pass,
+	passage,
+	count,
+	results,
+	usualMs,
+	settings,
+	notices,
+	onSaved,
+}: Readonly<{
+	db: MemoriamDatabase;
+	pass: Pass;
+	passage: Readied;
+	count: number;
+	results: readonly WordResult[];
+	usualMs: number | undefined;
+	settings: Settings;
+	notices: Notices;
+	onSaved: (saved: Readonly<{ count: number; progress: ChunkProgress }>) => void;
+}>) => {
+	const summary = summarize(results);
+	const graded = gradeOf(summary, usualMs);
+	const now = new Date();
+	const { task } = pass;
+	const activity = {
+		words: results.length,
+		passes: 1,
+		reviews: task.kind === 'review' ? 1 : 0,
+		ms: results.reduce((sum, each) => sum + each.ms, 0),
+	};
+	const device = await deviceId(db);
+	if ('span' in task) {
+		if (!(await recordPractice(db, { activity, device }, {}, now))) {
+			notices.tell(t('practice.noActivity'));
+		}
+		return;
+	}
+	const pace = summary.missed === 0 ? summary.medianMs : undefined;
+	const result = await recordPass(
+		db,
+		{
+			id: passage.id,
+			key: passage.chunked.chunks[task.chunk]?.key ?? '',
+			update: (before) =>
+				task.kind === 'review' && before !== undefined
+					? reviewed(before, graded, now, settings)
+					: learningPass(before, results, now).progress,
+			activity,
+			device,
+			...(pace === undefined ? {} : { pace }),
+		},
+		{},
+		now
+	);
+	if (!result.ok) {
+		notices.tell(t(`practice.unsaved.${result.reason}`));
+		return;
+	}
+	onSaved({ count, progress: result.progress });
+	if (!result.activity) notices.tell(t('practice.noActivity'));
+};
+
 export const Session = ({
 	tasks,
 	passages,
@@ -275,27 +354,12 @@ export const Session = ({
 		hesitationMs: hesitationThreshold(pace),
 		...(touch && settings.slips ? { neighbours: QWERTY } : {}),
 	};
-	const [[state, message], dispatch] = useReducer(
-		([before, previousMessage]: Capture, action: Action): Capture => {
-			if ('startAt' in action) return [startTyping(action.keys, action.startAt), ''];
-			// An input event can reveal a missed word and advance past it before React renders.
-			const [typed, announced] = action.reduce<Capture>(
-				([current, message], event) => {
-					const typed = typing(current, event, options);
-					const at = (pass?.span.start ?? 0) + typed.results.length;
-					const word = passage?.chunked.words[at]?.text;
-					return [typed, announcementOf(typed, word) || message];
-				},
-				[before, '']
-			);
-			// A tick can clear the effect while the same word is still being typed.
-			return [typed, announced || (typed.results === before.results ? previousMessage : '')];
-		},
-		[startTyping([], 0), '']
-	);
+	const [session] = useState(createTypingSession);
+	const { typing: state, message } = useSyncExternalStore(session.subscribe, session.get);
+	const context = contextOf(options, pass, passage);
 	const [saved, setSaved] = useState<Readonly<{ count: number; progress: ChunkProgress }>>();
-	const input = useRef<HTMLInputElement>(null);
-	const recorded = useRef(-1);
+	const input = useFocusable<HTMLInputElement>({ onMount: 'focus' });
+	const clock = useClock();
 	const notices = useNotices();
 
 	const { results } = state;
@@ -304,98 +368,61 @@ export const Session = ({
 	const summary = done ? summarize(results) : undefined;
 	const faded =
 		summary === undefined || pass === undefined ? undefined : fade(pass.level, summary);
-	const graded =
-		summary === undefined
-			? undefined
-			: grade(summary, { review: true, ...(pace === undefined ? {} : { usualMs: pace }) });
+	const graded = summary === undefined ? undefined : gradeOf(summary, pace);
 
-	// The clock, for hints.
-	useEffect(() => {
-		if (!started || done) return undefined;
-		const timer = window.setInterval(() => {
-			dispatch([{ type: 'tick', at: performance.now() }]);
-		}, 250);
-		return () => {
-			window.clearInterval(timer);
-		};
-	}, [started, done]);
-
-	// Each pass recorded as it ends, once.
-	useEffect(() => {
-		if (pass === undefined || passage === undefined || summary === undefined) return;
-		if (recorded.current === count) return;
-		recorded.current = count;
-		const save = async () => {
-			const now = new Date();
-			const { task } = pass;
-			const activity = {
-				words: results.length,
-				passes: 1,
-				reviews: task.kind === 'review' ? 1 : 0,
-				ms: results.reduce((sum, each) => sum + each.ms, 0),
-			};
-			const device = await deviceId(db);
-			if ('span' in task) {
-				if (!(await recordPractice(db, { activity, device }, {}, now))) {
-					notices.tell(t('practice.noActivity'));
-				}
-				return;
-			}
-			const pace = summary.missed === 0 ? summary.medianMs : undefined;
-			const result = await recordPass(
-				db,
-				{
-					id: passage.id,
-					key: passage.chunked.chunks[task.chunk]?.key ?? '',
-					update: (before) =>
-						task.kind === 'review' && before !== undefined
-							? reviewed(before, graded ?? 'again', now, settings)
-							: learningPass(before, results, now).progress,
-					activity,
-					device,
-					...(pace === undefined ? {} : { pace }),
-				},
-				{},
-				now
-			);
-			if (!result.ok) {
-				notices.tell(t(`practice.unsaved.${result.reason}`));
-				return;
-			}
-			setSaved({ count, progress: result.progress });
-			if (!result.activity) notices.tell(t('practice.noActivity'));
-		};
-		void save();
-	}, [db, pass, passage, summary, count, results, graded, settings, notices]);
+	useAlarm(
+		hintDueAt(state, started && !done),
+		(now) => {
+			session.send([{ type: 'tick', at: now }], context);
+		},
+		'monotonic'
+	);
 
 	const focus = () => {
-		input.current?.focus();
+		input.focus();
 	};
-
-	// The input has the focus from the start, so the first pass can be begun by
-	// typing its first letter (docs/ARCHITECTURE.md §4, "Typing").
-	useEffect(() => {
-		input.current?.focus();
-	}, []);
 
 	/** Start a pass: the input keeps the focus, and the clock starts. */
 	const begin = (
 		next: Pass,
 		queue: readonly Task[],
 		more: Partial<Run> = {},
-		startAt: number = performance.now()
+		startAt?: number
 	) => {
 		focus();
+		const nextCount = session.get().count + 1;
 		setRun((current) => ({
 			...current,
 			...more,
 			pass: next,
 			queue,
-			count: current.count + 1,
+			count: nextCount,
 		}));
 		const words = passages.get(next.task.id)?.chunked.words;
 		const keys = words?.slice(next.span.start, next.span.end).map((word) => word.key) ?? [];
-		dispatch({ keys, startAt });
+		session.start(next, nextCount, keys, startAt ?? clock.monotonic());
+	};
+
+	const press = (pressed: readonly string[], at: number) => {
+		const { before, after } = session.send(
+			pressed.map((key) => ({ type: 'key', key, at })),
+			context
+		);
+		if (isTyped(before) || !isTyped(after) || after.keys.length === 0) return;
+		const typed = session.get();
+		const owner = typed.pass && passages.get(typed.pass.task.id);
+		if (typed.pass === undefined || owner === undefined) return;
+		void recordFinishedPass({
+			db,
+			pass: typed.pass,
+			passage: owner,
+			count: typed.count,
+			results: after.results,
+			usualMs: pace,
+			settings,
+			notices,
+			onSaved: setSaved,
+		});
 	};
 
 	/** On to the next pass; when the queue is spent, try the section runs. */
@@ -451,7 +478,7 @@ export const Session = ({
 			onClick={
 				action === 'hint'
 					? () => {
-							dispatch([{ type: 'hint', at: performance.now() }]);
+							session.send([{ type: 'hint', at: clock.monotonic() }], context);
 						}
 					: onEnter
 			}
@@ -471,13 +498,13 @@ export const Session = ({
 			<p className="practice-context">{contextBefore(chunked, start, passage.title)}</p>
 			<div className="practice-stage">
 				<LetterCapture
-					inputRef={input}
+					inputRef={input.ref}
 					label={t('practice.capture')}
 					onKeys={(pressed, at) => {
 						if (done) return;
 						// The first letter typed begins the first pass, and counts in it.
 						if (!started) begin(pass, queue, {}, at);
-						dispatch(pressed.map((key) => ({ type: 'key', key, at })));
+						press(pressed, at);
 					}}
 					onEnter={onEnter}
 				/>
