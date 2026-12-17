@@ -1,4 +1,6 @@
-import { isHidden } from '@skysa/storage';
+import { createStore } from '@skysa/client';
+import { cell, isHidden } from '@skysa/storage';
+import { liveQuery } from 'dexie';
 
 import { LOCAL_CONNECTION_ID, type MemoriamDatabase } from './db.js';
 import { getPreference, setPreference } from './prefs.js';
@@ -45,13 +47,34 @@ const answer = async (asked: (() => Promise<boolean>) | undefined): Promise<Pers
 	}
 };
 
-/** Whether the browser has agreed to keep the library. */
-export const persistence = (storage: StorageApi | undefined = browserStorage()) =>
-	answer(storage?.persisted?.bind(storage));
+const answered = createStore<Persistence | undefined>(undefined);
 
-/** Ask the browser to keep the library, and say what it answered. */
+const held = async (asked: Promise<Persistence>): Promise<Persistence> => {
+	const said = await asked;
+	answered.set(said);
+	return said;
+};
+
+/** Whether the browser has agreed to keep the library; `persistenceStore` holds the answer. */
+export const persistence = (storage: StorageApi | undefined = browserStorage()) =>
+	held(answer(storage?.persisted?.bind(storage)));
+
+/** Ask the browser to keep the library, and say what it answered; `persistenceStore` holds the answer. */
 export const askToKeep = (storage: StorageApi | undefined = browserStorage()) =>
-	answer(storage?.persist?.bind(storage));
+	held(answer(storage?.persist?.bind(storage)));
+
+/** The browser's latest answer, read again from this browser as a listener subscribes; none until it has said. */
+export const persistenceStore: Readonly<{
+	subscribe: (listener: () => void) => () => void;
+	get: () => Persistence | undefined;
+}> = {
+	subscribe: (listener) => {
+		const stop = answered.subscribe(listener);
+		void persistence();
+		return stop;
+	},
+	get: answered.get,
+};
 
 /** Whether to ask now: there is a passage to keep, and no recent answer stands. */
 const shouldAsk = async (
@@ -75,4 +98,36 @@ export const keepIfDue = async (
 	if (!(await shouldAsk(db, now))) return undefined;
 	await setPreference(db, ASKED_KEY, String(now));
 	return askToKeep(storage);
+};
+
+export type StorageKeepingDeps = Readonly<{
+	db: MemoriamDatabase;
+	storage: StorageApi | undefined;
+	now: () => number;
+}>;
+
+/** Asks the browser to keep the library once there is a passage in it, one ask at a time, until it has been asked. */
+export const startStorageKeeping = ({ db, storage, now }: StorageKeepingDeps): (() => void) => {
+	void persistence(storage);
+	const asking = cell(false);
+	const ask = (): void => {
+		asking.current = true;
+		void keepIfDue(db, storage, now()).then(
+			(said) => {
+				if (said === undefined) asking.current = false;
+			},
+			() => {
+				asking.current = false;
+			}
+		);
+	};
+	const subscription = liveQuery(() => db.notes.filter(isLive).count()).subscribe({
+		next: (passages) => {
+			if (passages > 0 && !asking.current) ask();
+		},
+		error: () => undefined,
+	});
+	return () => {
+		subscription.unsubscribe();
+	};
 };

@@ -7,6 +7,7 @@ import { readZip } from '../src/archive/readZip.js';
 import { createAppRouter } from '../src/router.js';
 import { db } from '../src/store/db.js';
 import { createPassage } from '../src/store/passages.js';
+import { startStorageKeeping, type StorageApi } from '../src/store/persistence.js';
 
 /**
  * Backup on the Settings screen: the library saved as a ZIP, and files
@@ -21,6 +22,7 @@ const open = (path: string) => {
 
 afterEach(() => {
 	vi.restoreAllMocks();
+	Reflect.deleteProperty(navigator, 'storage');
 });
 
 describe('Backup', () => {
@@ -74,5 +76,32 @@ describe('Backup', () => {
 				'Rejoice',
 			]);
 		});
+	});
+
+	it('says the browser keeps the library as soon as it has agreed, with the screen open', async () => {
+		const granted = new Map<'kept', boolean>([['kept', false]]);
+		const storage = {
+			persisted: () => Promise.resolve(granted.get('kept') === true),
+			persist: () => {
+				granted.set('kept', true);
+				return Promise.resolve(true);
+			},
+		} satisfies StorageApi;
+		Object.defineProperty(navigator, 'storage', { configurable: true, value: storage });
+		open('/settings');
+		expect(
+			await screen.findByRole('button', { name: 'Ask the browser to keep it' })
+		).toBeTruthy();
+
+		await createPassage(db, {
+			title: 'Psalm 23',
+			reference: '',
+			collection: 'Psalms',
+			text: 'The Lord is my shepherd; I shall not want.\n',
+		});
+		const stop = startStorageKeeping({ db, storage, now: () => Date.now() });
+		expect(await screen.findByText(/has agreed to keep your library/)).toBeTruthy();
+		expect(screen.queryByRole('button', { name: 'Ask the browser to keep it' })).toBeNull();
+		stop();
 	});
 });
