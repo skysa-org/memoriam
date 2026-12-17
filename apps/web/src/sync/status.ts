@@ -2,8 +2,8 @@ import type { SchedulerStatus } from '@skysa/client';
 
 /**
  * An attention status needs reconnection when it carries a credential refusal.
- * When a freshly issued token is refused, the pinned @skysa/client 1.1.0
- * scheduler reports `authorization required` without a refusal.
+ * `authorization required` without a refusal, which @skysa/client 1.1.0
+ * reported for a freshly issued token refused, is still taken as one.
  */
 export const needsReconnect = (status: SchedulerStatus): boolean =>
 	status.phase === 'attention' &&

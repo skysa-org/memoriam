@@ -6,12 +6,11 @@ import {
 	localDay,
 	readActivity,
 } from '@memoriam/core';
-import type { ApiClient, Connection, SchedulerStatus } from '@skysa/client';
+import { type ApiClient, type Connection, type SchedulerStatus, sleep } from '@skysa/client';
 import { ROOT } from '@skysa/storage';
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import { startBackground } from '../src/background.js';
-import { sleep } from '../src/framework/kit.js';
 import { earnedBadges, startBadgeKeeping } from '../src/store/badgeKeeping.js';
 import { bindLibrary } from '../src/store/connection.js';
 import type { MemoriamDatabase } from '../src/store/db.js';

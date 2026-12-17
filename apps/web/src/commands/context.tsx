@@ -1,3 +1,4 @@
+import { useLatest } from '@skysa/client';
 import {
 	createContext,
 	type ReactNode,
@@ -7,7 +8,6 @@ import {
 	useSyncExternalStore,
 } from 'react';
 
-import { useLatest } from '../framework/kit.js';
 import { useRegistered, useRegisteredInLayout, useWindowEvent } from '../framework/registered.js';
 import { type Chord, matchesChord } from './chord.js';
 import {

@@ -20,9 +20,9 @@
 		"db:migrate:remote": "wrangler d1 migrations apply memoriam --remote"
 	},
 	"dependencies": {
-		"@skysa/protocol": "1.1.0",
-		"@skysa/server": "1.1.0",
-		"@skysa/storage": "1.1.0"
+		"@skysa/protocol": "1.2.0",
+		"@skysa/server": "1.2.0",
+		"@skysa/storage": "1.2.0"
 	},
 	"devDependencies": {
 		"@types/node": "catalog:",
