@@ -1,3 +1,4 @@
+import { useLatest } from '@skysa/client';
 import {
 	type MouseEvent,
 	type PointerEvent,
@@ -7,8 +8,6 @@ import {
 	useRef,
 	useState,
 } from 'react';
-
-import { useLatest } from './kit.js';
 
 export type ModalOptions = Readonly<{
 	/** Called on Escape, whose default is prevented. */

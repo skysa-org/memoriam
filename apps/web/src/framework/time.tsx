@@ -1,3 +1,4 @@
+import { useLatest } from '@skysa/client';
 import { cell } from '@skysa/storage';
 import {
 	createContext,
@@ -9,7 +10,6 @@ import {
 } from 'react';
 
 import { alarm, browserClock, type Clock } from './clock.js';
-import { useLatest } from './kit.js';
 
 const ClockContext = createContext<Clock>(browserClock);
 

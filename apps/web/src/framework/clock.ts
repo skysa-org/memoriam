@@ -1,6 +1,5 @@
+import { setTimer } from '@skysa/client';
 import { cell } from '@skysa/storage';
-
-import { setTimer } from './kit.js';
 
 /** Stops what was started; once it has run, calling it does nothing. */
 export type Cancel = () => void;

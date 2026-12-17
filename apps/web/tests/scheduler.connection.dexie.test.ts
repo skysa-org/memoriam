@@ -19,6 +19,7 @@ notHere({
 	'refreshes the token for a resume check that met an expired one': NO_RESUME,
 	'is not held up by a resume check a re-bind interrupted': NO_RESUME,
 	'syncs again, as a new sync, when re-bound to the same account mid-sync': NO_RESUME,
+	'does not carry the count of a sync re-bound mid-way into the one it does again': NO_RESUME,
 	'starts no session for a detached source, and asks the server for no token': NEVER_DETACHED,
 	'ends the session of a source detached under it, and starts one when it is connected again':
 		NEVER_DETACHED,

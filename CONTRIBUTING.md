@@ -55,8 +55,7 @@ What a change is expected to carry:
   never a `skysa/` one, and gives its reason after `--`. Each workaround has one helper: a value
   that changes is a `cell()` from the kit's `@skysa/storage`, a set of listeners is
   `createEmitter` or `createStore` from the kit's `@skysa/client`, and the latest prop inside a
-  callback is read through `useLatest`'s one stable getter (`apps/web/src/framework/kit.ts`, until
-  the pin moves to the kit's 1.2.0, which exports it).
+  callback is read through `useLatest`'s one stable getter, from the kit's `@skysa/client`.
 
 The hard rules in [`CLAUDE.md`](CLAUDE.md) apply to everyone, not only to the assistant.
 

@@ -963,8 +963,8 @@ The comments as they stood just before the first were removed can be read at com
   The translator's notes in `apps/web/src/i18n/en/` are kept for now, pending the owner's word.
 - **Why.** An effect or a timer patches a lifecycle or ordering problem and hides it, and the problem stays.
   A comment justifies a quick fix, goes stale, and nothing can check it.
-- **The rules are the shared kit's.** `skysa/no-effects`, `skysa/no-timers` and `skysa/no-comments`, switched on by the `hardening` option of `@skysa/eslint-config` from 1.2.0.
-  Memoriam writes none of its own, and switches them on when that release is pinned.
+- **The rules are the shared kit's.** `skysa/no-effects`, `skysa/no-timers` and `skysa/no-comments`, switched on by the `hardening` option of `@skysa/eslint-config` from 1.2.0, which is pinned.
+  Memoriam writes none of its own.
 - **What to use instead:**
   - a value worked out from props and state is derived in render;
   - state reset for a new item is a `key`;
@@ -979,27 +979,27 @@ The comments as they stood just before the first were removed can be read at com
   Meaning goes in names and types.
 
 <a id="hardening-adoption"></a>
-**Switching the rules on.**
-Everything that does not need the kit's 1.2.0 is in place already: what remains is the pin and the `hardening` option in `eslint.config.js`, in one pull request.
-- The pin moves to 1.2.0 in every manifest at once (`apps/web/tests/kitVersion.test.ts`), and `framework/kit.ts` gives way to the kit's exports.
-  `@skysa/client` exports `setTimer`, `sleep`, `afterThis` and `useLatest` with the same signatures, so the swap is an import change only, and needs no allow-list entry.
+**The rules switched on.**
+The kit's 1.2.1 is pinned, and the `hardening` option in `eslint.config.js` switches its three rules on.
+- The pin is 1.2.1 in every manifest at once (`apps/web/tests/kitVersion.test.ts`), and `setTimer`, `sleep`, `afterThis` and `useLatest` are imported from `@skysa/client`, which needs no allow-list entry.
 - The effect allow-list is `apps/web/src/framework/time.tsx`, `registered.ts` and `modal.ts`.
-- The timer allow-list is `apps/web/src/framework/clock.ts` alone, for `yieldToMain`'s `MessageChannel`, which the kit's rule refuses in any use.
-- The timers rule's hint is "Import setTimer, sleep or afterThis from @skysa/client.", the kit's suggestion.
+- The timer allow-list is `apps/web/src/framework/clock.ts` alone, for `yieldToMain`'s `MessageChannel`, which the kit's rule refuses in any use; its `browserClock` is built on the kit's `setTimer`.
+- Each rule's hint points at where the fix lives: the effects rule's at the framework and this section, the comments rule's at this section; the timers rule's starts "Import setTimer, sleep or afterThis from @skysa/client", the kit's suggestion, and adds the framework's `Clock`.
 - The comment rule is narrowed to the three product trees, ignores `apps/web/src/i18n/en/` while the translator's notes wait on the owner's word, and allows the citation through its `directives` option, as `^docs/ARCHITECTURE\.md#[a-z0-9-]+$`.
-- What the lint cannot pass yet is suppressed per rule (`eslint . --suppress-rule skysa/<rule>`) into `eslint-suppressions.json`, which Prettier leaves alone, and `pnpm lint:prune` drops what is no longer needed.
-- `tests/hardening.test.ts`, the root test project that `pnpm test` runs after the packages' own, holds that file to the kit's three rules and to a ceiling of nothing, since the migration left nothing to suppress.
-  Once the pin carries the kit's `switchedOff`, the same test checks that no comment in any code file the lint reads switches a `skysa/` rule off.
+  Both the narrowing and the ignore are defaults pending the owner's decision: the kit's own default reads every code file, tests, scripts and configs included.
+- What the lint cannot pass is suppressed per rule (`eslint . --suppress-rule skysa/<rule>`) into `eslint-suppressions.json`, which Prettier leaves alone, and `pnpm lint:prune` drops what is no longer needed.
+  The migration left nothing to suppress, so the file is absent.
+- `tests/hardening.test.ts`, the root test project that `pnpm test` runs after the packages' own, holds that file to the kit's three rules, to files that are there, and to a total equal to its ceiling, which is nothing and is lowered in the change that prunes it.
+  It also checks, with the kit's `switchedOff`, that no comment in any code file the lint reads switches a `skysa/` rule off, nor every rule with a blanket `eslint-disable`.
 
 <a id="framework"></a>
 ### The framework
 
 `apps/web/src/framework/` is the bottom layer of the web app, and the only place that may call React's effect hooks or a timer.
-It imports only `react`, `react-dom`, `@skysa/storage` and its own files, with `@skysa/client` added for the kit's primitives when the pin moves to 1.2.0, and holds no words the user reads.
+It imports only `react`, `react-dom`, `@skysa/storage`, `@skysa/client` for the kit's primitives (`setTimer` and `useLatest`) and its own files, and holds no words the user reads.
 
 | File | Exports |
 |---|---|
-| `kit.ts` | `setTimer(cb, ms)`, which returns its cancel; `sleep(ms)`; `afterThis(cb)`, over `queueMicrotask`; `useLatest(value)`, one stable getter returning the value from the last commit, read in callbacks and never in an effect's cleanup, which would see the incoming value |
 | `clock.ts` | `Clock` (`wall`, `monotonic`, `setTimer`), `Cancel`, `browserClock`; `alarm(clock, read, at, run)`, once a reading reaches a time; `within(clock, work, ms)` and `TIMED_OUT`; `yieldToMain()` |
 | `time.tsx` | `ClockProvider`, `useClock`; `useTimeout(ms, onElapsed)`; `useAlarm(at, onDue, read)`; `useDue(at, read)`, a store read with `useSyncExternalStore` whose subscription arms an `alarm`, and which stays true once reached |
 | `registered.ts` | `Registrar`; `useRegistered` and `useRegisteredInLayout`, an entry held while drawn; `useWindowEvent(type, handler)` |
@@ -1007,8 +1007,8 @@ It imports only `react`, `react-dom`, `@skysa/storage` and its own files, with `
 | `focus.ts` | the ref callbacks `focusOnMount`, `focusFirstOnMount`, `selectOnMount`, `scrollIntoViewOnMount`; `useFocusable`, one ref for the life of a component, with a `focus()` for a handler |
 | `download.ts` | `saveFile(blob, filename, clock)`: a hidden link clicked, then its object URL revoked after `DOWNLOAD_GRACE_MS` |
 
-- `kit.ts` is a temporary copy of the shared kit's primitives, replaced by the kit's import at 1.2.0, and nothing is added to it.
-  After that, the effect allow-list is `time.tsx`, `registered.ts` and `modal.ts`, and the timer allow-list is `clock.ts` alone ([above](#hardening-adoption)).
+- The kit's `useLatest(value)` is one stable getter returning the value from the last commit, read in callbacks; in an effect's cleanup it reads the commit being entered, except in a descendant's layout cleanup, so a cleanup that must act on the value it was set up with uses its own effect's closure.
+- The effect allow-list is `time.tsx`, `registered.ts` and `modal.ts`, and the timer allow-list is `clock.ts` alone ([above](#hardening-adoption)).
 - `setTimeout` treats a delay above 2^31-1 ms (about 24.8 days) as zero, so `alarm` arms at most that long, reads the clock again on waking, and arms again while it is early.
 - Browsers hold a nested `setTimeout` to at least 4 ms after five levels, so `yieldToMain` posts a message on a `MessageChannel` instead.
 - An inline ref callback is a new function on every render, which React attaches again and which pulls the focus back each time, so the focus refs are module-level functions, and `useFocusable` makes its ref once.
@@ -1464,7 +1464,7 @@ What is this app's:
   - paused, or offline, or retrying;
   - what needs attention, with the change that is stuck, or "Connect again" when connecting the account again is the answer.
     In phase `attention`, `needsReconnect` in `sync/status.ts` accepts `credential_required`, `credential_revoked` and `reauthorize_required`.
-    It also accepts `authorization required` when `refusal` is absent, as the pinned `@skysa/client` 1.1.0 scheduler reports when a freshly issued token is refused.
+    It also accepts `authorization required` when `refusal` is absent, as the `@skysa/client` 1.1.0 scheduler reported when a freshly issued token was refused; from 1.2.0 the kit's scheduler says `reauthorize_required` for it, and exports a `needsReconnect` of its own, which this app does not use yet.
     That sentence is drawn in the colour of an error, since sync has stopped until it is done.
     This Connect again is not behind the operator's gate, as the one under a policy's refusal is: the account was let in, and connecting it again is how it comes back.
     Where the gate asks for a code, required or not, the code's line is under it (`CodeBeside`): the code held, until when, and "Use another", or "Have a code? Enter it", so a policy that let the account in by one code can be given another without disconnecting first (memoriam#45, decided 2026-11-15).
@@ -1688,7 +1688,7 @@ Phase 2 is sync (§10), in milestones of its own:
 1. the framework (`apps/web/src/framework/`): done;
 2. every effect and timer moved onto it, or designed away: done;
 3. the knowledge in comments recorded here, in test names and in names, and then the comments removed: done;
-4. the kit's rules switched on when `@skysa/eslint-config` 1.2.0 is pinned ([how](#hardening-adoption)): waiting on that release.
+4. the kit's rules switched on with `@skysa/eslint-config` 1.2.1 pinned ([how](#hardening-adoption)): done.
 
 Phase 3, later:
 - full-word or spoken recall checks;

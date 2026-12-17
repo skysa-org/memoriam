@@ -1,6 +1,5 @@
+import { useLatest } from '@skysa/client';
 import { useEffect, useLayoutEffect } from 'react';
-
-import { useLatest } from './kit.js';
 
 export type Registrar<T> = Readonly<{ register: (entry: T) => () => void }>;
 
