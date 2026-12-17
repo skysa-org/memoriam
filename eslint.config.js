@@ -91,6 +91,31 @@ export default skysa({
 	],
 	// Handed in rather than detected; keep in sync with apps/web's react dependency.
 	react: { files: ['apps/web/**/*.{ts,tsx}'], version: '19.3.0' },
+	// docs/ARCHITECTURE.md#hardening-adoption
+	hardening: {
+		effects: {
+			allow: [
+				'apps/web/src/framework/time.tsx',
+				'apps/web/src/framework/registered.ts',
+				'apps/web/src/framework/modal.ts',
+			],
+			hint: 'Use a hook from apps/web/src/framework (docs/ARCHITECTURE.md#framework), or design the effect away (docs/ARCHITECTURE.md#hardening).',
+		},
+		timers: {
+			allow: ['apps/web/src/framework/clock.ts'],
+			hint: 'Import setTimer, sleep or afterThis from @skysa/client, or take a Clock from apps/web/src/framework (docs/ARCHITECTURE.md#framework).',
+		},
+		comments: {
+			files: [
+				'apps/web/src/**/*.{ts,tsx}',
+				'apps/api/src/**/*.{ts,tsx}',
+				'packages/core/src/**/*.{ts,tsx}',
+			],
+			ignores: ['apps/web/src/i18n/en/**'],
+			directives: ['^docs/ARCHITECTURE\\.md#[a-z0-9-]+$'],
+			hint: 'Record it in docs/ARCHITECTURE.md, a test name or a name (docs/ARCHITECTURE.md#hardening).',
+		},
+	},
 	blocks: [
 		// ---- The app's words ------------------------------------------------
 

@@ -15,9 +15,13 @@ const RULES: readonly string[] = ['skysa/no-effects', 'skysa/no-timers', 'skysa/
 
 const CEILING = 0;
 
-type Suppressions = Readonly<Record<string, Readonly<Record<string, Readonly<{ count: number }>>>>>;
+const CODE = /\.(?:ts|tsx|mts|cts|js|jsx|mjs|cjs)$/u;
 
-type SwitchedOff = (code: string, filename: string) => readonly unknown[];
+type SwitchedOff = (code: string, filename: string) => readonly string[];
+
+const kit = import(KIT) as Promise<Readonly<{ switchedOff: SwitchedOff }>>;
+
+type Suppressions = Readonly<Record<string, Readonly<Record<string, Readonly<{ count: number }>>>>>;
 
 const suppressions: Suppressions = existsSync(SUPPRESSIONS)
 	? (JSON.parse(readFileSync(SUPPRESSIONS, 'utf8')) as Suppressions)
@@ -25,18 +29,7 @@ const suppressions: Suppressions = existsSync(SUPPRESSIONS)
 
 const entries = Object.values(suppressions).flatMap((rules) => Object.entries(rules));
 
-const pinned = (
-	JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')) as Readonly<{
-		devDependencies: Readonly<Record<string, string>>;
-	}>
-).devDependencies[KIT];
-
-const atLeast = (version: string | undefined, major: number, minor: number): boolean => {
-	const [have = 0, next = 0] = (version ?? '').split('.').map(Number);
-	return have > major || (have === major && next >= minor);
-};
-
-const kit = import(KIT) as Promise<Readonly<{ switchedOff?: SwitchedOff }>>;
+const at = (file: string): string => join(ROOT, file);
 
 const eslint = new ESLint({ cwd: ROOT });
 
@@ -45,12 +38,12 @@ const listed = execFileSync('git', ['ls-files', '--cached', '--others', '--exclu
 	encoding: 'utf8',
 })
 	.split('\n')
-	.filter((file) => /\.(?:[mc]?[jt]s|[jt]sx)$/u.test(file))
-	.filter((file) => existsSync(join(ROOT, file)));
+	.filter((file) => CODE.test(file))
+	.filter((file) => existsSync(at(file)));
 
 const codeFiles = async (): Promise<readonly string[]> => {
-	const ignored = await Promise.all(listed.map((file) => eslint.isPathIgnored(join(ROOT, file))));
-	return listed.filter((_, at) => !ignored[at]);
+	const ignored = await Promise.all(listed.map((file) => eslint.isPathIgnored(at(file))));
+	return listed.filter((_, index) => !ignored[index]);
 };
 
 describe('the hardening baseline', () => {
@@ -58,10 +51,12 @@ describe('the hardening baseline', () => {
 		expect(entries.map(([rule]) => rule).filter((rule) => !RULES.includes(rule))).toEqual([]);
 	});
 
-	it('holds no more than the ceiling, which only goes down', () => {
-		expect(entries.reduce((total, [, { count }]) => total + count, 0)).toBeLessThanOrEqual(
-			CEILING
-		);
+	it('holds exactly the ceiling, lowered in the change that prunes it', () => {
+		expect(entries.reduce((total, [, { count }]) => total + count, 0)).toBe(CEILING);
+	});
+
+	it('holds only files that are there', () => {
+		expect(Object.keys(suppressions).filter((file) => !existsSync(at(file)))).toEqual([]);
 	});
 
 	it('is written by the lint and kept out of Prettier', () => {
@@ -71,23 +66,32 @@ describe('the hardening baseline', () => {
 });
 
 describe('switching the kit’s rules off', () => {
-	it('is checked by the kit once the pin carries the hardening', async () => {
+	it('is told however the comment is laid out', async () => {
 		const { switchedOff } = await kit;
-		expect(typeof switchedOff === 'function').toBe(atLeast(pinned, 1, 2));
+		const off = (code: string): readonly string[] => switchedOff(code, at('apps/web/src/a.ts'));
+		const line = ['/', '/ '].join('');
+		const disable = ['eslint', 'disable'].join('-');
+		expect(off(`${line}${disable}-next-line skysa/no-timers -- because`)).toHaveLength(1);
+		expect(off(`${line}${disable}-next-line`)).toHaveLength(1);
+		expect(off(`${line}${disable}-next-line -- no rule`)).toHaveLength(1);
+		expect(off(`${line}${disable}-next-line no-console -- a reason`)).toEqual([]);
+		expect(off(`/* ${disable} */`)).toHaveLength(1);
+		expect(off(`/* ${'eslint'} skysa/no-comments: off */`)).toHaveLength(1);
+		expect(
+			off(`/* ${disable} some-rule,\n skysa/no-comments, skysa/no-timers */`)
+		).toHaveLength(1);
+		expect(off(`const a = '/* ${disable} */';`)).toEqual([]);
 	});
 
-	it('is done by no comment in any code file', async ({ skip }) => {
+	it('is done by no comment in any code file the lint reads', async () => {
 		const { switchedOff } = await kit;
-		skip(switchedOff === undefined, 'the pinned kit does not export switchedOff yet');
-		const check = switchedOff as SwitchedOff;
 		const files = await codeFiles();
 		expect(files.length).toBeGreaterThan(100);
 		expect(
 			files.flatMap((file) =>
-				check(readFileSync(join(ROOT, file), 'utf8'), file).map((report) => ({
-					file,
-					report,
-				}))
+				switchedOff(readFileSync(at(file), 'utf8'), at(file)).map(
+					(report) => `${file}:${report}`
+				)
 			)
 		).toEqual([]);
 	});
