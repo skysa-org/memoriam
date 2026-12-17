@@ -6,8 +6,14 @@ import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { StaleTabGate } from '../src/components/shell/StaleTabGate.js';
 import { createDatabase, type MemoriamDatabase, watchTab } from '../src/store/db.js';
 import { beforeClosing } from '../src/store/heldEdits.js';
-import { CLOSE_GRACE_MS, tabState } from '../src/store/staleTab.js';
-import { deleteAfterTest, watchedDatabase } from './support/db.js';
+import {
+	CLOSE_GRACE_MS,
+	tabState,
+	WAITING_NOTICE_MS,
+	watchForNewerTab,
+} from '../src/store/staleTab.js';
+import { deleteAfterTest, freshDatabase, watchedDatabase } from './support/db.js';
+import { fakeClock } from './support/fakeClock.js';
 
 /**
  * A newer build opening the database in another tab. One test file, in one
@@ -17,6 +23,22 @@ import { deleteAfterTest, watchedDatabase } from './support/db.js';
 
 /** Later than any version this build declares. */
 const NEWER = 99;
+
+const openedRaw = (name: string): Promise<IDBDatabase> =>
+	new Promise((resolve, reject) => {
+		const request = indexedDB.open(name);
+		request.addEventListener('success', () => {
+			resolve(request.result);
+		});
+		request.addEventListener('error', () => {
+			reject(request.error ?? new Error('open failed'));
+		});
+	});
+
+const microtasksDone = (): Promise<void> =>
+	new Promise((resolve) => {
+		setTimeout(resolve, 0);
+	});
 
 const thisTab = async (): Promise<MemoriamDatabase> => {
 	const db = watchedDatabase();
@@ -58,10 +80,52 @@ describe('a tab whose database a newer build has asked for', { shuffle: false },
 		expect(await db.prefs.get('before')).toBeUndefined();
 	});
 
+	it('says it is waiting on the fake clock, once an older tab has held the upgrade a while', async () => {
+		const clock = fakeClock();
+		const name = `test-${crypto.randomUUID()}`;
+		const older = await openedRaw(name);
+		const db = createDatabase(name);
+		deleteAfterTest(db);
+		watchForNewerTab(db, clock);
+		const blocked = vi.fn();
+		db.on('blocked', blocked);
+
+		const opened = db.open();
+		await vi.waitFor(() => {
+			expect(blocked).toHaveBeenCalled();
+		});
+		clock.advance(WAITING_NOTICE_MS - 1);
+		expect(tabState()).toBe('current');
+		clock.advance(1);
+		expect(tabState()).toBe('waiting');
+
+		older.close();
+		await opened;
+		expect(tabState()).toBe('current');
+	});
+
+	it('puts the focus on Reload as the tab becomes stale', async () => {
+		const db = await thisTab();
+		render(
+			<StaleTabGate>
+				<p>the app</p>
+			</StaleTabGate>
+		);
+		expect(screen.queryByRole('alertdialog')).toBeNull();
+
+		await act(async () => {
+			await newerBuild(db.name).open();
+		});
+
+		expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Reload' }));
+	});
+
 	it('finishes the writes that are under way before it lets go, and only then', async () => {
 		const db = await thisTab();
 		const held: { release: () => void } = { release: () => undefined };
+		const flushing = vi.fn();
 		const release = beforeClosing(async () => {
+			flushing();
 			await new Promise<void>((resolve) => {
 				held.release = resolve;
 			});
@@ -72,8 +136,9 @@ describe('a tab whose database a newer build has asked for', { shuffle: false },
 
 		const upgraded = newer.open();
 		await vi.waitFor(() => {
-			expect(tabState()).toBe('stale');
+			expect(flushing).toHaveBeenCalled();
 		});
+		expect(tabState()).toBe('stale');
 		// The upgrade is waiting on this tab, which has not closed yet.
 		expect(db.isOpen()).toBe(true);
 
@@ -121,6 +186,32 @@ describe('a tab whose database a newer build has asked for', { shuffle: false },
 		expect(db.isOpen()).toBe(false);
 		expect(Date.now() - began).toBeGreaterThanOrEqual(CLOSE_GRACE_MS - 50);
 	}, 10_000);
+
+	it('closes on the fake clock once the grace has passed, for a write that never ends', async () => {
+		const clock = fakeClock();
+		const db = freshDatabase();
+		watchForNewerTab(db, clock);
+		await db.prefs.put({ key: 'before', value: 'kept' });
+		const flushing = vi.fn(() => new Promise<void>(() => undefined));
+		const release = beforeClosing(flushing);
+		const newer = newerBuild(db.name);
+
+		const upgraded = newer.open();
+		await vi.waitFor(() => {
+			expect(flushing).toHaveBeenCalled();
+		});
+		expect(tabState()).toBe('stale');
+		clock.advance(CLOSE_GRACE_MS - 1);
+		await microtasksDone();
+		expect(db.isOpen()).toBe(true);
+		clock.advance(1);
+		await microtasksDone();
+		expect(db.isOpen()).toBe(false);
+		await upgraded;
+		release();
+
+		expect(db.isOpen()).toBe(false);
+	});
 
 	it('is out of date when it opens on a database already upgraded, with no event to say so', async () => {
 		// Back from the back-forward cache, or an old build out of a stale cache:

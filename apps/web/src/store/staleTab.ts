@@ -2,6 +2,7 @@ import { createStore } from '@skysa/client';
 import { cell } from '@skysa/storage';
 import type Dexie from 'dexie';
 
+import { browserClock, type Cancel, type Clock, within } from '../framework/clock.js';
 import { flushEditors } from './heldEdits.js';
 
 /**
@@ -36,7 +37,7 @@ export const CLOSE_GRACE_MS = 2000;
  * is finishing a write lets go within moments, and a notice that flashed up for
  * that would be noise.
  */
-const WAITING_NOTICE_MS = 1000;
+export const WAITING_NOTICE_MS = 1000;
 
 const tab = createStore<TabState>('current');
 
@@ -56,7 +57,7 @@ export const subscribeTabState = tab.subscribe;
  * it was written for. Found out on opening, the newer schema is already live,
  * and anything written now is old code writing into it — so nothing is.
  */
-const retire = (db: Dexie, wait: boolean) => {
+const retire = (db: Dexie, wait: boolean, clock: Clock) => {
 	publish('stale');
 	// What the editors hold (`beforeClosing` in `store/heldEdits.ts`), started
 	// now. How it went is not asked: the tab is closing either way, and the
@@ -68,13 +69,10 @@ const retire = (db: Dexie, wait: boolean) => {
 		db.close();
 		return;
 	}
-	const grace = new Promise<void>((resolve) => {
-		setTimeout(resolve, CLOSE_GRACE_MS);
-	});
 	// A transaction already running is finished by IndexedDB itself, which
 	// closes a connection only once its transactions are done. The wait is for
 	// writes that are several transactions, or have not opened theirs yet.
-	void Promise.race([Promise.all(work), grace]).then(() => {
+	void within(clock, Promise.all(work), CLOSE_GRACE_MS).then(() => {
 		db.close();
 	});
 };
@@ -88,28 +86,28 @@ const upgradedElsewhere = (db: Dexie): boolean =>
 	// Typed as always there; it is null on a database that is not open.
 	((db.backendDB() as IDBDatabase | null)?.version ?? 0) >= (db.verno + 1) * 10;
 
-export const watchForNewerTab = (db: Dexie): void => {
+export const watchForNewerTab = (db: Dexie, clock: Clock = browserClock): void => {
 	db.on('versionchange', (event) => {
 		// A delete — "clear site data", devtools — is not a newer build, and says
 		// so by having no new version. Dexie's own handler is left to it: closed,
 		// and opened again, empty, when next asked.
 		if (event.newVersion === null) return undefined;
-		retire(db, true);
+		retire(db, true, clock);
 		// Stops the chain before Dexie's own handler, which closes with auto-open
 		// left on.
 		return false;
 	});
 
-	const notice = cell<ReturnType<typeof setTimeout> | null>(null);
+	const notice = cell<Cancel | null>(null);
 	db.on('blocked', () => {
-		notice.current ??= setTimeout(() => {
+		notice.current ??= clock.setTimer(() => {
 			publish('waiting');
 		}, WAITING_NOTICE_MS);
 	});
 	db.on(
 		'ready',
 		() => {
-			if (notice.current !== null) clearTimeout(notice.current);
+			notice.current?.();
 			notice.current = null;
 			// The event above reaches a tab that is open when the upgrade is made.
 			// One that was not — in the back-forward cache, its connection dropped
@@ -118,7 +116,7 @@ export const watchForNewerTab = (db: Dexie): void => {
 			// an error (it retries a `VersionError` with no version at all). Every
 			// route back in comes through here, so here is where it is asked.
 			if (upgradedElsewhere(db)) {
-				retire(db, false);
+				retire(db, false, clock);
 				return;
 			}
 			publish('current');
