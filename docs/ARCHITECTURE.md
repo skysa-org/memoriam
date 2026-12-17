@@ -198,7 +198,8 @@ Until then, its entry holds only `level`, `reviewed` and `misses`.
 A hesitation and an Easy grade are measured against it.
 
 **Typing.** One hidden `<input>` takes the keystrokes (`apps/web/src/practice/LetterCapture.tsx`).
-It is focused in the tap on Start and kept focused, so a phone's keyboard stays up for the whole session.
+It is focused as the practice screen opens, and again in the tap on Start, and kept focused, so a phone's keyboard stays up for the whole session.
+The first letter typed begins the first pass and counts in it, so a keyboard needs no Start; a phone still taps Start, or the chunk, to bring its keyboard up.
 Taps on the chunk and on its buttons do not take the focus from it.
 - Keys are never read from `keydown`, where Android keyboards send every letter as 229.
   What was typed is what follows the part the input's old and new values share (`practice/capture.ts`).

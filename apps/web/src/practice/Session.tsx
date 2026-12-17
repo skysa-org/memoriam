@@ -372,8 +372,19 @@ export const Session = ({
 		input.current?.focus();
 	};
 
+	// The input has the focus from the start, so the first pass can be begun by
+	// typing its first letter (docs/ARCHITECTURE.md §4, "Typing").
+	useEffect(() => {
+		input.current?.focus();
+	}, []);
+
 	/** Start a pass: the input keeps the focus, and the clock starts. */
-	const begin = (next: Pass, queue: readonly Task[], more: Partial<Run> = {}) => {
+	const begin = (
+		next: Pass,
+		queue: readonly Task[],
+		more: Partial<Run> = {},
+		startAt: number = performance.now()
+	) => {
 		focus();
 		setRun((current) => ({
 			...current,
@@ -384,7 +395,7 @@ export const Session = ({
 		}));
 		const words = passages.get(next.task.id)?.chunked.words;
 		const keys = words?.slice(next.span.start, next.span.end).map((word) => word.key) ?? [];
-		dispatch({ keys, startAt: performance.now() });
+		dispatch({ keys, startAt });
 	};
 
 	/** On to the next pass; when the queue is spent, try the section runs. */
@@ -463,7 +474,9 @@ export const Session = ({
 					inputRef={input}
 					label={t('practice.capture')}
 					onKeys={(pressed, at) => {
-						if (!started || done) return;
+						if (done) return;
+						// The first letter typed begins the first pass, and counts in it.
+						if (!started) begin(pass, queue, {}, at);
 						dispatch(pressed.map((key) => ({ type: 'key', key, at })));
 					}}
 					onEnter={onEnter}

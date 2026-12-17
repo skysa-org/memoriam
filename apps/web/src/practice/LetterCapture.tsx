@@ -3,8 +3,8 @@ import { type RefObject, useRef } from 'react';
 import { typedBetween } from './capture.js';
 
 /**
- * The one input practice is typed into: hidden, and kept focused, so a phone
- * keeps its keyboard up from the first tap on Start to the end of the session
+ * The one input practice is typed into: hidden, focused as practice opens and
+ * kept focused, so a phone keeps its keyboard up to the end of the session
  * (docs/ARCHITECTURE.md §4, "Typing"). Nothing it is given is corrected,
  * capitalised or suggested, and its type is at least 16px, or iOS zooms the
  * page on focus.
