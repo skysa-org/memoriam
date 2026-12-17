@@ -960,7 +960,7 @@ The comments as they stood just before the first were removed can be read at com
   - one `/** JSDoc */` directly above an exported declaration or a member of an exported type, short, saying what the name and the types cannot;
   - a comment that is nothing but a vendor's documentation URL;
   - a one-line `// docs/ARCHITECTURE.md#…` citation alone above a module-level declaration, whose anchor exists.
-  The translator's notes in `apps/web/src/i18n/en/` are kept for now, pending the owner's word.
+  The translator's notes in `apps/web/src/i18n/en/` are kept: they speak to whoever translates a string, not to the code.
 - **Why.** An effect or a timer patches a lifecycle or ordering problem and hides it, and the problem stays.
   A comment justifies a quick fix, goes stale, and nothing can check it.
 - **The rules are the shared kit's.** `skysa/no-effects`, `skysa/no-timers` and `skysa/no-comments`, switched on by the `hardening` option of `@skysa/eslint-config` from 1.2.0, which is pinned.
@@ -985,8 +985,8 @@ The kit's 1.2.1 is pinned, and the `hardening` option in `eslint.config.js` swit
 - The effect allow-list is `apps/web/src/framework/time.tsx`, `registered.ts` and `modal.ts`.
 - The timer allow-list is `apps/web/src/framework/clock.ts` alone, for `yieldToMain`'s `MessageChannel`, which the kit's rule refuses in any use; its `browserClock` is built on the kit's `setTimer`.
 - Each rule's hint points at where the fix lives: the effects rule's at the framework and this section, the comments rule's at this section; the timers rule's starts "Import setTimer, sleep or afterThis from @skysa/client", the kit's suggestion, and adds the framework's `Clock`.
-- The comment rule is narrowed to the three product trees, ignores `apps/web/src/i18n/en/` while the translator's notes wait on the owner's word, and allows the citation through its `directives` option, as `^docs/ARCHITECTURE\.md#[a-z0-9-]+$`.
-  Both the narrowing and the ignore are defaults pending the owner's decision: the kit's own default reads every code file, tests, scripts and configs included.
+- The comment rule is narrowed to the three product trees, ignores `apps/web/src/i18n/en/`, where the translator's notes stay, and allows the citation through its `directives` option, as `^docs/ARCHITECTURE\.md#[a-z0-9-]+$`.
+  The owner chose both on 2026-12-17 over the kit's own default, which reads every code file, tests, scripts and configs included: the hardening is about product code, and a test's comments explain its case to whoever reads it.
 - What the lint cannot pass is suppressed per rule (`eslint . --suppress-rule skysa/<rule>`) into `eslint-suppressions.json`, which Prettier leaves alone, and `pnpm lint:prune` drops what is no longer needed.
   The migration left nothing to suppress, so the file is absent.
 - `tests/hardening.test.ts`, the root test project that `pnpm test` runs after the packages' own, holds that file to the kit's three rules, to files that are there, and to a total equal to its ceiling, which is nothing and is lowered in the change that prunes it.
