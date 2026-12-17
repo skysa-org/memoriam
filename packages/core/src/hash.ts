@@ -1,15 +1,3 @@
-/**
- * `shortKey` names a chunk of a passage in its frontmatter (docs/ARCHITECTURE.md
- * §3, "Chunk keys"). It has to be synchronous, since keys are computed while a
- * passage is read, and short, since a person reads them in the file. It is not
- * a cryptographic hash and nothing relies on it being one: two chunks of one
- * passage that share a key are told apart by an occurrence suffix, as a refrain
- * is.
- *
- * Telling "the same bytes" from "edited" is the kit's `contentHash`
- * (`@skysa/storage`).
- */
-
 const mixUnit = ([a, b]: readonly [number, number], unit: number): readonly [number, number] => [
 	Math.imul(a ^ unit, 2654435761),
 	Math.imul(b ^ unit, 1597334677),
@@ -32,13 +20,8 @@ export const cyrb53 = (text: string, seed = 0): number => {
 	return 4294967296 * (2097151 & f2) + (f1 >>> 0);
 };
 
-/**
- * Crockford's base 32, lowercased: no `i`, `l`, `o` or `u`, so a key read aloud
- * or copied by hand has no letter that passes for another.
- */
 const BASE32 = '0123456789abcdefghjkmnpqrstvwxyz';
 
-/** The letters of `BASE32`, for a key's first character. */
 const LETTERS = BASE32.slice(10);
 
 /** How many characters a key has. */
@@ -46,7 +29,7 @@ export const SHORT_KEY_LENGTH = 7;
 
 /**
  * Seven characters from `text`'s cyrb53: a letter, then six of base 32, about
- * 34 bits in all.
+ * 34 bits in all (docs/ARCHITECTURE.md#chunk-key-text).
  *
  * The letter first, so YAML never reads a key as a number (`1e5`, `0x1f`, and
  * `12345` all would be) and no tool that sorts keys sorts them numerically.

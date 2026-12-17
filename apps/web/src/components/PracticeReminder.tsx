@@ -5,12 +5,7 @@ import { saveFile } from '../framework/download.js';
 import { t } from '../i18n/t.js';
 import { Icon } from './Icon.js';
 
-/**
- * A daily practice reminder as a calendar file the user keeps
- * (docs/ARCHITECTURE.md#practice-reminder). The time is chosen here and the
- * file is built in the browser.
- */
-
+// docs/ARCHITECTURE.md#practice-reminder
 const FILENAME = 'memoriam-practice.ics';
 
 const CLOCK = /^([01]\d|2[0-3]):([0-5]\d)(?::[0-5]\d)?$/u;

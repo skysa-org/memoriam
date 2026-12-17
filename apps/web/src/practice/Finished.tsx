@@ -14,9 +14,7 @@ export const Finished = ({
 	title: string;
 	tally?: Tally | undefined;
 	message: string;
-	/** Anything more to say of the session, above the message. */
 	note?: ReactNode;
-	/** The ways on. */
 	children: ReactNode;
 }>) => (
 	<main className="screen practice">

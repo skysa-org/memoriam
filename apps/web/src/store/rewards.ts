@@ -31,12 +31,6 @@ import { readied } from './schedule.js';
 import { writerTables } from './scopes.js';
 import { readSettings, type Settings } from './settings.js';
 
-/**
- * Rewards, worked out afresh from the passages and the activity files each
- * time they change (docs/ARCHITECTURE.md §6): nothing is stored but the day
- * each badge was earned.
- */
-
 export interface Rewards {
 	readonly today: string;
 	readonly streak: Streak;
@@ -117,11 +111,7 @@ export const useRewards = (
 ): Rewards | undefined => {
 	const db = useDb();
 	const day = localDay(now);
-	return useLiveQuery(
-		() => readRewards(db, connectionId),
-		// The day, so a page left open past midnight counts the new one.
-		[db, connectionId, day]
-	);
+	return useLiveQuery(() => readRewards(db, connectionId), [db, connectionId, day]);
 };
 
 /** Write badges earned into this year's activity file; false where it cannot be read. */

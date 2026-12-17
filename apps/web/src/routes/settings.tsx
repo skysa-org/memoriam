@@ -21,9 +21,6 @@ import {
 } from '../store/settings.js';
 import { connectReturn } from '../sync/connectReturn.js';
 
-/** How practice is scheduled and typed, on this device (docs/ARCHITECTURE.md §5). */
-
-/** The choice whose value is `value`, if it is one. */
 const pick = <T extends number>(choices: readonly T[], value: string): T | undefined =>
 	choices.find((choice) => String(choice) === value);
 

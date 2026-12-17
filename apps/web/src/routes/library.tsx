@@ -23,8 +23,6 @@ import { useLibrary } from '../store/hooks.js';
 import { collectionName, type CollectionView } from '../store/library.js';
 import { useRewards } from '../store/rewards.js';
 
-/** Every passage, in its collection (docs/ARCHITECTURE.md §2). */
-
 const PassageList = ({
 	passages,
 	measures,
@@ -49,12 +47,12 @@ const PassageList = ({
 	</ul>
 );
 
-/** The dialog open over the list, if one is. */
 type Asking =
 	| Readonly<{ kind: 'create'; problem?: string }>
 	| Readonly<{ kind: 'rename'; collection: CollectionView; problem?: string }>
 	| Readonly<{ kind: 'delete'; collection: CollectionView }>;
 
+// docs/ARCHITECTURE.md#size-budget-workaround
 const Library = () => {
 	const db = useDb();
 	const library = useLibrary();
@@ -91,7 +89,6 @@ const Library = () => {
 			{library.count === 0 && library.collections.length === 0 && (
 				<>
 					<p className="empty">{t('library.empty')}</p>
-					{/* `practice-actions` already stacks a button; the size budget has no room for a new rule. */}
 					<div className="practice-actions">
 						<SampleOffer screen="library" />
 					</div>

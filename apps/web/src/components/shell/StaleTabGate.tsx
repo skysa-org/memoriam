@@ -28,7 +28,6 @@ export const StaleTabGate = ({
 	},
 }: {
 	children: ReactNode;
-	/** Injected for tests: jsdom has no navigation. */
 	reload?: () => void;
 }) => {
 	const state = useSyncExternalStore(subscribeTabState, tabState);

@@ -1,11 +1,5 @@
 import type { WordResult } from './typing.js';
 
-/**
- * A pass over a chunk, summed up for what follows it: its grade (`grade.ts`),
- * its next level (`fade.ts`), the misses kept in `progress`, and the typist's
- * pace.
- */
-
 export interface PassSummary {
 	readonly words: number;
 	/** Words not recalled: a wrong key that was not a slip, or a hint. */

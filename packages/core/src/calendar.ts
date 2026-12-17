@@ -1,10 +1,3 @@
-/**
- * A daily reminder as an iCalendar file (RFC 5545), built where it is asked
- * for. Floating local time, so it rings at that clock time wherever the
- * calendar is open (docs/ARCHITECTURE.md#practice-reminder). Nothing about it
- * leaves the device.
- */
-
 /** What the event says, and when. `starts` is a day, `YYYY-MM-DD`. */
 export interface DailyCalendar {
 	readonly summary: string;
@@ -25,7 +18,6 @@ const pad = (value: number): string => String(value).padStart(2, '0');
 
 const DAY = /^(\d{4})-(\d{2})-(\d{2})$/u;
 
-/** A real day, not merely digits in the right shape: `2026-02-29` is not one. */
 const isDay = (day: string): boolean => {
 	const match = DAY.exec(day);
 	if (match === null) return false;
@@ -45,7 +37,6 @@ const isHour = (hour: number): boolean => Number.isInteger(hour) && hour >= 0 &&
 const isMinute = (minute: number): boolean =>
 	Number.isInteger(minute) && minute >= 0 && minute <= 59;
 
-/** A control character other than the newlines TEXT is allowed to carry. */
 const hasControl = (value: string): boolean =>
 	[...value].some((char) => {
 		const code = char.codePointAt(0) ?? 0;
@@ -56,10 +47,7 @@ const isText = (value: string): boolean => !hasControl(value);
 
 const isUrl = (value: string): boolean => /^https?:\/\/\S+$/u.test(value);
 
-/**
- * TEXT, as RFC 5545 §3.3.11 escapes it. A backslash first, or the escapes
- * themselves would be escaped again.
- */
+// docs/ARCHITECTURE.md#calendar-file
 const escapeText = (value: string): string =>
 	value
 		.replaceAll('\\', '\\\\')
@@ -75,16 +63,12 @@ const utcStamp = (date: Date): string =>
 const floating = (day: string, hour: number, minute: number): string =>
 	`${day.replaceAll('-', '')}T${pad(hour)}${pad(minute)}00`;
 
-/** How many consecutive code points from `from` fit in `limit` octets. */
 const fitting = (sizes: readonly number[], from: number, limit: number): number => {
 	const size = sizes[from];
 	return size === undefined || size > limit ? 0 : 1 + fitting(sizes, from + 1, limit - size);
 };
 
-/**
- * One content line, folded at 75 octets (RFC 5545 §3.1). A continuation is a
- * CRLF and one space, and the space counts toward the 75.
- */
+// docs/ARCHITECTURE.md#calendar-file
 const fold = (line: string): string => {
 	const points = [...line];
 	const sizes = points.map((point) => encoder.encode(point).length);
@@ -117,7 +101,8 @@ const canWrite = (event: DailyCalendar): boolean =>
 	isMinute(event.minute);
 
 /**
- * The event as a calendar file: one daily VEVENT, with an alarm at its start.
+ * The event as a calendar file: one daily VEVENT, with an alarm at its start
+ * (docs/ARCHITECTURE.md#practice-reminder).
  * `undefined` when the day, the time or the text cannot be written safely, so
  * a broken file is never offered for download.
  */

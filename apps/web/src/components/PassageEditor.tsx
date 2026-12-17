@@ -14,19 +14,7 @@ import { t } from '../i18n/t.js';
 import type { PassageDetails } from '../store/passages.js';
 import { CleanPreview } from './CleanPreview.js';
 
-/**
- * A passage's words and details, as they are added or edited: a title, where
- * the words are from, the collection, and the words themselves in a plain text
- * area, line breaks and all (docs/ARCHITECTURE.md §2).
- *
- * Saved when the user says so, not as they type: a passage is practised from
- * what was saved, and half an edit is not a passage anyone means to learn.
- * Leaving with changes unsaved asks first — by Cancel, by the bar of screens,
- * or by closing the tab. A paste that carries verse numbers or other furniture
- * of a page is offered back cleaned, and stays as pasted until that is accepted.
- */
-
-/** A cleaning the user has been shown and has not answered yet. */
+// docs/ARCHITECTURE.md#passage-editor
 interface Offer {
 	before: string;
 	after: string;
@@ -56,16 +44,10 @@ export const PassageEditor = ({
 	onSave,
 	onCancel,
 }: PassageEditorProps) => {
-	// What editing began from, kept: the passage may be saved in another tab
-	// meanwhile, and that is not a change made here.
 	const [start] = useState(initial);
 	const [details, setDetails] = useState(initial);
 	const [saving, setSaving] = useState(false);
-	// A paste, or the whole field, waiting on the preview. Nothing is written
-	// into the field until the user picks one of the two versions.
 	const [offer, setOffer] = useState<Offer>();
-	// Read by the blocker at the moment it is asked, which is after a save has
-	// begun to navigate: state would still say there were changes.
 	const leaving = useRef(false);
 	const id = useId();
 
@@ -92,8 +74,6 @@ export const PassageEditor = ({
 		setDetails((now) => ({ ...now, [name]: value }));
 	};
 
-	// Held, rather than written, when cleaning would change it. A paste that
-	// needs nothing goes in as the browser would have put it.
 	const onPaste = (event: ClipboardEvent<HTMLFormElement>): void => {
 		const field = event.target;
 		if (!(field instanceof HTMLTextAreaElement)) return;
@@ -101,7 +81,6 @@ export const PassageEditor = ({
 		const cleaned = cleanPaste(pasted);
 		if (cleaned === pasted) return;
 		event.preventDefault();
-		// The browser value and selection offsets use the same line endings.
 		const { value, selectionStart, selectionEnd } = field;
 		setOffer({
 			before: pasted,
@@ -135,8 +114,6 @@ export const PassageEditor = ({
 		void onSave(details).then(finish, finish);
 	};
 
-	// Known collections, and the one being edited into if it is somehow not
-	// among them, so the choice shown is always the one that will be saved.
 	const options = [{ path: ROOT, name: t('passage.editor.noCollection') }, ...collections];
 	const choices = options.some(({ path }) => path === details.collection)
 		? options

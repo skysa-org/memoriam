@@ -39,28 +39,16 @@ import { chunkLines, contextBefore } from './plan.js';
 import { linkAfter, type Pass, passAt, runsAfter, type Task, withRelearning } from './tasks.js';
 import { createTypingSession, type SendContext } from './typingSession.js';
 
-/**
- * A session of practice, pass after pass as its tasks say (docs/ARCHITECTURE.md
- * §4, §5): a chunk learnt goes up the ladder until a clean pass at the top, and
- * is joined to the one before; a chunk reviewed is graded, and relearnt if it
- * was forgotten; and each section learnt in is run through at the end. One
- * input keeps the focus throughout, so a phone's keyboard stays up from Start
- * to the end. Each pass is recorded as it ends.
- */
-
 type Learnt = Readonly<{ id: string; chunk: number }>;
 
 interface Run {
 	readonly pass: Pass | undefined;
 	readonly queue: readonly Task[];
-	/** New chunks learnt this session, for the runs at its end. */
 	readonly learnt: readonly Learnt[];
 	readonly ranRuns: boolean;
 	readonly reviewed: number;
-	/** Runs through a section, and of those, runs without a miss. */
 	readonly runs: number;
 	readonly cleanRuns: number;
-	/** Counts passes, so each is recorded once. */
 	readonly count: number;
 }
 
@@ -80,7 +68,6 @@ const tallyOf = (run: Run): Tally => ({
 
 type Found = Readonly<{ pass: Pass; rest: readonly Task[] }>;
 
-/** The first task in `queue` there is a pass for, and those after it. */
 const firstPass = (
 	queue: readonly Task[],
 	passages: ReadonlyMap<string, Readied>,
@@ -95,7 +82,6 @@ const firstPass = (
 		: { pass, rest: queue.slice(from + 1) };
 };
 
-/** What comes of a learning pass. */
 const nextStep = (
 	faded: Faded,
 	level: number,
@@ -111,7 +97,6 @@ const nextStep = (
 	return `practice.${faded.level > level ? 'harder' : 'easier'}`;
 };
 
-/** What follows a pass: the same task again, or on with the queue. */
 type After = Readonly<{ queue: readonly Task[]; again?: Pass; more?: Partial<Run> }>;
 
 const after = (
@@ -126,8 +111,6 @@ const after = (
 ): After | undefined => {
 	const { task } = pass;
 	if (task.kind === 'review') {
-		// Forgotten: learnt again once the reviews still to come are done,
-		// from where a lapse leaves it.
 		const queue =
 			ended.graded === 'again'
 				? withRelearning(run.queue, {
@@ -165,7 +148,6 @@ const after = (
 	};
 };
 
-/** What the pass is, and how far the chunk has faded, if it is being learnt. */
 const where = (pass: Pass, parts: number) => {
 	const { task } = pass;
 	return (
@@ -190,7 +172,6 @@ const where = (pass: Pass, parts: number) => {
 	);
 };
 
-/** Keep the typing input focused when a practice control is pressed. */
 const keepFocus = (event: PointerEvent) => {
 	event.preventDefault();
 };
@@ -210,7 +191,6 @@ const PracticeButton = ({
 	</button>
 );
 
-/** The next step after a learning pass or review. */
 const passFeedback = (
 	pass: Pass,
 	faded: Faded | undefined,
@@ -320,16 +300,11 @@ export const Session = ({
 	finished,
 	onFinish,
 }: Readonly<{
-	/** What the session was given to do; read once, as it starts. */
 	tasks: readonly Task[];
-	/** Every passage a task may be in, live. */
 	passages: ReadonlyMap<string, Readied>;
 	settings: Settings;
-	/** The way out, at the top of the screen. */
 	stop: ReactNode;
-	/** What is shown once every task is done. */
 	finished: (tally: Tally) => ReactNode;
-	/** Told once, as the last task is done. */
 	onFinish?: (tally: Tally) => void;
 }>) => {
 	const db = useDb();
@@ -382,7 +357,6 @@ export const Session = ({
 		input.focus();
 	};
 
-	/** Start a pass: the input keeps the focus, and the clock starts. */
 	const begin = (
 		next: Pass,
 		queue: readonly Task[],
@@ -425,7 +399,6 @@ export const Session = ({
 		});
 	};
 
-	/** On to the next pass; when the queue is spent, try the section runs. */
 	const proceed = () => {
 		if (pass === undefined || passage === undefined || summary === undefined) return;
 		const missed = results.map((result) => result.missed);
@@ -502,7 +475,6 @@ export const Session = ({
 					label={t('practice.capture')}
 					onKeys={(pressed, at) => {
 						if (done) return;
-						// The first letter typed begins the first pass, and counts in it.
 						if (!started) begin(pass, queue, {}, at);
 						press(pressed, at);
 					}}

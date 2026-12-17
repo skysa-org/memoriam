@@ -28,23 +28,9 @@ import { isLive } from './rowStates.js';
 import { writerTables } from './scopes.js';
 
 /**
- * Passages: adding one, editing its words and details, deleting it and taking
- * that back (docs/ARCHITECTURE.md §3, §7).
- *
- * A row is its file. Every writer here builds the file's new text and writes
- * the row from it, reading the title and source back out of what it wrote, so
- * nothing a list shows can say other than the file does. And every writer is
- * one transaction, since a name is chosen from the names already taken: read
- * and claimed apart, a second click can choose the same one, and two rows at
- * one path are one file to a provider. The op that sends a change to the
- * remote is queued in the same transaction (`store/queue.ts`).
- *
- * A passage deleted while the library is connected stays as a tombstone until
- * the delete has been sent (`NoteRecord.deletedLocally`). Its name is free at
- * once, and nothing here will edit one.
+ * What the editor gives: a passage's words and the details around them
+ * (docs/ARCHITECTURE.md#dexie-transactions).
  */
-
-/** What the editor gives: a passage's words and the details around them. */
 export interface PassageDetails {
 	/** Empty for one taken from the words (`titleFromText`). */
 	readonly title: string;
@@ -55,7 +41,6 @@ export interface PassageDetails {
 	readonly text: string;
 }
 
-/** The blank lines a body opens with, which part it from the frontmatter. */
 const LEADING_BLANK = /^(?:[ \t]*(?:\r\n|\n|\r))*/;
 
 /** A passage's words as the editor shows them: the body, from its first line. */
@@ -69,7 +54,6 @@ export const passageText = (source: string): string =>
 export const keptText = (text: string): string =>
 	`${toLf(text).replace(LEADING_BLANK, '').trimEnd()}\n`;
 
-/** As many words as a title needs: a list can show this many, and a filename hold them. */
 const TITLE_WORDS = 6;
 
 /**
@@ -90,11 +74,7 @@ export const titleFromText = (text: string): string => {
 		.replace(/[\p{P}\s]+$/u, '');
 };
 
-/**
- * The details as they may be saved: without a U+0000. A paste can carry one,
- * and a passage holding one would be unreadable to every device that pulled
- * its file, this one included (`withoutNul`).
- */
+// docs/ARCHITECTURE.md#dexie-transactions
 const savable = (details: PassageDetails): PassageDetails => ({
 	...details,
 	title: withoutNul(details.title),
@@ -105,10 +85,6 @@ const savable = (details: PassageDetails): PassageDetails => ({
 const chosenTitle = (details: PassageDetails): string =>
 	details.title.trim() || titleFromText(details.text) || UNTITLED_TITLE;
 
-/**
- * What a row knows of the remote file it is bound to, which a new text for the
- * row leaves as it was: sync is what changes it (`sync/store.ts`).
- */
 const bindingOf = (row: NoteRecord | undefined) => ({
 	...(row?.remoteId === undefined ? {} : { remoteId: row.remoteId }),
 	...(row?.remoteVersion === undefined ? {} : { remoteVersion: row.remoteVersion }),
@@ -132,8 +108,6 @@ export const rowFor = (
 	}: Pick<NoteRecord, 'id' | 'connectionId' | 'path' | 'source' | 'createdAt' | 'updatedAt'>,
 	replacing?: NoteRecord
 ): NoteRecord => {
-	// Named one by one rather than spread: handed a whole row, a spread would
-	// keep a source the file no longer has.
 	const parsed = parsePassageFile(source, { filename: basename(path) });
 	return {
 		id,
@@ -150,14 +124,7 @@ export const rowFor = (
 	};
 };
 
-/**
- * When a file sync brought in was last edited, as far as anyone here can say
- * (skysa-notes' `editedAt`, and §10's rule for practice). New here, it is what
- * the file says, or now. Read again, it only moves forward, and practice never
- * moves it: a file that changed only its progress keeps the row's time. The
- * file's own time where that is later than the row's; otherwise now, for a file
- * another tool changed and kept the old date of.
- */
+// docs/ARCHITECTURE.md#dexie-transactions
 const editedAt = (
 	parsed: Readonly<{ updatedAt?: number }>,
 	existing: NoteRecord | undefined,
@@ -192,7 +159,6 @@ export const pulledRow = ({
 	source: string;
 	existing: NoteRecord | undefined;
 	now: number;
-	/** The file already read, by a caller that read it before its transaction. */
 	parsed?: ParsedPassageFile;
 }>): NoteRecord => ({
 	id,
@@ -208,7 +174,6 @@ export const pulledRow = ({
 	deletedLocally: existing?.deletedLocally ?? 0,
 });
 
-/** The names taken in a folder: by every live row there but `except`. */
 const namesIn = (rows: readonly NoteRecord[], folder: string, except?: string): string[] =>
 	rows
 		.filter(
@@ -219,7 +184,6 @@ const namesIn = (rows: readonly NoteRecord[], folder: string, except?: string): 
 		)
 		.map((row) => basename(row.path));
 
-/** Add a passage. */
 export const createPassage = (
 	db: MemoriamDatabase,
 	typed: PassageDetails,
@@ -261,34 +225,16 @@ export const createPassage = (
 /** What editing a passage came to. */
 export type Edited =
 	| Readonly<{ ok: true; passage: NoteRecord }>
-	/** No passage by that id: deleted, maybe in another tab. */
 	| Readonly<{ ok: false; reason: 'missing' }>
-	/**
-	 * Its frontmatter is YAML the parser had to repair, which the app never
-	 * rewrites, or YAML the writer will not take apart (an anchor on a key it
-	 * would change): a change to its details or its progress would not reach
-	 * the file.
-	 */
 	| Readonly<{ ok: false; reason: 'unreadable' }>;
 
-/** An edit to a passage's file. */
 interface Edit {
 	readonly title: string;
-	/** Empty for none. */
 	readonly reference: string;
-	/** The new words, as they are kept (`keptText`); none for the same words. */
 	readonly text?: string;
-	/** When, for an edit to the words or details; none for a move alone. */
 	readonly at?: number;
 }
 
-/**
- * A passage's file with an edit made, or `undefined` where the edit would not
- * reach it whole: frontmatter the app never rewrites, or a block the writer
- * hands back as it came (an anchor on a key it would change). New words under
- * the old progress would leave that progress keyed to words the passage no
- * longer has, so the edit is refused rather than half made.
- */
 const editedSource = (
 	row: NoteRecord,
 	{ title, reference, text, at }: Edit
@@ -300,15 +246,11 @@ const editedSource = (
 		text === undefined
 			? ({ changed: false } as const)
 			: editedProgress(body, text, parsed.chunker ?? CURRENT_CHUNKER, parsed.progress);
-	// The blank line under the block is kept, as `\n`: the words are, and a
-	// line ending of another kind ahead of them would leave the file in two.
 	const lead = LEADING_BLANK.exec(body)?.[0] === '' ? '' : '\n';
 	const source = serializePassageFile({
 		frontmatter,
 		body: text === undefined ? body : `${lead}${text}`,
 		metadata: {
-			// A file another tool wrote gains what one the app wrote has:
-			// none of these is written over a value the file already has.
 			id: row.id,
 			created: new Date(row.createdAt).toISOString(),
 			...(parsed.chunker === undefined ? { chunker: CURRENT_CHUNKER } : {}),
@@ -385,9 +327,6 @@ export const updatePassage = (
 			},
 			row
 		);
-		// A move alone owes the remote a move and no write, and a row is dirty
-		// only while a write is owed: the store clears the flag when one lands,
-		// and nothing else does. So the file the same is the flag the same.
 		const next = written.source === row.source ? { ...written, dirty: row.dirty } : written;
 		await ensureCollections(db, [details.collection], connectionId, now);
 		await db.notes.put(next);
@@ -434,10 +373,6 @@ export const buryOrDrop = async (
 	}, Promise.resolve());
 };
 
-/**
- * Where each of `rows` goes back to: the path it had, or, where a passage added
- * meanwhile has its name, the next free one in the same folder.
- */
 const freePaths = (live: readonly NoteRecord[], rows: readonly NoteRecord[]): NoteRecord[] =>
 	rows.reduce<NoteRecord[]>((placed, row) => {
 		const folder = parentPath(row.path);
@@ -450,7 +385,6 @@ const freePaths = (live: readonly NoteRecord[], rows: readonly NoteRecord[]): No
 		];
 	}, []);
 
-/** Cut loose from the remote: a passage whose file is gone, made again. */
 const unbound = ({
 	remoteId: _remoteId,
 	remoteVersion: _remoteVersion,
@@ -458,13 +392,6 @@ const unbound = ({
 	...row
 }: NoteRecord): NoteRecord => row;
 
-/**
- * What a passage is put back as, from its tombstone and the row as it was
- * deleted. Usually the two are one file. A pull can write into a tombstone,
- * though, since a tombstone owes the remote nothing but its delete: then the
- * progress of both is kept where the words agree, and otherwise the text that
- * was deleted comes back beside the remote's, as a copy of its own.
- */
 const putBack = (
 	tombstone: NoteRecord,
 	deleted: NoteRecord

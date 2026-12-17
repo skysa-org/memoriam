@@ -14,21 +14,12 @@ import {
 } from '@memoriam/core';
 
 /**
- * A session, as the passes it is made of (docs/ARCHITECTURE.md §5, "A day's
- * session"): what the plan says, then what the session itself adds as it goes
- * — a link pass after each new chunk, relearning after a chunk forgotten, and
- * a run through each section learnt in at the end.
+ * A pass of a session: what the plan says, then what the session adds as it goes,
+ * a link pass after a new chunk, relearning after a lapse, and the section runs.
  */
-
 export type Task =
-	/**
-	 * A chunk up the ladder, pass after pass, until a clean pass at the top;
-	 * from `level`, where the session knows better than the file yet does.
-	 */
 	| Readonly<{ kind: 'learn' | 'relearn'; id: string; chunk: number; level?: number }>
-	/** One pass over a learnt chunk, bare, graded for the scheduler. */
 	| Readonly<{ kind: 'review'; id: string; chunk: number }>
-	/** One pass over words that are no single chunk: practice, not graded. */
 	| Readonly<{ kind: 'link' | 'run'; id: string; span: Span }>;
 
 /** The plan's steps, a review of several chunks a task for each. */
@@ -39,7 +30,6 @@ export const tasksOf = (steps: readonly Step[]): Task[] =>
 			: [step]
 	);
 
-/** Where a task's words are in its passage. */
 const spanOf = (task: Task, chunked: ChunkedPassage): Span | undefined =>
 	'span' in task ? task.span : chunked.chunks[task.chunk];
 

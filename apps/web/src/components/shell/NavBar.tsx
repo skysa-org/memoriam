@@ -3,13 +3,6 @@ import { Link, useRouterState } from '@tanstack/react-router';
 import { t } from '../../i18n/t.js';
 import { Icon } from '../Icon.js';
 
-/**
- * The bar of screens: across the bottom of a phone, within reach of a thumb,
- * and across the top of a wider window.
- *
- * A passage's own screens, and the editor, are in the Library, and say so: the
- * bar shows where a screen belongs, not only which one is open.
- */
 const SECTIONS: Readonly<Record<string, 'today' | 'stats' | 'settings'>> = {
 	'/': 'today',
 	'/session': 'today',

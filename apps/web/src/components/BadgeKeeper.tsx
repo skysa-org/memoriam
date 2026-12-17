@@ -8,13 +8,6 @@ import { earnedBadges } from '../store/badgeKeeping.js';
 import { useSettings } from '../store/settings.js';
 import { Icon } from './Icon.js';
 
-/**
- * Writes each badge down as it is earned, and says so, briefly
- * (docs/ARCHITECTURE.md §6): a small notice that goes by itself, and moves
- * only for those who have not asked for less motion. Quiet mode still writes
- * the badge down, and shows no notice.
- */
-
 /** How long the notice stays. */
 export const SHOWN_MS = 8000;
 

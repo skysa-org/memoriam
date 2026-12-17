@@ -30,9 +30,8 @@ const RootLayout = () => (
 	</CommandsProvider>
 );
 
+// docs/ARCHITECTURE.md#screen-boundaries
 export const Route = createRootRoute({
 	component: RootLayout,
-	// The last boundary there is: a route without one of its own lands here, and
-	// so does anything the layout itself throws.
 	errorComponent: ErrorScreen,
 });

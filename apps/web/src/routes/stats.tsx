@@ -10,13 +10,6 @@ import { t } from '../i18n/t.js';
 import { type Rewards, useRewards } from '../store/rewards.js';
 import { useSettings } from '../store/settings.js';
 
-/**
- * Progress: the streak, practice by the day, what is learnt, and the badges
- * (docs/ARCHITECTURE.md §6). Quiet mode leaves out the streak and the badges.
- * Informative, never a scolding.
- */
-
-/** Weeks of practice shown: half a year, which still fits a phone. */
 const WEEKS = 26;
 
 const StreakCard = ({ rewards, rest }: Readonly<{ rewards: Rewards; rest: boolean }>) => {

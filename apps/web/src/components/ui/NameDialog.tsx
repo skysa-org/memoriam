@@ -52,7 +52,6 @@ export const NameDialog = ({
 
 	const given = name.trim();
 
-	// A new problem is shown; the old one goes as soon as the name changes.
 	const [seen, setSeen] = useState(problem);
 	if (seen !== problem) {
 		setSeen(problem);

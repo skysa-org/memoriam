@@ -39,29 +39,14 @@ import { CodeBeside, SyncGate } from './SyncGate.js';
 import { ConfirmDialog } from './ui/ConfirmDialog.js';
 import { RunProgress } from './ui/RunProgress.js';
 
-/**
- * Sync, in Settings (docs/ARCHITECTURE.md §10, "Connecting"): connecting a
- * storage account, how syncing with it stands, and letting it go.
- *
- * Connecting leaves the app for the provider's consent screen, and the server
- * sends the browser back here with how it went (`sync/connectReturn.ts`),
- * which is said once. Disconnecting asks the server first; where it will not
- * or cannot answer, the way out is to stop syncing on this device alone.
- */
-
+// docs/ARCHITECTURE.md#sync-section
 type Client = Pick<ApiClient, 'config' | 'startConnect' | 'withCredential' | 'checkConnectCode'>;
 
-/** What the server offers to connect: still asking, its providers, or no answer. */
 type Offer =
 	| Readonly<{ kind: 'asking' }>
 	| Readonly<{ kind: 'ready'; providers: readonly ProviderKind[] }>
 	| Readonly<{ kind: 'unavailable' }>;
 
-/**
- * A refusal by the server's policy, by the kind of no it gave: on the way back
- * from a connect (`returned`), or as the status of an account it later stops
- * minting tokens for.
- */
 const REFUSED: Readonly<
 	Record<'returned' | 'status', Readonly<Record<EntitlementCode | 'unspecified', () => string>>>
 > = {
@@ -82,10 +67,6 @@ const REFUSED: Readonly<
 const refusedWords = (kind: 'returned' | 'status', code: EntitlementCode | undefined): string =>
 	REFUSED[kind][code ?? 'unspecified']();
 
-/**
- * How a connect went. A plain no to one made with a code typed into the
- * gate is said to be about the code (`codeWasRefused`).
- */
 const returnedWords = ({ outcome, code }: Returned, codeRefused: boolean): string => {
 	switch (outcome) {
 		case 'refused':
@@ -103,7 +84,6 @@ const returnedWords = ({ outcome, code }: Returned, codeRefused: boolean): strin
 	}
 };
 
-/** The providers the server offers that this build can sync with. */
 const offerOf = (asked: Asked<InstanceConfig>): Offer => {
 	switch (asked.kind) {
 		case 'asking':
@@ -118,7 +98,6 @@ const offerOf = (asked: Asked<InstanceConfig>): Offer => {
 	}
 };
 
-/** How far a long run has got, in a sentence (`isLongRun`). */
 const countLine = (progress: SyncProgress, provider: string): string => {
 	switch (progress.stage) {
 		case 'scanning':
@@ -146,12 +125,6 @@ const countLine = (progress: SyncProgress, provider: string): string => {
 	}
 };
 
-/**
- * What a run still reading the provider's pages says, before it has found
- * enough to count: the pages of what changed, or of a re-scan. Said from the
- * first, since that can take minutes after another device moved many
- * passages, and "Syncing…" alone said nothing of why.
- */
 const listingLine = (progress: SyncProgress | undefined, provider: string): string | undefined => {
 	if (progress?.stage === 'receiving' && progress.listing) {
 		return t('sync.status.checking', { provider });
@@ -162,17 +135,11 @@ const listingLine = (progress: SyncProgress | undefined, provider: string): stri
 	return undefined;
 };
 
-/** What a sync under way is doing: how far a long run has got, or what it is reading. */
 const syncingLine = (progress: SyncProgress | undefined, provider: string): string => {
 	const count = isLongRun(progress) ? countLine(progress, provider) : undefined;
 	return count ?? listingLine(progress, provider) ?? t('sync.status.syncing');
 };
 
-/**
- * How syncing stands, in a sentence. A library bound to a provider this app
- * has no adapter for (`syncable` false, `CONNECTABLE`) is one the kit's
- * scheduler gives its attention without an error of its own: this app says why.
- */
 const statusLine = (
 	status: SchedulerStatus,
 	provider: string,
@@ -210,10 +177,6 @@ const statusLine = (
 	}
 };
 
-/**
- * What stands until something is done about it: the account must be connected
- * again (`needsReconnect`), or the server's policy refused it, with its reason.
- */
 type Standing =
 	Readonly<{ kind: 'reconnect' }> | Readonly<{ kind: 'refused'; reason: string | undefined }>;
 
@@ -230,7 +193,6 @@ const reasonOf = (standing: Standing): string | undefined =>
 
 type Kept = Readonly<{ connectionId: string; standing: Standing }>;
 
-/** The standing to keep after this report, or what was kept through a `syncing` run. */
 const keptAfter = (
 	prev: Kept | undefined,
 	connectionId: string,
@@ -247,19 +209,11 @@ const keptAfter = (
 	return undefined;
 };
 
-/**
- * What stands (`standingOf`), kept through a `syncing` run, which says nothing
- * of it, and let go once a run ends any other way (docs/ARCHITECTURE.md#sync).
- * Until the kit keeps a refusal (skysa-org/skysa-kit#22), going offline or a
- * run that fails lets it go.
- */
 const useStanding = (
 	scheduler: Pick<SyncScheduler, 'status' | 'subscribe'>,
 	syncable: boolean,
 	connectionId: string
 ): Standing | undefined => {
-	// Written as each report arrives. A render only sees the last of a turn,
-	// and what stood before would stay through the run that follows it.
 	const keptRef = useRef<Kept | undefined>(undefined);
 	const subscribe = useCallback(
 		(onStoreChange: () => void) => scheduler.subscribe(onStoreChange),
@@ -279,7 +233,6 @@ const useStanding = (
 	return useSyncExternalStore(subscribe, getSnapshot);
 };
 
-/** Connect again, in a row of its own under what the line says. */
 const ConnectAgain = ({ connect, busy }: Readonly<{ connect: () => void; busy: boolean }>) => (
 	<div className="form-actions">
 		<button type="button" className="button primary" disabled={busy} onClick={connect}>
@@ -292,23 +245,12 @@ interface Props {
 	client?: Client;
 	scheduler?: Pick<SyncScheduler, 'status' | 'subscribe' | 'syncNow' | 'pause'>;
 	connectReturn?: Pick<ConnectReturn, 'peek'>;
-	/** Where the browser goes to consent. */
 	leave?: (url: string) => void;
 	now?: () => number;
 }
 
-/** Why a disconnect did not happen: the server said no, or did not answer. */
 type Held = 'refused' | 'unreachable';
 
-/**
- * Under a refusal by the server's policy: what it said of its own, where it
- * gave anything — the one place the policy's own words reach, since a refused
- * connect comes back in a URL, which carries none — and a way to connect the
- * account again, which takes it to the policy at the callback. Behind the
- * operator's gate where there is one, with the code it asks for: a policy that
- * let the account in by a code may need another to let it in again, and
- * `/token` never carries one.
- */
 const Refused = ({
 	reason,
 	config,
@@ -317,7 +259,6 @@ const Refused = ({
 	busy,
 }: Readonly<{
 	reason: string | undefined;
-	/** Asked before Connect again is offered, so a gate that requires a code is not stepped round. */
 	config: Asked<InstanceConfig>;
 	client: Client;
 	connect: () => void;
@@ -352,7 +293,6 @@ const Connected = ({
 	connect: (provider: ProviderKind) => void;
 	busy: boolean;
 	now: number;
-	/** Say something under the section, once this part of it may be gone. */
 	tell: (said: string) => void;
 }>) => {
 	const db = useDb();
@@ -387,8 +327,6 @@ const Connected = ({
 					? t('sync.settings.syncsWith', { provider })
 					: t('sync.settings.syncsWithAccount', { provider, account: bound.displayName })}
 			</p>
-			{/* Sync has stopped until the account is connected again: said in the
-			    colour of an error. */}
 			<p
 				className={needsReconnect(status) ? 'field-hint sync-problem' : 'field-hint'}
 				role="status"
@@ -406,7 +344,6 @@ const Connected = ({
 					busy={busy}
 				/>
 			)}
-			{/* With the operator's code beside it, where their gate asks for one. */}
 			{reconnect && (
 				<CodeBeside asked={answer(config)?.connectGate?.connectCode} client={client}>
 					<ConnectAgain
@@ -417,13 +354,10 @@ const Connected = ({
 					/>
 				</CodeBeside>
 			)}
-			{/* A run long enough to count: its bar, and the file it is on. A
-			    few passages' sync is over before a bar could be read. */}
 			{status.phase === 'syncing' && isLongRun(status.progress) && (
 				<RunProgress status={status} label={t('sync.settings.progress')} />
 			)}
 			<div className="form-actions">
-				{/* Paused, Sync now is what resumes it, and says so. */}
 				<button
 					type="button"
 					className="button"
@@ -547,7 +481,6 @@ export const SyncSettings = ({
 	now = Date.now,
 }: Readonly<Props>) => {
 	const db = useDb();
-	// `null` once read and there is none, so the screen can tell that from reading.
 	const bound = useLiveQuery(async () => (await boundConnection(db)) ?? null, [db]);
 	const config = useInstanceConfig(client);
 	const offer = offerOf(config);
@@ -583,8 +516,6 @@ export const SyncSettings = ({
 					{returnedWords(returned, codeRefused)}
 				</p>
 			)}
-			{/* A binding with no provider is one this app never writes
-			    (`bindLibrary` names it), and connecting again replaces it. */}
 			{bound === undefined ? null : bound === null || bound.provider === undefined ? (
 				<>
 					<p className="field-hint">{t('sync.settings.hint')}</p>
