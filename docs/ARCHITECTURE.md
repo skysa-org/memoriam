@@ -946,12 +946,15 @@ That is a workaround: the fix is a class of the empty state's own, with the budg
 <a id="hardening"></a>
 ### Hardening
 
-The web app, the Worker and core are being hardened against code that patches a problem instead of fixing it.
+The web app, the Worker and core are hardened against code that patches a problem instead of fixing it.
 The migration is complete (§12, "Hardening"): every effect and timer is on the framework below or designed away, and every comment the kit's rule would refuse is gone, its knowledge recorded here, in a test's name or in a name.
 The comments as they stood before the hardening began can be read at commit `ed859df309cfeba9ee699d322374fb4b37f9da8f`.
 The comments as they stood just before the first were removed can be read at commit `8b3397cf3e4cbd9ff2c576e03b0f478db9a55b3a`, the last on the integration line before any was removed.
-- **Effects.** `useEffect`, `useLayoutEffect` and `useInsertionEffect` are called only inside the framework's narrow named hooks.
-- **Timers.** `setTimeout`, `setInterval`, `requestAnimationFrame`, `requestIdleCallback` and `queueMicrotask` go through one timer module.
+- **Effects.** `useEffect`, `useLayoutEffect` and `useInsertionEffect` are called only inside the framework's narrow named hooks, and `useEffectEvent`, an effect under another name, nowhere: the latest value inside a callback is `useLatest`'s getter.
+- **Timers.** `setTimeout`, `setInterval`, `setImmediate`, `requestAnimationFrame`, `requestIdleCallback` and `queueMicrotask` go through one timer module.
+  So do the other ways of putting work off: a `MessageChannel` in any use, `.then`, `.catch` or `.finally` straight on `Promise.resolve(…)`, and `scheduler.postTask` or `scheduler.yield`.
+  The kit's rule also refuses reaching a timer through a dynamic key on a global (`globalThis['set' + 'Timeout']`, `window[key]`) or through `Reflect.get` on one.
+  Outside the timer module, the one deferral is `afterThis(callback)`.
 - **Comments.** Comments in product code (`apps/web/src`, `apps/api/src`, `packages/core/src`) take only these forms:
   - a tool directive: an `eslint-disable-next-line` that names its rules, never a `skysa/` one, and ends `-- reason`, or a `@ts-expect-error` with its reason;
   - one `/** JSDoc */` directly above an exported declaration or a member of an exported type, short, saying what the name and the types cannot;
@@ -979,8 +982,10 @@ The comments as they stood just before the first were removed can be read at com
 **Switching the rules on.**
 Everything that does not need the kit's 1.2.0 is in place already: what remains is the pin and the `hardening` option in `eslint.config.js`, in one pull request.
 - The pin moves to 1.2.0 in every manifest at once (`apps/web/tests/kitVersion.test.ts`), and `framework/kit.ts` gives way to the kit's exports.
+  `@skysa/client` exports `setTimer`, `sleep`, `afterThis` and `useLatest` with the same signatures, so the swap is an import change only, and needs no allow-list entry.
 - The effect allow-list is `apps/web/src/framework/time.tsx`, `registered.ts` and `modal.ts`.
 - The timer allow-list is `apps/web/src/framework/clock.ts` alone, for `yieldToMain`'s `MessageChannel`, which the kit's rule refuses in any use.
+- The timers rule's hint is "Import setTimer, sleep or afterThis from @skysa/client.", the kit's suggestion.
 - The comment rule is narrowed to the three product trees, ignores `apps/web/src/i18n/en/` while the translator's notes wait on the owner's word, and allows the citation through its `directives` option, as `^docs/ARCHITECTURE\.md#[a-z0-9-]+$`.
 - What the lint cannot pass yet is suppressed per rule (`eslint . --suppress-rule skysa/<rule>`) into `eslint-suppressions.json`, which Prettier leaves alone, and `pnpm lint:prune` drops what is no longer needed.
 - `tests/hardening.test.ts`, the root test project that `pnpm test` runs after the packages' own, holds that file to the kit's three rules and to a ceiling of nothing, since the migration left nothing to suppress.
@@ -990,7 +995,7 @@ Everything that does not need the kit's 1.2.0 is in place already: what remains 
 ### The framework
 
 `apps/web/src/framework/` is the bottom layer of the web app, and the only place that may call React's effect hooks or a timer.
-It imports only `react`, `react-dom`, `@skysa/storage` and its own files, and holds no words the user reads.
+It imports only `react`, `react-dom`, `@skysa/storage` and its own files, with `@skysa/client` added for the kit's primitives when the pin moves to 1.2.0, and holds no words the user reads.
 
 | File | Exports |
 |---|---|
@@ -1014,7 +1019,7 @@ It imports only `react`, `react-dom`, `@skysa/storage` and its own files, and ho
 <a id="background"></a>
 ### Work in the background
 
-Work that follows data, whether or not a screen is open, is moving to services: recording earned badges, asking the browser to keep storage, claiming the connection, reconciling the account.
+Work that follows data, whether or not a screen is open, is done by services: recording earned badges, asking the browser to keep storage, claiming the connection, reconciling the account.
 A service is a function `(deps) => stop`, started once at boot, rather than an effect in a component that happens to be drawn.
 
 <a id="pwa"></a><a id="s8"></a>
