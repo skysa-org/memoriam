@@ -948,8 +948,8 @@ That is a workaround: the fix is a class of the empty state's own, with the budg
 
 The web app, the Worker and core are hardened against code that patches a problem instead of fixing it.
 The migration is complete (§12, "Hardening"): every effect and timer is on the framework below or designed away, and every comment the kit's rule would refuse is gone, its knowledge recorded here, in a test's name or in a name.
-The comments as they stood before the hardening began can be read at commit `ed859df309cfeba9ee699d322374fb4b37f9da8f`.
-The comments as they stood just before the first were removed can be read at commit `8b3397cf3e4cbd9ff2c576e03b0f478db9a55b3a`, the last on the integration line before any was removed.
+The comments as they stood before the hardening began can be read at commit `a490bd0200da3b2fbf1114a03bf7b121fee6efd0`, the last on `main` before it.
+The comments as they stood just before the first were removed can be read at commit `d10269006aa809e97aeceedb0c1c5ada61843644`, the last on `main` before any was removed.
 - **Effects.** `useEffect`, `useLayoutEffect` and `useInsertionEffect` are called only inside the framework's narrow named hooks, and `useEffectEvent`, an effect under another name, nowhere: the latest value inside a callback is `useLatest`'s getter.
 - **Timers.** `setTimeout`, `setInterval`, `setImmediate`, `requestAnimationFrame`, `requestIdleCallback` and `queueMicrotask` go through one timer module.
   So do the other ways of putting work off: a `MessageChannel` in any use, `.then`, `.catch` or `.finally` straight on `Promise.resolve(…)`, and `scheduler.postTask` or `scheduler.yield`.
