@@ -984,7 +984,7 @@ The kit's 1.2.0 is pinned, and the `hardening` option in `eslint.config.js` swit
 - The pin is 1.2.0 in every manifest at once (`apps/web/tests/kitVersion.test.ts`), and `setTimer`, `sleep`, `afterThis` and `useLatest` are imported from `@skysa/client`, which needs no allow-list entry.
 - The effect allow-list is `apps/web/src/framework/time.tsx`, `registered.ts` and `modal.ts`.
 - The timer allow-list is `apps/web/src/framework/clock.ts` alone, for `yieldToMain`'s `MessageChannel`, which the kit's rule refuses in any use; its `browserClock` is built on the kit's `setTimer`.
-- Each rule's hint names the framework and this section; the timers rule's starts "Import setTimer, sleep or afterThis from @skysa/client", the kit's suggestion, and adds the framework's `Clock`.
+- Each rule's hint points at where the fix lives: the effects rule's at the framework and this section, the comments rule's at this section; the timers rule's starts "Import setTimer, sleep or afterThis from @skysa/client", the kit's suggestion, and adds the framework's `Clock`.
 - The comment rule is narrowed to the three product trees, ignores `apps/web/src/i18n/en/` while the translator's notes wait on the owner's word, and allows the citation through its `directives` option, as `^docs/ARCHITECTURE\.md#[a-z0-9-]+$`.
   Both the narrowing and the ignore are defaults pending the owner's decision: the kit's own default reads every code file, tests, scripts and configs included.
 - What the lint cannot pass is suppressed per rule (`eslint . --suppress-rule skysa/<rule>`) into `eslint-suppressions.json`, which Prettier leaves alone, and `pnpm lint:prune` drops what is no longer needed.
