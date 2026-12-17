@@ -8,7 +8,7 @@ import {
 	useSyncExternalStore,
 } from 'react';
 
-import { useLatest } from '../hooks/useLatest.js';
+import { useLatest } from '../framework/kit.js';
 import { type Chord, matchesChord } from './chord.js';
 import {
 	type Command,
@@ -65,13 +65,12 @@ const useOptionalRegistry = (): CommandRegistry | undefined => useContext(Comman
  * group, chord or whether it can run — and not for a new `run`, which a caller
  * that does not memoise it hands over every render: each registration tells
  * the palette, which would draw itself again for nothing. The command
- * runs the latest `run`, taken once the render's effects have run, as a
- * registration was, so it does not close over stale state.
+ * runs the `run` of the last commit, so it does not close over stale state.
  */
 export const useCommand = (command: Command): void => {
 	const registry = useOptionalRegistry();
 	const { id, label, group, chord, enabled, run } = command;
-	const latestRun = useLatest(run);
+	const getRun = useLatest(run);
 	useEffect(() => {
 		if (registry === undefined) return;
 		return registry.register({
@@ -81,10 +80,10 @@ export const useCommand = (command: Command): void => {
 			chord,
 			enabled,
 			run: () => {
-				latestRun.current();
+				getRun()();
 			},
 		});
-	}, [registry, id, label, group, chord, enabled, latestRun]);
+	}, [registry, id, label, group, chord, enabled, getRun]);
 };
 
 /**

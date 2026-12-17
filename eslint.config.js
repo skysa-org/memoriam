@@ -270,6 +270,33 @@ export default skysa({
 			},
 		},
 		{
+			files: ['apps/web/src/framework/**/*.{ts,tsx}'],
+			rules: {
+				'no-restricted-imports': [
+					'error',
+					{
+						patterns: [
+							NOT_ABOVE(
+								[
+									'components',
+									'routes',
+									'sync',
+									'store',
+									'practice',
+									'archive',
+									'install',
+									'commands',
+									'i18n',
+									'sample',
+								],
+								'the framework is the bottom layer of the web app: it imports none of the others.'
+							),
+						],
+					},
+				],
+			},
+		},
+		{
 			files: ['apps/web/src/sync/**/*.{ts,tsx}'],
 			rules: {
 				'no-restricted-imports': [

@@ -2,7 +2,7 @@ import type { Badge } from '@memoriam/core';
 import { Link } from '@tanstack/react-router';
 import { useEffect, useRef, useState } from 'react';
 
-import { useLatest } from '../hooks/useLatest.js';
+import { useLatest } from '../framework/kit.js';
 import { t } from '../i18n/t.js';
 import { useDb } from '../store/database.js';
 import { recordBadges, useRewards } from '../store/rewards.js';
@@ -37,7 +37,7 @@ export const BadgeKeeper = () => {
 		if (tried.current === attempt) return;
 		tried.current = attempt;
 		void recordBadges(db, rewards.unrecorded).then((recorded) => {
-			if (recorded && !quiet.current) setShown(earned);
+			if (recorded && !quiet()) setShown(earned);
 		});
 	}, [db, rewards, settings, quiet]);
 
