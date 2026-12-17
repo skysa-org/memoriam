@@ -2,7 +2,7 @@
 '@memoriam/web': patch
 ---
 
-The shared kit is pinned at 1.2.0 in every package, and its three hardening rules are switched on:
+The shared kit is pinned at 1.2.1 in every package, and its three hardening rules are switched on:
 `skysa/no-effects`, `skysa/no-timers` and `skysa/no-comments`, through the `hardening` option of
 `@skysa/eslint-config`. The web app's local copy of the kit's primitives is gone: `setTimer`,
 `sleep`, `afterThis` and `useLatest` come from `@skysa/client`. The kit's client 1.2.0 also brings

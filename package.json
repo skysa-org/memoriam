@@ -30,7 +30,7 @@
 	},
 	"devDependencies": {
 		"@changesets/cli": "^3.1.0",
-		"@skysa/eslint-config": "1.2.0",
+		"@skysa/eslint-config": "1.2.1",
 		"@types/node": "catalog:",
 		"@vitest/coverage-v8": "^5.1.2",
 		"eslint": "^10.16.0",

@@ -980,8 +980,8 @@ The comments as they stood just before the first were removed can be read at com
 
 <a id="hardening-adoption"></a>
 **The rules switched on.**
-The kit's 1.2.0 is pinned, and the `hardening` option in `eslint.config.js` switches its three rules on.
-- The pin is 1.2.0 in every manifest at once (`apps/web/tests/kitVersion.test.ts`), and `setTimer`, `sleep`, `afterThis` and `useLatest` are imported from `@skysa/client`, which needs no allow-list entry.
+The kit's 1.2.1 is pinned, and the `hardening` option in `eslint.config.js` switches its three rules on.
+- The pin is 1.2.1 in every manifest at once (`apps/web/tests/kitVersion.test.ts`), and `setTimer`, `sleep`, `afterThis` and `useLatest` are imported from `@skysa/client`, which needs no allow-list entry.
 - The effect allow-list is `apps/web/src/framework/time.tsx`, `registered.ts` and `modal.ts`.
 - The timer allow-list is `apps/web/src/framework/clock.ts` alone, for `yieldToMain`'s `MessageChannel`, which the kit's rule refuses in any use; its `browserClock` is built on the kit's `setTimer`.
 - Each rule's hint points at where the fix lives: the effects rule's at the framework and this section, the comments rule's at this section; the timers rule's starts "Import setTimer, sleep or afterThis from @skysa/client", the kit's suggestion, and adds the framework's `Clock`.
@@ -1688,7 +1688,7 @@ Phase 2 is sync (§10), in milestones of its own:
 1. the framework (`apps/web/src/framework/`): done;
 2. every effect and timer moved onto it, or designed away: done;
 3. the knowledge in comments recorded here, in test names and in names, and then the comments removed: done;
-4. the kit's rules switched on with `@skysa/eslint-config` 1.2.0 pinned ([how](#hardening-adoption)): done.
+4. the kit's rules switched on with `@skysa/eslint-config` 1.2.1 pinned ([how](#hardening-adoption)): done.
 
 Phase 3, later:
 - full-word or spoken recall checks;
