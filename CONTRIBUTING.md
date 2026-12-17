@@ -42,16 +42,21 @@ What a change is expected to carry:
   release is cut.
 - **A reason for any new dependency**, in the pull request description, and its licence. Anything
   that reaches the shipped bundle must be MIT, Apache-2.0 or ISC.
-- **A doc comment says what the code promises, in one to five lines.** It sits on the declaration
-  it describes. History and reasoning go in `docs/ARCHITECTURE.md` or the pull request, and the
-  comment links them by anchor (`docs/ARCHITECTURE.md#sync`). Older comments run longer; shorten
-  one when you are changing what it describes.
+- **Comments in product code take the few forms in
+  [`docs/ARCHITECTURE.md#hardening`](docs/ARCHITECTURE.md#hardening).** One short doc comment on an
+  export says what its name and types cannot. Reasons, and facts about browsers, libraries and
+  formats, go in `docs/ARCHITECTURE.md`, cited by a line of its own above the declaration
+  (`// docs/ARCHITECTURE.md#sync`); behaviour goes in a test's name.
+- **React's effect hooks and timers only through `apps/web/src/framework/`.** A value worked out
+  from state is derived in render, and time is the framework's hooks or a `setTimer` port.
 - **Docs are one sentence per line**, so a diff shows the sentence that changed.
 - **No `let`, no loops, no mutation** outside tests; the lint rules say so. The few loops kept (a
-  byte scan where recursion would go too deep) sit behind a disable comment that says why. Each
-  workaround has one helper: a value that changes is a `cell()` from the kit's `@skysa/storage`,
-  a set of listeners is `createEmitter` or `createStore` from the kit's `@skysa/client`, and the
-  latest prop inside a callback is `useLatest` (`apps/web/src/hooks/`).
+  byte scan where recursion would go too deep) sit behind an `eslint-disable` that names its rules,
+  never a `skysa/` one, and gives its reason after `--`. Each workaround has one helper: a value
+  that changes is a `cell()` from the kit's `@skysa/storage`, a set of listeners is
+  `createEmitter` or `createStore` from the kit's `@skysa/client`, and the latest prop inside a
+  callback is read through `useLatest`'s one stable getter (`apps/web/src/framework/kit.ts`, until
+  the pin moves to the kit's 1.2.0, which exports it).
 
 The hard rules in [`CLAUDE.md`](CLAUDE.md) apply to everyone, not only to the assistant.
 
