@@ -68,7 +68,7 @@ export { addDays, daysBetween, localDay } from './day.js';
 
 export { dailyCalendar, type DailyCalendar } from './calendar.js';
 
-export { isLearnt, learningPass } from './practice/learn.js';
+export { isLearned, learningPass } from './practice/learn.js';
 
 export {
 	type ActivityWrite,

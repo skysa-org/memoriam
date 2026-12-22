@@ -22,8 +22,8 @@ const Passage = () => {
 	const navigate = useNavigate();
 	const group = t('shell.commands.group.passage');
 	useCommand({
-		id: 'passage.practise',
-		label: t('shell.commands.practisePassage'),
+		id: 'passage.practice',
+		label: t('shell.commands.practicePassage'),
 		group,
 		enabled: typeof passage === 'object' && passage !== null,
 		run: () => void navigate({ to: '/practice/$id', params: { id } }),
@@ -60,7 +60,7 @@ const Passage = () => {
 				>
 					<Icon name="back" />
 				</Link>
-				<h1>{passage.title}</h1>
+				<h1 className="passage-title">{passage.title}</h1>
 				<Link
 					to="/edit/$id"
 					params={{ id: passage.id }}
@@ -82,23 +82,25 @@ const Passage = () => {
 					<Icon name="trash" />
 				</button>
 			</header>
-			{passage.reference !== undefined && (
-				<p className="passage-reference">{passage.reference}</p>
-			)}
-			{measure !== undefined && measure.mastery > 0 && (
-				<p className="passage-measure">
-					<MasteryBar measure={measure} />
-				</p>
-			)}
-			<Link
-				to="/practice/$id"
-				params={{ id: passage.id }}
-				className="button primary passage-practise"
-			>
-				<Icon name="play" />
-				{t('passage.practise')}
-			</Link>
-			<ChunkedText source={passage.source} />
+			<div className="passage-layout">
+				<aside className="card passage-side" aria-label={t('passage.about')}>
+					{passage.reference !== undefined && <p>{passage.reference}</p>}
+					{measure !== undefined && measure.mastery > 0 && (
+						<MasteryBar measure={measure} />
+					)}
+					<Link
+						to="/practice/$id"
+						params={{ id: passage.id }}
+						className="button primary large"
+					>
+						<Icon name="play" />
+						{t('passage.practice')}
+					</Link>
+				</aside>
+				<div className="passage-words">
+					<ChunkedText source={passage.source} />
+				</div>
+			</div>
 		</main>
 	);
 };

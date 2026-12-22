@@ -1,7 +1,7 @@
 /* ---- The command palette ------------------------------------------------ */
 
 /* Fixed to the viewport, above the notices and below a dialog. Near the top
-   rather than centred: the list grows downwards, and a centred dialog would
+   rather than centered: the list grows downwards, and a centered dialog would
    move its own field as it does. */
 .palette-backdrop {
 	position: fixed;
@@ -10,26 +10,26 @@
 	display: flex;
 	justify-content: center;
 	align-items: flex-start;
-	padding: 4rem var(--gutter) var(--space-l);
-	background: rgb(0 0 0 / 35%);
+	padding: min(4rem, 10vh) var(--gutter) var(--space-l);
+	background: rgb(10 10 30 / 0.45);
 	animation: dim-in var(--duration-l) var(--ease-out);
 }
 
 .palette {
 	display: flex;
 	flex-direction: column;
-	width: min(32rem, 100%);
-	max-height: min(24rem, calc(100dvh - 6rem));
+	width: min(36rem, 100%);
+	max-height: min(28rem, 80dvh);
 	overflow: hidden;
 	border: 1px solid var(--border);
-	border-radius: var(--radius-m);
-	background: var(--bg);
+	border-radius: var(--radius-l);
+	background: var(--surface-raised);
 	box-shadow: var(--shadow-xl);
 }
 
 .palette-field {
 	flex: none;
-	padding: var(--space-m);
+	padding: var(--space-l);
 	font: inherit;
 	/* 16px at least, so iOS does not zoom in on it. */
 	font-size: max(var(--text-body), var(--text-field-floor));
@@ -50,7 +50,7 @@
 	flex: 1 1 auto;
 	overflow-y: auto;
 	margin: 0;
-	padding: var(--space-2xs);
+	padding: var(--space-s);
 	list-style: none;
 }
 
@@ -64,7 +64,7 @@
 	display: flex;
 	align-items: baseline;
 	gap: var(--space-s);
-	padding: var(--space-s);
+	padding: var(--space-s) var(--space-m);
 	font-size: var(--text-body);
 	border-radius: var(--radius-s);
 	color: var(--fg);
@@ -74,7 +74,7 @@
 /* The highlight follows the keyboard, so it is on the row rather than on
    `:hover`: with both, the mouse and the arrows would light two rows at once. */
 .palette-row.active {
-	background: var(--surface);
+	background: var(--brand-wash);
 }
 
 .palette-row[aria-disabled='true'] {

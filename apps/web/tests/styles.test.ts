@@ -78,6 +78,9 @@ describe('the stylesheet', () => {
 		...[1, 2, 3].map((heat) => `.passage-missed[data-heat='${String(heat)}']`),
 		...[1, 2, 3, 4].map((level) => `.heatmap-cell[data-level='${String(level)}']`),
 		'.heatmap-cell[data-kept]',
+		'.week-dot[data-practiced]',
+		'.week-dot[data-kept]',
+		'.app:has(> .practice) > .nav-bar',
 	])('draws %s', (selector) => {
 		expect(withoutComments(allStyles())).toContain(selector);
 	});
@@ -91,7 +94,7 @@ describe('the stylesheet', () => {
 	});
 
 	// A name nobody declares is no error to a browser: the rule just goes away,
-	// and the corner goes square or the colour goes without a word.
+	// and the corner goes square or the color goes without a word.
 	it('uses only variables that are declared', () => {
 		const declaredIn = (css: string): Set<string | undefined> =>
 			new Set([...css.matchAll(/(--[\w-]+)\s*:/g)].map((match) => match[1]));
@@ -107,9 +110,63 @@ describe('the stylesheet', () => {
 		expect(used.filter((name) => STEP.test(name) && !tokens.has(name))).toEqual([]);
 	});
 
+	// Said by the tokens alone, so a color changed there is held to it whatever
+	// it is drawn on: WCAG AA for words, in both themes.
+	it.each(['light', 'dark'] as const)('keeps words readable on every surface, %s', (theme) => {
+		const [light = '', dark = ''] = tokensCss().split(
+			/@media \(prefers-color-scheme: dark\) \{\s*:root/
+		);
+		const hexes = (css: string) =>
+			[...css.matchAll(/--([\w-]+):\s*(#[0-9a-f]{6});/gi)].map(
+				(match) => [match[1] ?? '', match[2] ?? ''] as const
+			);
+		const { brand, onBrand } = loadBrand(DEFAULT_BRAND).colors[theme];
+		const color = new Map([
+			...hexes(light),
+			...(theme === 'dark' ? hexes(dark) : []),
+			['brand', brand] as const,
+			['on-brand', onBrand] as const,
+		]);
+		const luminance = (name: string): number => {
+			const [r = 0, g = 0, b = 0] = [1, 3, 5].map((at) => {
+				const part = parseInt((color.get(name) ?? '').slice(at, at + 2), 16) / 255;
+				return part <= 0.04045 ? part / 12.92 : ((part + 0.055) / 1.055) ** 2.4;
+			});
+			return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+		};
+		const contrast = (one: string, two: string): number => {
+			const [low = 0, high = 0] = [luminance(one), luminance(two)].sort((a, b) => a - b);
+			return (high + 0.05) / (low + 0.05);
+		};
+		const pairs = [
+			...['fg', 'muted', 'brand', 'bad', 'ok'].flatMap((words) =>
+				['bg', 'surface-raised'].map((on) => [words, on] as const)
+			),
+			['fg', 'surface'] as const,
+			['muted', 'surface'] as const,
+			['on-brand', 'brand'] as const,
+		];
+
+		expect(pairs.filter(([words, on]) => !(contrast(words, on) >= 4.5))).toEqual([]);
+	});
+
+	// The browser's own bars and the splash screen meet the page without a seam.
+	it("paints the browser's bars the page's own color", () => {
+		const { light, dark, background } = loadBrand(DEFAULT_BRAND).colors;
+		const pages = [...tokensCss().matchAll(/--bg:\s*(#[0-9a-f]{6})/gi)].map(
+			(match) => match[1]
+		);
+
+		expect([light.theme, dark.theme, background].map((each) => each.toLowerCase())).toEqual([
+			pages[0],
+			pages[1],
+			pages[0],
+		]);
+	});
+
 	// The defaults stand in for the brand's stylesheet, so they are the default
-	// brand's own colours, and change with it.
-	it("defaults the brand's colours to the default brand's", () => {
+	// brand's own colors, and change with it.
+	it("defaults the brand's colors to the default brand's", () => {
 		const brand = loadBrand(DEFAULT_BRAND);
 		const defaults = [...tokensCss().matchAll(/--(on-)?brand:\s*(#[0-9a-f]{6})/gi)].map(
 			(match) =>

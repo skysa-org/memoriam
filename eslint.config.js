@@ -111,7 +111,7 @@ export default skysa({
 				'apps/api/src/**/*.{ts,tsx}',
 				'packages/core/src/**/*.{ts,tsx}',
 			],
-			ignores: ['apps/web/src/i18n/en/**'],
+			ignores: ['apps/web/src/i18n/en-US/**'],
 			directives: ['^docs/ARCHITECTURE\\.md#[a-z0-9-]+$'],
 			hint: 'Record it in docs/ARCHITECTURE.md, a test name or a name (docs/ARCHITECTURE.md#hardening).',
 		},

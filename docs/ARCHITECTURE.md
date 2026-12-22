@@ -4,7 +4,7 @@ This is the design record, and the source of truth for what Memoriam is built fr
 If a change departs from it, the same pull request amends it.
 `docs/research.md` holds the evidence behind the practice and scheduling decisions; this file says how they are built.
 
-Memoriam is built on the foundations of skysa-notes (same organisation, same licence).
+Memoriam is built on the foundations of skysa-notes (same organization, same license).
 It uses skysa-notes' stack, conventions and much of its shell code, ported selectively.
 Where a section says "as skysa-notes", that project's `docs/ARCHITECTURE.md` has the longer reasoning; for sync and the Worker (§10) and the build (§8), which moved from it to the shared kit, the kit's has it.
 
@@ -19,7 +19,7 @@ Code cites with one line of its own above the declaration it explains, such as `
 
 | Topic | Decision |
 |---|---|
-| What it is | A local-first PWA for learning passages of text by heart (poems, speeches, scripture, creeds, anything) and keeping them learnt |
+| What it is | A local-first PWA for learning passages of text by heart (poems, speeches, scripture, creeds, anything) and keeping them learned |
 | Core interaction | Show one short chunk. The user types the first letter of each word. Words are hidden progressively across levels until the chunk is recalled from nothing |
 | Stack | As skysa-notes: a pnpm monorepo (`apps/web`, `packages/core` and `apps/api`), strict TypeScript, its functional ESLint rules (the shared kit's `@skysa/eslint-config` now, with its TypeScript and Prettier settings), Vite + React + TanStack Router + Dexie + vite-plugin-pwa, zod, Vitest, changesets |
 | Storage | The markdown string is the only source of truth, held byte for byte in IndexedDB. Real `.md` files exist in zip exports, and on a storage provider where the library syncs |
@@ -28,7 +28,7 @@ Code cites with one line of its own above the declaration it explains, such as `
 | Grading | Fully automatic, from misses, hints and hesitations. The user does not grade themselves |
 | A wrong key | Shows the correct word at once, in red. The user then types its letter, and it counts as one miss |
 | Rewards | Moderate, and informational rather than controlling (`docs/research.md` §5): a forgiving streak, mastery and memory health per passage, a due queue, an activity heat map, milestone badges. Quiet mode hides the streak and badges; the counting of both continues |
-| Licence | AGPL-3.0-only, with a CLA (§13) |
+| License | AGPL-3.0-only, with a CLA (§13) |
 | Effects | React's effect hooks are called only inside the framework's narrow named hooks ([Hardening](#hardening)) |
 | Timers | Every timer goes through one timer module, and code that needs time is handed a `setTimer` port ([Hardening](#hardening)) |
 | Comments | Product code keeps only directives, a JSDoc on an export, a vendor-docs URL and a one-line citation of this file; the knowledge goes here, into test names and into names ([Hardening](#hardening)) |
@@ -38,7 +38,7 @@ Code cites with one line of its own above the declaration it explains, such as `
 
 **Any text.** A passage has a title, an optional source or reference ("Psalm 23, ESV", "Hamlet III.i"), optional tags, and a body.
 
-**Structure is kept.** Line breaks and stanzas are kept, because they are part of what is learnt.
+**Structure is kept.** Line breaks and stanzas are kept, because they are part of what is learned.
 
 **Words.** A word is a run of letters, marks and digits.
 An apostrophe between letters (`don’t`, `shepherd’s`) or a point or comma between digits (`3.14`, `1,000`) holds it together.
@@ -72,7 +72,7 @@ A property escape answers the same wherever the character is assigned.
 **Scripts.** Any script whose words are typed letter by letter works: Latin, Greek, Cyrillic, Hebrew, Arabic and others.
 Chinese, Japanese, Korean, Thai, Lao, Khmer, Myanmar and Tibetan are typed through an input method that composes characters, and have no first letter to type.
 Their words are shown as text between the words that are typed.
-They are not supported in v1, and the editor says so when a passage has none of the words it can practise.
+They are not supported in v1, and the editor says so when a passage has none of the words it can practice.
 
 <a id="files"></a><a id="s3"></a>
 ## 3. Files
@@ -111,16 +111,16 @@ He makes me lie down in green pastures.
 
 **The body is plain text, not markdown:**
 - A blank line separates sections: stanzas or paragraphs.
-- A line starting with `#` labels a section and is not practised.
+- A line starting with `#` labels a section and is not practiced.
   Where two labels come together before any line, the later one names the section (`passage/text.ts`).
 - `*emphasis*`, `**emphasis**` and `_emphasis_` markers are kept in the file but are neither shown nor typed.
   A run of `*` or `_` with a space or the line's edge on both sides is not a marker, and is shown: the `* * *` that parts two stanzas.
 
-**A chunk's entry** holds `level` (0 to 5); once learnt, `due` and `learnt`, the day it was first learnt, which a lapse does not change; after its first review, the FSRS fields `stability`, `difficulty`, `reps` and `lapses`; `reviewed`, when it was last practised; and `misses`, a count per word.
+**A chunk's entry** holds `level` (0 to 5); once learned, `due` and `learned`, the day it was first learned, which a lapse does not change; after its first review, the FSRS fields `stability`, `difficulty`, `reps` and `lapses`; `reviewed`, when it was last practiced; and `misses`, a count per word.
 A field the app does not know is kept as it was.
 
 **Chunk keys:**
-- 7 characters of base32 from a synchronous 53-bit hash (cyrb53) of the chunk's normalised words.
+- 7 characters of base32 from a synchronous 53-bit hash (cyrb53) of the chunk's normalized words.
   The alphabet is Crockford's, lowercased, so no `i`, `l`, `o` or `u` to misread.
 - A key always starts with a letter, so YAML never reads it as a number.
 - A repeated chunk, such as a refrain, gets an occurrence suffix: `k3fq9ma.2`.
@@ -129,7 +129,7 @@ A field the app does not know is kept as it was.
 **What a key is made from** (`keyText` in `passage/chunk.ts`, `shortKey` in `hash.ts`, pinned in `packages/core/tests/hash.test.ts` and `packages/core/tests/passage/chunk.test.ts`):
 - The chunk's words in NFC, lowercased, with `'`, `’` and `ʼ` read as one apostrophe, joined by single spaces, punctuation left out.
   So a comma added or a capital fixed is the same chunk and keeps its progress, and a word changed is another.
-- cyrb53 runs over UTF-16 code units, as the original does; that is stable because the text is normalised first.
+- cyrb53 runs over UTF-16 code units, as the original does; that is stable because the text is normalized first.
 - A key is a letter, then six characters of base 32: about 34 bits.
 - A second chunk with the same key, whether a refrain or a collision, takes `.2`, `.3` and on, by how many came before.
 - The hash is synchronous because keys are worked out while a passage is read, and short because a person reads them in the file.
@@ -158,7 +158,7 @@ A change there is a new chunker, not a fix.
 - Floats are rounded to two places, and the rounded value in the file is the truth, so devices agree.
 - `misses` counts misses per word, comma-separated.
 - Read leniently, since any tool may have edited the file:
-  - a field the app does not recognise as its own (a newer build's) is kept;
+  - a field the app does not recognize as its own (a newer build's) is kept;
   - a field of the wrong shape (`level: 9`) is passed over, and the next pass rewrites it;
   - an entry that is not a mapping is kept as it is.
 - A field this build knows is written in a fixed order, and a field with no value is left out rather than written as `null` (`progress/codec.ts`).
@@ -166,13 +166,13 @@ A change there is a new chunker, not a fix.
 <a id="progress-fields"></a>
 **Fields** of a chunk's entry (`ChunkProgress`, pinned in `packages/core/tests/progress/codec.test.ts`):
 - `level`: how far the chunk has faded, from 0 (every word shown) to 5 (`MAX_LEVEL`, bare).
-- `due`: the local day it is next due, `YYYY-MM-DD`, once learnt.
-- `learnt`: the local day it was first learnt, kept through lapses, from which a passage is counted as held.
+- `due`: the local day it is next due, `YYYY-MM-DD`, once learned.
+- `learned`: the local day it was first learned, kept through lapses, from which a passage is counted as held.
 - `stability`: FSRS stability, in days, to two places.
 - `difficulty`: FSRS difficulty, from 1 to 10, to two places.
-- `reps`: reviews since the chunk was learnt.
+- `reps`: reviews since the chunk was learned.
 - `lapses`: reviews at which it was forgotten.
-- `reviewed`: when it was last practised, an ISO instant in UTC, from which FSRS counts the days since.
+- `reviewed`: when it was last practiced, an ISO instant in UTC, from which FSRS counts the days since.
 - `misses`: misses for each of its words in order, as one comma-separated string.
 
 **Writes:**
@@ -223,7 +223,7 @@ Recovery alone is therefore no evidence, and taking a paragraph for frontmatter 
 - The rule for the list is a word nobody begins a sentence with.
   `permalink`, `cssclass`, `sidebar_position` and `pubDate` are on it; `summary`, `description`, `author`, `date`, `category`, `keywords` and `draft` are not, since each is also the first word of an ordinary note.
   Measured on twenty realistic note openings with a genuine YAML error, the list swallows none, where one with those seven swallowed seven; it rescues seventeen of twenty malformed blocks from real tools, where the wider list rescued fourteen.
-- Matching is exact, so `Summary:` is prose; a capitalised spelling must never be added.
+- Matching is exact, so `Summary:` is prose; a capitalized spelling must never be added.
 - Within a repaired block, a blank line followed by a sentence that is not YAML means the fence was never closed, and the whole file is body, where the user can see it and fix the fence.
   A line YAML could have meant (a continuation, a comment, a list item, the end of a flow collection, or anything shaped `key:`, spaces in the key included, as Obsidian's `date created:`) is not prose.
   A single word is not a sentence (`url:http://example.com` with its space left out), and nor is a template tag (`<% tp.file.cursor() %>`, `{{date}}`).
@@ -283,7 +283,7 @@ An id the app declined, such as a numeric Zettelkasten `id: 202409141302`, is th
 - A value an anchor names, or an alias reads, is not changed: a new title under `title: &t a` would change `other: *t` too, and deleting it would leave an alias `yaml` refuses to write.
 - The `yaml` document is the library's own object to mutate, as its `set` and `delete` do; the two `eslint-disable-next-line functional/immutable-data` lines in `write.ts` are for that, and for shaping a node `createNode` has just made.
   The fix they imply is the library's: an immutable editing API.
-- The block keeps the file's line ending ([below](#line-endings)), and the body goes through untouched: it is not a normaliser, and a passage nobody edited comes back byte for byte.
+- The block keeps the file's line ending ([below](#line-endings)), and the body goes through untouched: it is not a normalizer, and a passage nobody edited comes back byte for byte.
   A file gaining frontmatter for the first time gets a blank line after the closing fence; one that had a block keeps the separator it had.
 
 <a id="line-endings"></a>
@@ -320,7 +320,7 @@ A passage's file name is a slug of its title, and `id` is its identity, so renam
 
 **`activity-YYYY.md`.** Its frontmatter has two maps:
 - `days`, keyed `YYYY-MM-DD~<deviceId>`, giving `{ words, passes, reviews, started, ms }`.
-  `started` counts the words of chunks practised for the first time that day: what the cap on new words is measured against, summed over every device's line for the day;
+  `started` counts the words of chunks practiced for the first time that day: what the cap on new words is measured against, summed over every device's line for the day;
 - `badges`, giving the date each was earned.
   A badge already there keeps its date; across files and devices, the earliest date wins.
 
@@ -331,7 +331,7 @@ Each day key has exactly one writing device, so two devices' copies can be merge
 - `words`: words typed;
 - `passes`: passes finished, learning or review;
 - `reviews`: chunks reviewed;
-- `started`: words in chunks practised for the first time;
+- `started`: words in chunks practiced for the first time;
 - `ms`: time spent typing, in milliseconds.
 
 A value that is not a non-negative number reads as 0.
@@ -426,10 +426,10 @@ The click only asks for the download, and some browsers have not begun reading w
 | 70–89% correct | The same level again, with the missed words shown once |
 | Below 70% | Down one level |
 
-A chunk is learnt after one clean pass at L5.
+A chunk is learned after one clean pass at L5.
 Practice of it stops for the session there.
 
-**Learnt, in the file.** A chunk is learnt once its entry has a `due` day.
+**Learned, in the file.** A chunk is learned once its entry has a `due` day.
 The learning pass that learns it sets `due` to the next day (`practice/learn.ts`), after a night's sleep (`docs/research.md` §1), and its FSRS card starts from its first review (§5).
 Until then, its entry holds only `level`, `reviewed` and `misses`.
 
@@ -451,7 +451,7 @@ A pure reducer (`practice/typing.ts`) turns each character plus a time into the 
 - A wrong one shows the correct word in red.
   The user must then type its letter, and it is one miss however many keys follow.
 - A slip onto an adjacent key, on a touch keyboard, is shown the same way but logged as a slip, not a miss.
-  Neighbours are worked out from where a phone puts the keys; QWERTY is the only layout so far.
+  Neighbors are worked out from where a phone puts the keys; QWERTY is the only layout so far.
 - 5 seconds idle on a word shows a faint outline of it, and 8 seconds the word itself.
   Either counts as a miss, and the word is still typed to go on.
   A hint can also be asked for.
@@ -464,11 +464,11 @@ A pure reducer (`practice/typing.ts`) turns each character plus a time into the 
 - A hint is only for a word not yet given away; a wrong key has shown it already.
 - The clock reaches the reducer as ticks, and a hint asked for is the next one, at once.
 - Each step says what it did (a sound, a buzz), for the screen to answer.
-- A slip's neighbours are worked out from a phone's layout (`practice/keyboard.ts`): each row's keys a key's width apart, the second row half a key in, the third a key and a half in, behind the shift key.
-  Keys whose centres are within 1.2 key widths are neighbours: side by side, and above or below on either side.
+- A slip's neighbors are worked out from a phone's layout (`practice/keyboard.ts`): each row's keys a key's width apart, the second row half a key in, the third a key and a half in, behind the shift key.
+  Keys whose centers are within 1.2 key widths are neighbors: side by side, and above or below on either side.
 
 **First letters.** A word's first letter is its first letter or digit, case-folded and with diacritics removed.
-Ligatures (æ, œ) and ß are folded, final sigma and Hebrew final forms are normalised.
+Ligatures (æ, œ) and ß are folded, final sigma and Hebrew final forms are normalized.
 Punctuation and symbols are never typed.
 
 **After a pass,** the user repairs only the lines that had misses, until each is clean once.
@@ -499,15 +499,15 @@ A line with no word to type (`* * *`, a line in a script that has none) is shown
 - desired retention 0.90 by default, with presets of 0.85, 0.90 and 0.95;
 - longest interval 365 days.
 
-A chunk gets its card when it is learnt: learnt means its entry has a `due`.
+A chunk gets its card when it is learned: learned means its entry has a `due`.
 Its first review is the next day.
-An entry with a `due` and no `stability` is a card not yet reviewed, so a chunk learnt in one build is reviewed in another without a migration.
+An entry with a `due` and no `stability` is a card not yet reviewed, so a chunk learned in one build is reviewed in another without a migration.
 `due` is a local day; ts-fsrs is given that day's noon, and a review is never due sooner than tomorrow.
 
 <a id="local-days"></a>
-**Days** (`packages/core/src/day.ts`, pinned in `packages/core/tests/day.test.ts`) are the user's own, in local time, spelt `YYYY-MM-DD`: a chunk is due on a day, and practice is counted by the day, wherever midnight falls in UTC.
+**Days** (`packages/core/src/day.ts`, pinned in `packages/core/tests/day.test.ts`) are the user's own, in local time, spelled `YYYY-MM-DD`: a chunk is due on a day, and practice is counted by the day, wherever midnight falls in UTC.
 - A day is moved through its noon, so no change of clocks moves it onto another day; the same holds for the noon ts-fsrs is given (`schedule/fsrs.ts`).
-- `reviewed` is where FSRS counts the days since a review from, and a chunk learnt and not yet reviewed has no `stability`: a new card, whose first review is its first rating.
+- `reviewed` is where FSRS counts the days since a review from, and a chunk learned and not yet reviewed has no `stability`: a new card, whose first review is its first rating.
 - What the store works out for the day (the plan, the rewards, the backup reminder, in `store/schedule.ts`, `store/rewards.ts` and `store/backup.ts`) is worked out again when the date turns, so a page left open past midnight shows the new day.
 
 **Reviews:**
@@ -529,11 +529,11 @@ An entry with a `due` and no `stability` is a card not yet reviewed, so a chunk 
 **A day's session** (`packages/core/src/schedule/session.ts`, `apps/web/src/practice/tasks.ts`):
 1. Due reviews, a passage's together, the passage with the lowest predicted recall first.
 2. Relearning.
-3. Chunks begun on an earlier day and not yet learnt.
+3. Chunks begun on an earlier day and not yet learned.
 4. New chunks, in passage order, while the words begun today (`started`, §3) stay within the cap: 50 a day by default.
    A day that has begun nothing yet may always begin one chunk, however long.
-5. After each new chunk is learnt, a link pass: the last line of the chunk before it, then the new chunk, when the one before is learnt.
-6. At the end, a run through each section learnt in, from its start to the last chunk learnt there, keeping to the last 150 words or so (a rolling window, from a chunk's start).
+5. After each new chunk is learned, a link pass: the last line of the chunk before it, then the new chunk, when the one before is learned.
+6. At the end, a run through each section learned in, from its start to the last chunk learned there, keeping to the last 150 words or so (a rolling window, from a chunk's start).
 7. A summary.
 
 Link passes and runs are bare, at L5, and not graded: they add to the day's activity and change no chunk's progress.
@@ -543,13 +543,13 @@ Link passes and runs are bare, at L5, and not graded: they add to the day's acti
 - Reviews come a passage at a time, the passage whose least likely remembered chunk is least likely first; a chunk with no recall to predict counts as 1.
 - New chunks are taken from passages already begun, then from the rest, each lot in the order the passages were added.
 - New chunks are taken strictly in that order: once the next one would go over the cap, a smaller one further on waits its turn.
-- The link pass and the run through a section are worked out as the session goes (`linkSpan`, `runSpan`), since they hang on what is learnt in it.
+- The link pass and the run through a section are worked out as the session goes (`linkSpan`, `runSpan`), since they hang on what is learned in it.
 
 The session is planned once, when it starts.
 Each pass is recorded as it ends, and the session adds its own tasks (links, relearning, runs) as it goes.
 
-**A passage's own practice.** Practising from a passage's page plans that passage alone: what is due in it, then every chunk not yet learnt, whatever the day's cap.
-Once all of it is learnt, it can be run through whole, section by section, in runs of no more than 150 words.
+**A passage's own practice.** Practicing from a passage's page plans that passage alone: what is due in it, then every chunk not yet learned, whatever the day's cap.
+Once all of it is learned, it can be run through whole, section by section, in runs of no more than 150 words.
 
 **Settings** are kept per device in `prefs`, like the typist's pace, each one of a few choices: desired retention (0.85, 0.90, 0.95), new words a day (20, 30, 50, 80, 120), the longest interval (90, 180, 365 days), and whether a slip on a touch keyboard is forgiven.
 A value that is none of the choices reads as the default.
@@ -573,12 +573,12 @@ Today shows each as a bar: the reviews done today out of those done and still du
   Today is never missed: it is not over.
 - A streak that begins on or after 2026-12-01 starts with one freeze already banked.
   A short streak is easy to lose, and slack at the start is what helps people keep going (`docs/research.md` §5).
-  A streak that began before that day is left as it was: the freeze comes when the next streak begins, and the days already practised are not rewritten.
-- Each 7 days practised in a row earns another freeze, and at most 2 are held.
+  A streak that began before that day is left as it was: the freeze comes when the next streak begins, and the days already practiced are not rewritten.
+- Each 7 days practiced in a row earns another freeze, and at most 2 are held.
   A freeze is spent by itself on a day missed.
-- A day missed with no freeze to spend can be mended within the 2 days after it by a day of twice the usual practice: words typed at least double the median of the 28 practised days before the miss, and at least 40.
+- A day missed with no freeze to spend can be mended within the 2 days after it by a day of twice the usual practice: words typed at least double the median of the 28 practiced days before the miss, and at least 40.
   Until the window closes, the streak stands and Today says how to keep it.
-  Once it closes unmended, the streak is the days practised since.
+  Once it closes unmended, the streak is the days practiced since.
 - An optional weekly rest day neither counts nor breaks it.
 - There is no guilt messaging: a repair is offered as a way to carry on, never as a loss.
 
@@ -590,35 +590,35 @@ It needs nothing stored, so it syncs as the activity files do.
 - The days are replayed in one loop over local `let` state owned by the call, under a block `eslint-disable` of `functional/no-let`, `functional/no-loop-statements` and `functional/immutable-data`.
   It keeps the web bundle within its size budget; the fix it implies is a fold as small, once the budget allows one.
 
-**Mastery %:** the share of a passage's words in chunks learnt and not since forgotten (a chunk relearning after a lapse does not count).
+**Mastery %:** the share of a passage's words in chunks learned and not since forgotten (a chunk relearning after a lapse does not count).
 
 **Memory health:** the mean predicted recall now (FSRS retrievability) of the chunks with a schedule, weighted by their words.
-A chunk learnt and not yet reviewed counts as 1.
+A chunk learned and not yet reviewed counts as 1.
 
 **Heat maps:**
-- practice by the day, 26 weeks of it, each day's words placed in a quarter of the days practised in view; days the streak kept without practice (a freeze, a repair, a rest day) are outlined;
+- practice by the day, 26 weeks of it, each day's words placed in a quarter of the days practiced in view; days the streak kept without practice (a freeze, a repair, a rest day) are outlined;
 - misses per word within a passage, underlined on its page, the darker the more often.
 
 <a id="heat-map-scale"></a>
-A practice day's cell is 0 for none, and otherwise 1 to 4 by the quarter of the days practised in view its words fall in, so a light week still shows its shape beside a heavy one (`rewards/heatmap.ts`, pinned in `packages/core/tests/rewards/heatmap.test.ts`).
+A practice day's cell is 0 for none, and otherwise 1 to 4 by the quarter of the days practiced in view its words fall in, so a light week still shows its shape beside a heavy one (`rewards/heatmap.ts`, pinned in `packages/core/tests/rewards/heatmap.test.ts`).
 
 **Badges** (`rewards/badges.ts`), each earned once:
-- first passage learnt (every chunk learnt);
+- first passage learned (every chunk learned);
 - first passage mastered (every chunk at a stability of 21 days or more);
-- words learnt across the library: 100, 500, 1,000, 5,000;
+- words learned across the library: 100, 500, 1,000, 5,000;
 - streaks of 7, 30, 100 and 365 days, dated the day each length was reached;
-- a passage held for 30, 90 and 365 days: every chunk learnt, none relearning or overdue, counted from the day its last chunk was first learnt (`learnt`, §3).
+- a passage held for 30, 90 and 365 days: every chunk learned, none relearning or overdue, counted from the day its last chunk was first learned (`learned`, §3).
   A passage that falls behind and catches up again is held from where it was: forgiving, like the streak;
 - word perfect: a run through a whole passage without a miss, earned by the pass itself;
-- a comeback, practising again after a week or more without, framed as a welcome.
+- a comeback, practicing again after a week or more without, framed as a welcome.
 
 Every other badge is derived from the state it describes.
 The app writes each one derived and not yet recorded into this year's activity file, and says so in a small notice that goes by itself.
 
-**Celebrations** are small: a check that pops when a chunk is learnt, and the badge notice.
+**Celebrations** are small: a check that pops when a chunk is learned, and the badge notice.
 Both keep still under `prefers-reduced-motion`.
 
-**Progress screen:** the streak and freezes, the practice heat map, totals (words and passages learnt, minutes, passes), each passage's mastery and health, and every badge, earned or how to earn it.
+**Progress screen:** the streak and freezes, the practice heat map, totals (words and passages learned, minutes, passes), each passage's mastery and health, and every badge, earned or how to earn it.
 
 **Quiet mode** (`rewards.quiet` in `prefs`, off by default) hides the streak, its flame and the badges on Today, on Progress, in the notice when a badge is earned, and on a word-perfect run.
 The days are still counted, and a badge is still written down when it is earned, so turning it off shows them as they stand.
@@ -685,14 +685,14 @@ A day the streak kept without practice is not marked on the heat map while quiet
 
 **Recording a pass.** `recordPass` (`apps/web/src/store/practice.ts`) is one transaction:
 1. Read the row's current `source`, and cut it into chunks by its own `chunker`.
-2. If the chunk practised is no longer one of them (the words were edited meanwhile), refuse and say so.
-3. Fill gaps left by another tool (§3, "Writes"), then set the practised chunk's entry from what the file has for it now.
+2. If the chunk practiced is no longer one of them (the words were edited meanwhile), refuse and say so.
+3. Fill gaps left by another tool (§3, "Writes"), then set the practiced chunk's entry from what the file has for it now.
 4. Write the `progress` block back, in passage order, and nothing else of the file.
 5. Add the pass to today's line in `.memoriam/activity-YYYY.md` (row id `activity-YYYY`), made on the first pass of a year.
    If that file cannot be read, the pass is still recorded, and the user is told the day was not.
    `recordPass` then answers `activity: false`: the pass was recorded, but the day's activity file could not be added to.
 
-Two tabs practising at once therefore cannot overwrite each other: each changes only its own chunk's entry, in the file as it is when the write is made.
+Two tabs practicing at once therefore cannot overwrite each other: each changes only its own chunk's entry, in the file as it is when the write is made.
 
 **Export and import** (`apps/web/src/archive/`, on the Settings screen).
 Unless the library syncs, the only copy of it is the one in this browser, so a backup is a file the user keeps.
@@ -735,8 +735,8 @@ The split cut the single `styles.css` into slices in its own order, and the CSS 
 - **Spacing is steps where a step is near.**
   Padding, margins and gaps within two pixels of a `--space-*` step were snapped onto it, except where the exact size is the point.
   Kept as they are: the practice caret's 1px margin, which sets it a hair off the letters either side; and, further from any step, the 1.25rem inside a dialog and the error screen, and the palette's 4rem from the top.
-- **Brand defaults.** `--brand` and `--on-brand` have defaults there, the default brand's colours, under `:where(:root)`.
-  It weighs nothing, so the brand's stylesheet wins whichever loads first, and a page without it still has its colours.
+- **Brand defaults.** `--brand` and `--on-brand` have defaults there, the default brand's colors, under `:where(:root)`.
+  It weighs nothing, so the brand's stylesheet wins whichever loads first, and a page without it still has its colors.
   A test keeps them equal to `brand/brand.json`.
 
 **A newer build in another tab ends this one.**
@@ -796,7 +796,7 @@ A command is registered again only when what the palette shows of it changes (it
 - `Mod+K` opens the palette (`components/shell/CommandPalette.tsx`, ported from skysa-notes).
   It is the only chord: the screens are a tap away in the bar, and the chords a browser keeps for itself (`Mod+N`, `Mod+T`) cannot be taken.
 - `components/AppCommands.tsx` registers what can be done from anywhere: go to each screen, start today's practice, add a passage, export a backup.
-  A passage's page adds practising and editing that passage while it is open.
+  A passage's page adds practicing and editing that passage while it is open.
 
 <a id="chord-handling"></a>
 **How a chord is heard** (`apps/web/src/commands/`, pinned in `apps/web/tests/commandPalette.test.tsx` and `apps/web/tests/chord.test.ts`).
@@ -819,7 +819,7 @@ A shortcut is two things that must agree, what the app listens for and what it t
 **The registry** (`commands/registry.ts`, `commands/context.tsx`, pinned in `apps/web/tests/commandPalette.test.tsx`).
 Commands are registered by whoever owns the action, not collected in one place: leaving a practice run needs the pass recorded first, and what is pending is known only inside the practice screen.
 - The registry lives in a provider, not a module singleton: a test renders the app more than once in a file, and a registry outliving one render would carry one test's commands into the next.
-- The provider makes it with `useState`'s initialiser, not `useMemo`: both give one value for the life of the component, but React documents `useMemo` as a cache it may drop, and a registry dropped would take every registration with it.
+- The provider makes it with `useState`'s initializer, not `useMemo`: both give one value for the life of the component, but React documents `useMemo` as a cache it may drop, and a registry dropped would take every registration with it.
 - Declaring a command with no provider above does nothing, since a screen drawn on its own is not wrong to offer what it can do; reading the list with none throws, since that is a mistake ("says so rather than silently registering nothing").
 - Commands are kept by id, so registering the same command again replaces it rather than doubling it.
 - A hold on the chords is an object of its own, counted, so releasing one twice never releases somebody else's.
@@ -828,11 +828,11 @@ Commands are registered by whoever owns the action, not collected in one place: 
 - The hold is taken in the layout phase, not a passive effect, which React flushes after the commit: a keystroke could fall in the gap.
   The gap is near unreachable, since React flushes pending passive effects when a discrete event reaches its root listener, but closing it costs nothing.
 
-<a id="palette-behaviour"></a>
+<a id="palette-behavior"></a>
 **The palette** (`components/shell/CommandPalette.tsx`, pinned in `apps/web/tests/commandPalette.test.tsx`).
 It exists because a shortcut nobody can see is one nobody has: each row prints its chord, from the same registration the keyboard reads.
 - A row matches when every typed word appears somewhere in its label or group, in any order ("passage new" finds "New passage"); it is not fuzzy, since a list this size is read rather than searched.
-- Rows are sorted by group, then label: registration order is mount order, which changes as the user moves about, and rows that move cannot be learnt.
+- Rows are sorted by group, then label: registration order is mount order, which changes as the user moves about, and rows that move cannot be learned.
 - The cursor starts on the first row that can run, since commands that cannot run are shown on purpose, and Enter on a disabled first row did nothing; it rests unset until the user moves, because the resting place depends on the filtered list.
 - The highlight is an index, pulled back inside the list when a screen unmounting under the open palette takes its commands away, or Enter would run nothing.
 - The highlight is an `aria-activedescendant`, not the focus, so nothing scrolls it into view by itself; the active row is scrolled into view as it moves.
@@ -877,7 +877,7 @@ The notices are held above the screens, because the screen a delete was made on 
 
 <a id="passage-editor"></a>
 **The editor** (`components/PassageEditor.tsx`, pinned in `apps/web/tests/libraryScreens.test.tsx` and `apps/web/tests/cleanPasteScreen.test.tsx`).
-A passage is saved when the user says so, not as they type: it is practised from what was saved, and half an edit is not a passage anyone means to learn.
+A passage is saved when the user says so, not as they type: it is practiced from what was saved, and half an edit is not a passage anyone means to learn.
 - What editing began from is kept, so a save of the same passage in another tab meanwhile is not taken for a change made here.
 - Leaving with changes unsaved asks first, by Cancel, by the bar of screens, or by closing the tab.
   The blocker reads whether a save is leaving from a ref at the moment it is asked, which is after the save has begun to navigate, when state still says there are changes.
@@ -896,13 +896,25 @@ A browser with no `matchMedia` (jsdom, in every test) answers no to every query.
 <a id="icons-and-bars"></a>
 **Icons, the bar and the run's progress.**
 - The icons are drawn in the app (`components/Icon.tsx`), not installed: a package would be a dependency for a dozen conventional shapes.
-  Each is a path on a 24-unit grid, stroked in `currentColor`, so a button's colour and the dark theme reach it with no second rule: Today a sun rising over the horizon, the Library books on a shelf, Progress a rising bar chart, a streak a flame, a hint a light bulb, a badge a rosette on two ribbons, a freeze a snowflake.
-- The bar of screens (`components/shell/NavBar.tsx`) is across the bottom of a phone, within reach of a thumb, and across the top of a wider window.
+  Each is a path on a 24-unit grid, stroked in `currentColor`, so a button's color and the dark theme reach it with no second rule: Today a sun rising over the horizon, the Library books on a shelf, Progress a rising bar chart, a streak a flame, a hint a light bulb, a badge a rosette on two ribbons, a freeze a snowflake.
+- The bar of screens (`components/shell/NavBar.tsx`) is across the bottom of a phone, within reach of a thumb, and down the side of a wider window, where it also has the app's name and a button that opens the command palette.
   A passage's own screens and the editor belong to the Library, and the bar says so: it shows where a screen belongs, not only which one is open.
 - A long run's progress (`components/ui/RunProgress.tsx`, as skysa-notes') is a bar, with the file it is on under it, lightly.
   A path too long for its line is cut in the middle, keeping its last 24 code points whole (`KEPT_END`): its start says where the file is and its end which file it is.
   CSS cuts only the end of a line, so the path is two spans and only the first gives way; it is split by code point, so a character outside the BMP is never cut in half.
   The file's line is not live, since it changes faster than anyone could listen and the sentence above says how far the run has got, and a space holds the line so the buttons do not jump.
+
+<a id="us-english"></a>
+**US English, and nothing else** (2026-12-22, `tests/usEnglish.test.ts`).
+Comments, names, the catalog and these documents are spelled the American way: "color", "behavior", "learned", "practice" as a verb too.
+The app has one locale, `en-US`.
+The test reads every file in the repository for British spellings, and names the file and line.
+Three things keep theirs:
+- **What files already hold.**
+  A chunk's `learnt:` in a passage's frontmatter (§3) and the badge `first-learnt` in an activity file were written before this rule, and other devices, on older builds, read them.
+  Renaming either on disk would lose a user's progress or badge, so `progress/codec.ts` reads and writes `learnt:` and the code says `learned`.
+- **Words quoted**, such as the "traveller" of *Ozymandias*.
+- **The contributor agreements** (`CLA-*.md`), whose words people have agreed to.
 
 <a id="catalog-shape"></a>
 **The catalog's shape** (`i18n/catalog.ts`, `i18n/t.ts`, pinned in `apps/web/tests/i18n.test.tsx`).
@@ -922,15 +934,16 @@ The names of days and months come from the browser's own locale data (`Intl`), n
 A day, `YYYY-MM-DD`, is formatted at its noon in local time, the same day whatever the clocks do.
 A weekday's name by number takes 4 January 1970, a Sunday, plus the number.
 A moment is the time alone today, and the day with it before today.
-The examples the formats were written with, for 13 October 2026 at 14:32:
-- `weekday`: the long weekday name, which the comment showed as "Thursday": an example of the form, not that day's name, since 13 October 2026 is a Tuesday; `formatDay('2026-10-13', 'weekday')` gives "Tuesday", and `weekdayName(4)` gives "Thursday";
-- `medium`: "13 Oct 2026";
-- `short`: "Tue 13 Oct";
-- a moment before today: "13 Oct 2026, 14:32";
-- a moment today: "14:32".
+The locale is `en-US` (`LOCALE` in `i18n/t.ts`), the only one there is.
+For October 13, 2026, at 14:32, a Tuesday:
+- `weekday`: "Tuesday"; `weekdayName(4)` gives "Thursday";
+- `long`: "Tuesday, October 13";
+- `medium`: "Oct 13, 2026";
+- `short`: "Tue, Oct 13";
+- `initial`: "T";
+- a moment before today: "Oct 13, 2026, 2:32 PM";
+- a moment today: "2:32 PM".
 
-Those are en-GB's forms.
-The locale is `en`, which Node 22 and the browsers resolve to en-US, giving "Oct 13, 2026", "Tue, Oct 13", "Oct 13, 2026, 2:32 PM" and "2:32 PM"; a test that pins them settles which is meant.
 A browser's ICU may put a narrow no-break space (U+202F) before "PM" where Node 22 here puts an ordinary space, so an assertion should not pin that character.
 
 <a id="sample-passage"></a>
@@ -938,10 +951,23 @@ A browser's ICU may put a narrow no-break space (U+202F) before "PM" where Node 
 A blank line parts each verse, and a chunk never crosses one ([§3](#files)), so the first pass is the opening line.
 It is made as any new passage is, with the same details.
 
-<a id="size-budget-workaround"></a>
-**Owed: the empty screens' buttons borrow `practice-actions`.**
-On Today and in the Library, the buttons offered on an empty library are wrapped in `practice-actions`, the practice screen's class, because it already stacks buttons and the stylesheet's size budget (`allStyles` in `apps/web/scripts/size.mjs`) had no room for a rule of their own.
-That is a workaround: the fix is a class of the empty state's own, with the budget raised for it in the same pull request or room made elsewhere in the sheet.
+<a id="design"></a>
+**How it looks** (2026-12-22).
+- **Two voices.** The user's passages, their titles included, are in the serif `--font-text`; everything the app says is in the brand's sans.
+- **One thing to do first.** Each screen has at most one filled button, and Today opens on it: the passage practice begins with, and Start.
+- **Three frames, one markup**, chosen by the stylesheet alone: the bar of screens along the bottom up to 48rem, a rail of icons to 64rem, and a named rail beyond.
+  Cards take as many columns as fit, by their own least width and not by a breakpoint each.
+- **Practice has the window to itself.** The bar is hidden (`.app:has(> .practice)`), and the pass has its own way out, a bar of how far through the session is, and larger words.
+  They sit a share of the window's height from the top, and not in the middle, so they do not move when what is under them changes.
+  The buttons follow the words and are not fixed to the bottom, where an iPhone's keyboard would cover them.
+- **Controls** are at least 40px tall, and 44px under a finger (`--control`).
+- **Colors** hold WCAG AA for words in both themes, and the default brand's `theme` and `background` are the page's own color; `tests/styles.test.ts` checks both.
+
+<a id="word-shapes"></a>
+**Words as bars** (`components/WordShapes.tsx`).
+Today draws the first words of the part that is next as bars of their lengths, fading, as practice hides them; an empty screen draws a made-up line.
+The words themselves are never shown there: seeing them just before a review would be a prompt, and the recall would not count for as much (`docs/research.md`).
+The bars are hidden from a screen reader, which has the passage's title.
 
 <a id="hardening"></a>
 ### Hardening
@@ -960,7 +986,7 @@ The comments as they stood just before the first were removed can be read at com
   - one `/** JSDoc */` directly above an exported declaration or a member of an exported type, short, saying what the name and the types cannot;
   - a comment that is nothing but a vendor's documentation URL;
   - a one-line `// docs/ARCHITECTURE.md#…` citation alone above a module-level declaration, whose anchor exists.
-  The translator's notes in `apps/web/src/i18n/en/` are kept: they speak to whoever translates a string, not to the code.
+  The translator's notes in `apps/web/src/i18n/en-US/` are kept: they speak to whoever translates a string, not to the code.
 - **Why.** An effect or a timer patches a lifecycle or ordering problem and hides it, and the problem stays.
   A comment justifies a quick fix, goes stale, and nothing can check it.
 - **The rules are the shared kit's.** `skysa/no-effects`, `skysa/no-timers` and `skysa/no-comments`, switched on by the `hardening` option of `@skysa/eslint-config` from 1.2.0, which is pinned.
@@ -975,7 +1001,7 @@ The comments as they stood just before the first were removed can be read at com
   - a request's deadline is `AbortSignal.timeout`;
   - where time is the feature, the code is handed a `setTimer` port.
 - **Where the knowledge goes.** Reasons, and facts about browsers, libraries and formats, go in this document.
-  Behaviour goes in a test's name.
+  Behavior goes in a test's name.
   Meaning goes in names and types.
 
 <a id="hardening-adoption"></a>
@@ -985,7 +1011,7 @@ The kit's 1.2.1 is pinned, and the `hardening` option in `eslint.config.js` swit
 - The effect allow-list is `apps/web/src/framework/time.tsx`, `registered.ts` and `modal.ts`.
 - The timer allow-list is `apps/web/src/framework/clock.ts` alone, for `yieldToMain`'s `MessageChannel`, which the kit's rule refuses in any use; its `browserClock` is built on the kit's `setTimer`.
 - Each rule's hint points at where the fix lives: the effects rule's at the framework and this section, the comments rule's at this section; the timers rule's starts "Import setTimer, sleep or afterThis from @skysa/client", the kit's suggestion, and adds the framework's `Clock`.
-- The comment rule is narrowed to the three product trees, ignores `apps/web/src/i18n/en/`, where the translator's notes stay, and allows the citation through its `directives` option, as `^docs/ARCHITECTURE\.md#[a-z0-9-]+$`.
+- The comment rule is narrowed to the three product trees, ignores `apps/web/src/i18n/en-US/`, where the translator's notes stay, and allows the citation through its `directives` option, as `^docs/ARCHITECTURE\.md#[a-z0-9-]+$`.
   The owner chose both on 2026-12-17 over the kit's own default, which reads every code file, tests, scripts and configs included: the hardening is about product code, and a test's comments explain its case to whoever reads it.
 - What the lint cannot pass is suppressed per rule (`eslint . --suppress-rule skysa/<rule>`) into `eslint-suppressions.json`, which Prettier leaves alone, and `pnpm lint:prune` drops what is no longer needed.
   The migration left nothing to suppress, so the file is absent.
@@ -1041,7 +1067,7 @@ A service is a function `(deps) => stop`, started once at boot, rather than an e
   The prompt says it is updating meanwhile, and after ten seconds what else will do it.
   A tab still on a build from before this does not listen, and can still hold the take-over to the five minutes.
   Builds before the kit's called the channel `memoriam-update`, so a tab still on one of those does not hear a newer one either.
-- **Brand.** The name, colours, icons and fonts come from a `brand.json`: `apps/web/brand/` by default ("Memoriam", in indigo, on the system fonts), or the file `MEMORIAM_BRAND` names.
+- **Brand.** The name, colors, icons and fonts come from a `brand.json`: `apps/web/brand/` by default ("Memoriam", in indigo, on the system fonts), or the file `MEMORIAM_BRAND` names.
   The default is the app's, handed to the build (`DEFAULT_BRAND` in `pwaApp.ts`), and `tests/brand.app.test.ts` holds it to what is said here.
   The kit reads and checks the file, stopping a build with a brand that would install without its icon, and its JSON Schema is the kit's (`@skysa/pwa/brand.schema.json`).
   The default icons are drawn by `apps/web/brand/draw-icons.mjs`.
@@ -1067,7 +1093,7 @@ A service is a function `(deps) => stop`, started once at boot, rather than an e
     A library that syncs is not reminded: it is kept in the user's own storage as well.
 
 <a id="practice-reminder"></a>
-- **A daily reminder is a calendar file.** A PWA cannot schedule a local notification, and Web Push would need a server that then knows when someone practises.
+- **A daily reminder is a calendar file.** A PWA cannot schedule a local notification, and Web Push would need a server that then knows when someone practices.
   Settings offers a time and downloads an iCalendar file (`packages/core/src/calendar.ts`) for one daily event at that time, in floating local time, whose URL opens the app.
   The file is built in the browser, nothing is sent anywhere, and the user's own calendar app is what rings.
   <a id="calendar-file"></a>
@@ -1379,7 +1405,7 @@ The server is the authority on whether the connection this device's credential r
 - An old credential this device will not present again is signed out, best effort and silently, so its grant is not a device that is not one, and one more live key, until it idles out.
   Usually it is why the user is connecting again, and the server refuses it; offline, the grant idles out as it would have.
   The grant's id is asked of the server rather than assumed, so a credential filed under the wrong connection cannot sign out somebody else's.
-- Disconnecting with no credential finishes the job here, since the server cannot be asked; a connection already gone on the server, or a credential it no longer honours, is what was asked for.
+- Disconnecting with no credential finishes the job here, since the server cannot be asked; a connection already gone on the server, or a credential it no longer honors, is what was asked for.
 - The policy's word on a held connect code stands for an hour (`ASK_AGAIN_MS` in `sync/connectCode.ts`); a check that meets a limit or no answer at all keeps the code as it was, since the callback still decides.
 
 **Push timing.** skysa-notes pushes 2 seconds after the last edit.
@@ -1407,7 +1433,7 @@ The one Worker serves the app as well, so `/api` and the app share an origin.
 What is this app's:
 - **The Worker entry** (`src/worker.ts`), the only module that reads the environment.
   <a id="worker-entry"></a>
-  An operator who needs other behaviour writes an entry of their own over `createApp`, rather than forking this one.
+  An operator who needs other behavior writes an entry of their own over `createApp`, rather than forking this one.
   The app is built once per isolate, and held in a cell, so the cache is one explicit piece of state rather than ambient module mutation.
   The warnings about settings that boot but do nothing are logged once per isolate, before the environment is parsed, so an environment refused for another reason says them in the same deploy.
   A refusal for a missing relay binding has the shape of `parseEnv`'s refusals, so the operator reads one kind of message for every way the environment is wrong.
@@ -1465,7 +1491,7 @@ What is this app's:
   - what needs attention, with the change that is stuck, or "Connect again" when connecting the account again is the answer.
     In phase `attention`, `needsReconnect` in `sync/status.ts` accepts `credential_required`, `credential_revoked` and `reauthorize_required`.
     It also accepts `authorization required` when `refusal` is absent, as the `@skysa/client` 1.1.0 scheduler reported when a freshly issued token was refused; from 1.2.0 the kit's scheduler says `reauthorize_required` for it, and exports a `needsReconnect` of its own, which this app does not use yet.
-    That sentence is drawn in the colour of an error, since sync has stopped until it is done.
+    That sentence is drawn in the color of an error, since sync has stopped until it is done.
     This Connect again is not behind the operator's gate, as the one under a policy's refusal is: the account was let in, and connecting it again is how it comes back.
     Where the gate asks for a code, required or not, the code's line is under it (`CodeBeside`): the code held, until when, and "Use another", or "Have a code? Enter it", so a policy that let the account in by one code can be given another without disconnecting first (memoriam#45, decided 2026-11-15).
     skysa-notes and skysa-draw reach a new code where a source is added, which this app, with one library, cannot do without letting it go.
@@ -1489,7 +1515,7 @@ What is this app's:
 - Each step takes the focus with it, as skysa-notes' gate does: the control pressed is gone once the step changes, and a focus left on nothing starts again at the top of the page.
   Where the focus goes is a new object each time, so the same place twice moves it twice; Cancel goes back to the button the field was opened from.
   Where the buttons' place has nothing in it to press, the container takes the focus, not the top of the page ("leaves the focus on the buttons’ place where there is nothing in it to press").
-- The field takes a code as typed, with nothing capitalised or corrected (`autoCapitalize="off"`, `autoCorrect="off"`, no spell check): whether case matters is the policy's to say.
+- The field takes a code as typed, with nothing capitalized or corrected (`autoCapitalize="off"`, `autoCorrect="off"`, no spell check): whether case matters is the policy's to say.
   A new keystroke clears what was said, which was about the code before.
 - Why a code was turned down is said under the field in a live region, since the answer comes after the press.
 - The button stays pressable while the policy is asked, as in skysa-notes: a button disabled under the press takes the focus with it.
@@ -1587,7 +1613,7 @@ knip.json              what knip counts as used: the entries it cannot find on i
 .github/workflows/     ci.yml (the gate, the build and its size), cla.yml, release.yml
 apps/web/              the PWA
   vite.config.ts       vite-plugin-pwa, the brand, the /api proxy
-  brand/               the default brand: name, colours, icons (draw-icons.mjs)
+  brand/               the default brand: name, colors, icons (draw-icons.mjs)
   pwaApp.ts            what the kit's @skysa/pwa builds from: the one route, the default brand
   public/_headers      CSP and HSTS: nothing may be added to script-src (§9)
   scripts/             size.mjs: the size budget the build is held to (pnpm size), measured by @skysa/pwa/budget
@@ -1697,11 +1723,11 @@ Phase 3, later:
 - an optional mode that learns a passage from its end;
 - a memory-palace image per section.
 
-<a id="licence-and-contributions"></a><a id="s13"></a>
-## 13. Licence and contributions
+<a id="license-and-contributions"></a><a id="s13"></a>
+## 13. License and contributions
 
-- **Licence:** AGPL-3.0-only (`LICENSE`, `NOTICE`), as skysa-notes, whose code much of this is ported from.
-- **Contributions:** made under a contributor licence agreement (`CLA-individual.md`, `CLA-entity.md`), checked by `.github/workflows/cla.yml`.
-  It grants a licence and is not an assignment: contributors keep ownership.
+- **License:** AGPL-3.0-only (`LICENSE`, `NOTICE`), as skysa-notes, whose code much of this is ported from.
+- **Contributions:** made under a contributor license agreement (`CLA-individual.md`, `CLA-entity.md`), checked by `.github/workflows/cla.yml`.
+  It grants a license and is not an assignment: contributors keep ownership.
   The agreements are drafts that have not been reviewed by counsel.
-- **Dependencies:** MIT, Apache-2.0 or ISC licences only, but for the shared kit's `@skysa/*` packages, which are AGPL-3.0-only like this repository, under the same CLA, and pinned to an exact version.
+- **Dependencies:** MIT, Apache-2.0 or ISC licenses only, but for the shared kit's `@skysa/*` packages, which are AGPL-3.0-only like this repository, under the same CLA, and pinned to an exact version.

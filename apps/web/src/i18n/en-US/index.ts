@@ -14,11 +14,11 @@ import { sync } from './sync.js';
 import { today } from './today.js';
 
 /**
- * The English catalog, and the one every other is checked against: its keys
+ * The US English catalog, the only one there is, and what any other would be checked against: its keys
  * are the app's message keys, and its placeholders and tags are what a
  * translation has to keep.
  */
-export const en = {
+export const enUS = {
 	common,
 	shell,
 	install,

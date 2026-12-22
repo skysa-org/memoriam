@@ -1,16 +1,60 @@
 /* ---- Today ---------------------------------------------------------------- */
 
-.today-streak {
-	margin-block-end: var(--space-l);
+/* What to do next, and beside it, where there is room, how the day stands. */
+.today-grid {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: stretch;
+	gap: var(--space-l);
+}
+
+.today-next {
+	display: flex;
+	flex: 3 1 min(100%, 26rem);
+	flex-direction: column;
+	align-items: flex-start;
+	gap: var(--space-xl);
+	padding: clamp(1.25rem, 4vw, 2.5rem);
+}
+
+.today-next h2 {
+	margin: 0;
+	font-family: var(--font-text);
+	font-size: var(--text-3xl);
+	font-weight: 600;
+	line-height: 1.2;
+}
+
+.today-next .word-shapes {
+	flex: 1;
+	align-content: center;
+	max-width: 30rem;
+	min-height: 6rem;
+}
+
+.today-next .empty {
+	margin: 0;
+}
+
+.today-side {
+	display: flex;
+	flex: 2 1 min(100%, 18rem);
+	flex-direction: column;
+	gap: var(--space-l);
+}
+
+.today-side:empty {
+	display: none;
 }
 
 .today-streak p {
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
-	gap: var(--space-xs);
-	margin: 0 0 var(--space-xs);
-	font-weight: 500;
+	gap: var(--space-s);
+	margin: 0;
+	font-size: var(--text-l);
+	font-weight: 600;
 }
 
 .today-streak .icon-glyph {
@@ -21,8 +65,9 @@
 	display: inline-flex;
 	align-items: center;
 	gap: var(--space-2xs);
-	margin-inline-start: var(--space-s);
+	margin-inline-start: auto;
 	color: var(--muted);
+	font-size: var(--text-s);
 	font-weight: 400;
 }
 
@@ -31,43 +76,76 @@
 }
 
 .today-streak p.today-repair {
+	margin-block-start: var(--space-s);
 	color: var(--muted);
+	font-size: var(--text-m);
 	font-weight: 400;
 	line-height: 1.5;
 }
 
+/* The last seven days, today last. */
+.week {
+	display: grid;
+	grid-template-columns: repeat(7, 1fr);
+	margin-block-start: var(--space-l);
+	color: var(--muted);
+	font-size: var(--text-xs);
+	text-align: center;
+}
+
+.week-dot {
+	display: block;
+	width: 1.75rem;
+	aspect-ratio: 1;
+	margin: 0 auto var(--space-2xs);
+	border: 2px solid var(--border);
+	border-radius: 50%;
+}
+
+.week-dot[data-kept] {
+	border-color: color-mix(in srgb, var(--flame) 45%, transparent);
+}
+
+.week-dot[data-practiced] {
+	border-color: var(--flame);
+	background: var(--flame);
+}
+
 .today-goal {
-	margin-block-end: var(--space-l);
-	padding: var(--space-m) var(--space-l);
-	border: 1px solid var(--border);
-	border-radius: var(--radius-m);
-	background: var(--surface-raised);
+	flex: 1;
 }
 
 .today-goal h2 {
-	margin: 0 0 var(--space-s);
-	font-size: var(--text-body);
+	margin: 0 0 var(--space-l);
+	font-size: var(--text-l);
 }
 
 /* The reminder to back up (`BackupReminder.tsx`): below the day's practice, never in its way. */
 .today-backup {
-	margin-block-start: var(--space-xl);
-	padding: var(--space-m) var(--space-l);
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--space-m) var(--space-xl);
+	margin-block-start: var(--space-l);
+	padding: var(--space-l) clamp(1rem, 3vw, 1.5rem);
 	border: 1px solid var(--border);
-	border-radius: var(--radius-m);
-	background: var(--surface);
+	border-radius: var(--radius-l);
+	color: var(--muted);
 }
 
 .today-backup p {
-	margin: 0 0 var(--space-s);
-	font-size: var(--text-body);
+	flex: 1 1 18rem;
+	margin: 0;
+	font-size: var(--text-m);
+	line-height: 1.5;
 }
 
 .today-meter {
 	display: flex;
 	flex-direction: column;
-	gap: var(--space-2xs);
-	margin-block-end: var(--space-s);
+	gap: var(--space-s);
+	margin-block-end: var(--space-l);
+	font-size: var(--text-m);
 }
 
 .today-done {
@@ -76,31 +154,33 @@
 	font-weight: 500;
 }
 
-/* A bar of how far through: the day's goal, a passage learnt. */
+/* A bar of how far through: the day's goal, a passage learned, a session. */
 .today-meter progress,
+.practice-progress,
 .mastery-bar {
 	width: 100%;
 	height: 0.5rem;
 	border: 0;
 	border-radius: var(--radius-pill);
-	background: var(--border);
+	background: var(--surface);
 	appearance: none;
 	overflow: hidden;
 }
 
-.today-meter progress::-webkit-progress-bar,
-.mastery-bar::-webkit-progress-bar {
-	border-radius: var(--radius-pill);
-	background: var(--border);
+::-webkit-progress-bar {
+	background: transparent;
 }
 
 .today-meter progress::-webkit-progress-value,
+.practice-progress::-webkit-progress-value,
 .mastery-bar::-webkit-progress-value {
 	border-radius: var(--radius-pill);
 	background: var(--brand);
+	transition: inline-size var(--duration-xl) var(--ease-out);
 }
 
 .today-meter progress::-moz-progress-bar,
+.practice-progress::-moz-progress-bar,
 .mastery-bar::-moz-progress-bar {
 	border-radius: var(--radius-pill);
 	background: var(--brand);

@@ -35,13 +35,13 @@ const detailsOf = (frontmatter: string | null): string | undefined => {
 	return JSON.stringify(sorted(details));
 };
 
-const practisedAt = (entry: ChunkProgress): number => {
+const practicedAt = (entry: ChunkProgress): number => {
 	const at = Date.parse(entry.reviewed ?? '');
 	return Number.isNaN(at) ? -Infinity : at;
 };
 
 const later = (ours: ChunkProgress, theirs: ChunkProgress): ChunkProgress =>
-	practisedAt(ours) > practisedAt(theirs) ? ours : theirs;
+	practicedAt(ours) > practicedAt(theirs) ? ours : theirs;
 
 /**
  * Whether two copies of a passage say the same but for their progress: the

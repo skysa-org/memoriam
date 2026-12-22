@@ -1,7 +1,7 @@
 # Memoriam
 
 **Memoriam** helps you learn passages of text by heart (poems, speeches, scripture, creeds,
-anything) and keep them learnt.
+anything) and keep them learned.
 
 **How practice works.** You see one short chunk of a passage at a time and type the first letter
 of each word. With each pass more of the words are hidden, until you recall the whole chunk from
@@ -53,6 +53,6 @@ pnpm size       # the built web app against its size budget (after pnpm build)
 ## Contributing
 
 Bug reports and small, focused pull requests are welcome. See [`CONTRIBUTING.md`](CONTRIBUTING.md)
-for how to get started. Contributors sign a [CLA](CLA-individual.md) once. It is a licence grant,
+for how to get started. Contributors sign a [CLA](CLA-individual.md) once. It is a license grant,
 not an assignment: you keep ownership of your work. Security problems go through
 [private reporting](SECURITY.md), never a public issue.

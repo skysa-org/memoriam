@@ -21,7 +21,7 @@ export interface Command {
 	 * nothing due. It stays *visible* and is shown as unavailable rather than
 	 * quietly vanishing: a palette whose contents change as the user moves around
 	 * cannot be learned, and "why is it not there" is a worse question than "why
-	 * is it greyed out".
+	 * is it grayed out".
 	 */
 	readonly enabled: boolean;
 	readonly run: () => void;

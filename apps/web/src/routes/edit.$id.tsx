@@ -24,7 +24,7 @@ const EditPassage = () => {
 	if (passage === null) return <MissingPassage />;
 
 	return (
-		<main className="screen">
+		<main className="screen narrow">
 			<PassageEditor
 				key={passage.id}
 				heading={t('passage.editor.editTitle')}

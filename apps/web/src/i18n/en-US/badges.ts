@@ -1,7 +1,7 @@
 /** Each badge: its name, and how it is earned. */
 export const badges = {
 	'first-learnt': {
-		name: 'First passage learnt',
+		name: 'First passage learned',
 		how: 'Learn every part of a passage.',
 	},
 	'first-mastered': {
@@ -26,31 +26,31 @@ export const badges = {
 	},
 	'streak-7': {
 		name: 'A week in a row',
-		how: 'Practise 7 days in a row.',
+		how: 'Practice 7 days in a row.',
 	},
 	'streak-30': {
 		name: 'A month in a row',
-		how: 'Practise 30 days in a row.',
+		how: 'Practice 30 days in a row.',
 	},
 	'streak-100': {
 		name: '100 days in a row',
-		how: 'Practise 100 days in a row.',
+		how: 'Practice 100 days in a row.',
 	},
 	'streak-365': {
 		name: 'A year in a row',
-		how: 'Practise 365 days in a row.',
+		how: 'Practice 365 days in a row.',
 	},
 	'held-30': {
 		name: 'Held for a month',
-		how: 'Keep a whole passage learnt and its reviews up to date for 30 days.',
+		how: 'Keep a whole passage learned and its reviews up to date for 30 days.',
 	},
 	'held-90': {
 		name: 'Held for a season',
-		how: 'Keep a whole passage learnt and its reviews up to date for 90 days.',
+		how: 'Keep a whole passage learned and its reviews up to date for 90 days.',
 	},
 	'held-365': {
 		name: 'Held for a year',
-		how: 'Keep a whole passage learnt and its reviews up to date for a year.',
+		how: 'Keep a whole passage learned and its reviews up to date for a year.',
 	},
 	'clean-run': {
 		name: 'Word perfect',

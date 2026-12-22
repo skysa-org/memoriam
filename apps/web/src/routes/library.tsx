@@ -9,6 +9,7 @@ import { useNotices } from '../components/Notices.js';
 import { ErrorScreen } from '../components/shell/ErrorScreen.js';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog.js';
 import { NameDialog } from '../components/ui/NameDialog.js';
+import { WordShapes } from '../components/WordShapes.js';
 import { t } from '../i18n/t.js';
 import { SampleOffer } from '../sample/SampleOffer.js';
 import {
@@ -52,7 +53,6 @@ type Asking =
 	| Readonly<{ kind: 'rename'; collection: CollectionView; problem?: string }>
 	| Readonly<{ kind: 'delete'; collection: CollectionView }>;
 
-// docs/ARCHITECTURE.md#size-budget-workaround
 const Library = () => {
 	const db = useDb();
 	const library = useLibrary();
@@ -87,12 +87,11 @@ const Library = () => {
 			<ConflictsBanner />
 
 			{library.count === 0 && library.collections.length === 0 && (
-				<>
+				<div className="empty-state">
+					<WordShapes />
 					<p className="empty">{t('library.empty')}</p>
-					<div className="practice-actions">
-						<SampleOffer screen="library" />
-					</div>
-				</>
+					<SampleOffer screen="library" />
+				</div>
 			)}
 
 			{library.unfiled.length > 0 && (

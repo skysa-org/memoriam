@@ -27,7 +27,7 @@ describe('mergePassage', () => {
 		).toEqual({ kind: 'same' });
 	});
 
-	it('takes each chunk from the copy practised later, and the incoming one on a tie', () => {
+	it('takes each chunk from the copy practiced later, and the incoming one on a tie', () => {
 		const ours = file([
 			`${A}: { level: 2, reviewed: 2026-10-13T09:00:00Z }`,
 			`${B}: { level: 4, reviewed: 2026-10-13T09:00:00Z }`,
@@ -63,7 +63,7 @@ describe('mergePassage', () => {
 		});
 	});
 
-	it('does not tell details apart by how their YAML is spelt', () => {
+	it('does not tell details apart by how their YAML is spelled', () => {
 		const ours = file([`${A}: { level: 1 }`], 'tags: [a, b]\n');
 		const theirs = file(
 			[`${A}: { level: 2, reviewed: 2026-10-13T09:00:00Z }`],

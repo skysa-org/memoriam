@@ -86,7 +86,7 @@ describe('writing a passage file', () => {
 		// The separator exists so a note gaining frontmatter gets the customary
 		// blank line after the closing fence. A body that already opens with one
 		// must not be given another — and on a Windows note that line is `\r\n`,
-		// which a check written only for `\n` does not recognise.
+		// which a check written only for `\n` does not recognize.
 		expect(
 			serializePassageFile({ frontmatter: null, body: '\r\nbody\r\n', metadata: { id: 'x' } })
 		).toBe('---\r\nid: x\r\n---\r\n\r\nbody\r\n');

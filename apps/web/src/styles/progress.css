@@ -1,32 +1,46 @@
 /* ---- Progress ------------------------------------------------------------- */
 
+/* Cards share a line as they fit, the map and the badges taking twice as much. */
+.stats-grid {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--space-l);
+}
+
 .stats-card {
-	margin-block-end: var(--space-l);
-	padding: var(--space-l);
-	border: 1px solid var(--border);
-	border-radius: var(--radius-m);
-	background: var(--surface-raised);
+	flex: 1 1 min(100%, 17rem);
+	min-width: 0;
+}
+
+.stats-card.wide {
+	flex: 2 1 min(100%, 32rem);
+}
+
+.stats-card.full {
+	flex-basis: 100%;
 }
 
 .stats-card h2 {
-	margin: 0 0 var(--space-m);
-	font-size: var(--text-body);
+	margin: 0 0 var(--space-l);
+	font-size: var(--text-l);
 }
 
 .stats-card p {
 	display: flex;
 	align-items: center;
 	gap: var(--space-xs);
-	margin: 0 0 var(--space-xs);
+	margin: 0 0 var(--space-s);
 }
 
 .stats-card p.field-hint {
 	display: block;
 }
 
-.stats-big {
-	font-size: var(--text-xl);
+.stats-card p.stats-big {
+	margin-block-end: var(--space-m);
+	font-size: var(--text-2xl);
 	font-weight: 600;
+	line-height: 1.25;
 }
 
 .stats-big .icon-glyph {
@@ -42,19 +56,46 @@
 
 .stats-totals {
 	display: grid;
-	grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
-	gap: var(--space-s);
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+	gap: var(--space-l);
+	color: var(--muted);
+	font-size: var(--text-m);
+}
+
+.stats-totals b {
+	display: block;
+	color: var(--fg);
+	font-size: var(--text-3xl);
+	font-weight: 600;
+	font-variant-numeric: tabular-nums;
+	letter-spacing: -0.02em;
 }
 
 .stats-passages li {
 	display: flex;
 	flex-direction: column;
-	gap: var(--space-2xs);
-	padding-block: var(--space-s);
+	gap: var(--space-s);
+	padding-block: var(--space-m);
 }
 
 .stats-passages li + li {
 	border-block-start: 1px solid var(--border);
+}
+
+.stats-passages a {
+	color: var(--fg);
+	font-family: var(--font-text);
+	font-size: var(--text-l);
+	font-weight: 600;
+	text-decoration-color: transparent;
+}
+
+.stats-passages a:hover {
+	text-decoration-color: currentcolor;
+}
+
+.stats-passages .mastery {
+	max-width: none;
 }
 
 .heatmap {
@@ -66,13 +107,13 @@
 	display: grid;
 	grid-auto-flow: column;
 	grid-template-rows: repeat(7, auto);
-	gap: var(--space-3xs);
+	gap: clamp(2px, 0.4vw, 4px);
 }
 
 .heatmap-cell {
 	display: block;
 	aspect-ratio: 1;
-	border-radius: var(--radius-xs);
+	border-radius: clamp(2px, 20%, 5px);
 	background: var(--surface);
 }
 
@@ -101,7 +142,7 @@
 	display: flex;
 	align-items: center;
 	justify-content: flex-end;
-	gap: var(--space-3xs);
+	gap: var(--space-2xs);
 	margin-block-start: var(--space-s);
 	color: var(--muted);
 	font-size: var(--text-xs);
@@ -121,7 +162,7 @@
 
 .badge-grid {
 	display: grid;
-	grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+	grid-template-columns: repeat(auto-fill, minmax(min(100%, 9rem), 1fr));
 	gap: var(--space-s);
 	margin: 0;
 	padding: 0;
@@ -134,7 +175,8 @@
 	gap: var(--space-2xs);
 	padding: var(--space-m);
 	border: 1px solid var(--border);
-	border-radius: var(--radius-s);
+	border-radius: var(--radius-m);
+	font-size: var(--text-m);
 }
 
 .badge.earned {

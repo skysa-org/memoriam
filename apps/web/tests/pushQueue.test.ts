@@ -120,7 +120,7 @@ const inFlight = (
 const row = (db: MemoriamDatabase, id: string) => db.notes.get([LOCAL_CONNECTION_ID, id]);
 
 /** A pass on the passage's first chunk. */
-const practise = (db: MemoriamDatabase, passage: NoteRecord, level: number) => {
+const practice = (db: MemoriamDatabase, passage: NoteRecord, level: number) => {
 	const [key = ''] =
 		chunkPassage(parsePassageFile(passage.source).body, 1)?.chunks.map((chunk) => chunk.key) ??
 		[];
@@ -144,7 +144,7 @@ describe('changes here, pushed', () => {
 
 		await createCollection(db, 'Work');
 		await updatePassage(db, plan.id, details('Roadmap', 'More words.\n', 'Work'));
-		await practise(db, (await row(db, plan.id)) ?? plan, 2);
+		await practice(db, (await row(db, plan.id)) ?? plan, 2);
 		await deletePassage(db, gone.id);
 		const result = await engine.sync();
 
@@ -253,7 +253,7 @@ describe('changes here while a push is in flight', () => {
 	it('keeps a pass recorded while its write was on the way, and sends it next', async () => {
 		const { db, fake, engineOver } = await connected();
 		const made = await createPassage(db, details('Plan'));
-		const engine = engineOver(inFlight(fake, 'write', () => practise(db, made, 3)));
+		const engine = engineOver(inFlight(fake, 'write', () => practice(db, made, 3)));
 
 		await engine.sync();
 
@@ -325,8 +325,8 @@ describe('a pass’s write, and an edit’s (§10, "Push timing")', () => {
 		const made = await createPassage(db, details('Plan'));
 		await engine.sync();
 
-		await practise(db, made, 2);
-		await practise(db, (await row(db, made.id)) ?? made, 3);
+		await practice(db, made, 2);
+		await practice(db, (await row(db, made.id)) ?? made, 3);
 
 		expect(await queuedOps(db)).toEqual([
 			'write plan.md (lazy)',
@@ -338,7 +338,7 @@ describe('a pass’s write, and an edit’s (§10, "Push timing")', () => {
 		const { db, fake, engine } = await connected();
 		const made = await createPassage(db, details('Plan'));
 		await engine.sync();
-		await practise(db, made, 2);
+		await practice(db, made, 2);
 		const lazy = (await db.opQueue.toArray()).find((op) => op.path === 'plan.md');
 
 		await updatePassage(db, made.id, details('Plan', 'Other words.\n'));
@@ -359,7 +359,7 @@ describe('a pass’s write, and an edit’s (§10, "Push timing")', () => {
 		await engine.sync();
 		await updatePassage(db, made.id, details('Plan', 'Other words.\n'));
 
-		await practise(db, (await row(db, made.id)) ?? made, 2);
+		await practice(db, (await row(db, made.id)) ?? made, 2);
 
 		expect(await queuedOps(db)).toEqual([
 			'write plan.md',
@@ -371,9 +371,9 @@ describe('a pass’s write, and an edit’s (§10, "Push timing")', () => {
 		const { db, fake, engineOver } = await connected();
 		const made = await createPassage(db, details('Plan'));
 		await engineOver(fake).sync();
-		await practise(db, made, 2);
+		await practice(db, made, 2);
 		const passed = (await row(db, made.id)) ?? made;
-		const engine = engineOver(inFlight(fake, 'write', () => practise(db, passed, 3)));
+		const engine = engineOver(inFlight(fake, 'write', () => practice(db, passed, 3)));
 
 		await engine.sync();
 
@@ -387,7 +387,7 @@ describe('a pass’s write, and an edit’s (§10, "Push timing")', () => {
 		const { db, fake, engineOver } = await connected();
 		const made = await createPassage(db, details('Plan'));
 		await engineOver(fake).sync();
-		await practise(db, made, 2);
+		await practice(db, made, 2);
 		const engine = engineOver(
 			inFlight(fake, 'write', () =>
 				updatePassage(db, made.id, details('Plan', 'Other words.\n'))

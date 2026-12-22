@@ -46,7 +46,7 @@ const OPTIONS: PlanOptions = {
 	startedToday: 0,
 };
 
-const LEARNT = (due: string, stability = 5): ChunkProgress => ({
+const LEARNED = (due: string, stability = 5): ChunkProgress => ({
 	level: 5,
 	due,
 	stability,
@@ -82,10 +82,10 @@ describe('planDay', () => {
 		const steps = planDay(
 			[
 				passage('p', PSALM, [
-					[0, LEARNT('2026-10-19')],
-					[1, { ...LEARNT('2026-10-21'), level: 3 }],
+					[0, LEARNED('2026-10-19')],
+					[1, { ...LEARNED('2026-10-21'), level: 3 }],
 					[2, { level: 2 }],
-					[3, LEARNT('2026-10-20')],
+					[3, LEARNED('2026-10-20')],
 				]),
 			],
 			OPTIONS
@@ -101,8 +101,8 @@ describe('planDay', () => {
 	it('reviews the passage least likely remembered first', () => {
 		const steps = planDay(
 			[
-				passage('sure', PSALM, [[0, LEARNT('2026-10-20', 30)]]),
-				passage('shaky', PSALM, [[0, LEARNT('2026-10-20', 1)]]),
+				passage('sure', PSALM, [[0, LEARNED('2026-10-20', 30)]]),
+				passage('shaky', PSALM, [[0, LEARNED('2026-10-20', 1)]]),
 			],
 			{ ...OPTIONS, newWords: 0, startedToday: 1 }
 		);
@@ -114,13 +114,13 @@ describe('planDay', () => {
 
 	it('goes on with a passage begun before starting one not yet begun', () => {
 		const older = passage('older', cut(lines(4)), [], 1);
-		const begun = passage('begun', PSALM, [[0, LEARNT('2026-10-30')]], 2);
+		const begun = passage('begun', PSALM, [[0, LEARNED('2026-10-30')]], 2);
 		const [first] = planDay([older, begun], OPTIONS);
 		expect(first).toEqual({ kind: 'learn', id: 'begun', chunk: 1 });
 	});
 
 	it('has nothing to do when nothing is due and nothing is left to learn', () => {
-		const done = passage('p', cut(lines(4)), [[0, LEARNT('2026-10-30')]]);
+		const done = passage('p', cut(lines(4)), [[0, LEARNED('2026-10-30')]]);
 		expect(planDay([done], OPTIONS)).toEqual([]);
 	});
 });

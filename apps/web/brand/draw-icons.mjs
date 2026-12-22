@@ -1,8 +1,8 @@
 // Draws the default brand's six icons: `node apps/web/brand/draw-icons.mjs [out dir] [#RRGGBB]`.
 //
 // The mark is a passage being memorized: three lines of text on the brand's
-// colour, the last of them fading into dots where its words have been hidden.
-// Drawn from shapes rather than kept as artwork, so a set on another colour is
+// color, the last of them fading into dots where its words have been hidden.
+// Drawn from shapes rather than kept as artwork, so a set on another color is
 // one command. Plain Node, no dependencies: shapes are measured by their signed
 // distance and sampled 4x4 per pixel, then written as 8-bit RGBA PNGs.
 
@@ -18,7 +18,7 @@ const out = process.argv[2] ?? join(here, 'icons');
 const background = process.argv[3] ?? '#4338CA';
 
 const hex = (text) => {
-	if (!/^#[0-9a-f]{6}$/i.test(text)) throw new Error(`not a #RRGGBB colour: ${text}`);
+	if (!/^#[0-9a-f]{6}$/i.test(text)) throw new Error(`not a #RRGGBB color: ${text}`);
 	return [1, 3, 5].map((at) => parseInt(text.slice(at, at + 2), 16));
 };
 
@@ -38,7 +38,7 @@ const roundedSquare = (inset, radius) => (px, py) => {
 	return Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - radius;
 };
 
-/** The mark: each part a shape and how opaque it is, around the centre at `scale`. */
+/** The mark: each part a shape and how opaque it is, around the center at `scale`. */
 const mark = (scale) => {
 	const at = (value) => 0.5 + (value - 0.5) * scale;
 	const r = 0.04 * scale;

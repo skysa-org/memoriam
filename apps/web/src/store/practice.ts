@@ -25,7 +25,7 @@ import { writerTables } from './scopes.js';
 export interface PassRecord {
 	/** The passage. */
 	readonly id: string;
-	/** The chunk practised, by the key it had when the pass began. */
+	/** The chunk practiced, by the key it had when the pass began. */
 	readonly key: string;
 	/** Its progress after the pass, from what the file has for it now. */
 	readonly update: (before: ChunkProgress | undefined) => ChunkProgress;
@@ -149,16 +149,16 @@ export const recordPass = (
 			readProgress(parsed.progress)
 		);
 		const before = progress.chunks.get(pass.key);
-		const practised = pass.update(before);
+		const practiced = pass.update(before);
 		const written = writeProgress(
 			row.source,
-			{ ...progress, chunks: new Map(progress.chunks).set(pass.key, practised) },
+			{ ...progress, chunks: new Map(progress.chunks).set(pass.key, practiced) },
 			chunks.map((chunk) => chunk.key)
 		);
 		if (!written.ok) return written;
-		const practisedRow = { ...row, source: written.text, dirty: 1 as const };
-		await db.notes.put(practisedRow);
-		await queuePracticeWrite(db, practisedRow);
+		const practicedRow = { ...row, source: written.text, dirty: 1 as const };
+		await db.notes.put(practicedRow);
+		await queuePracticeWrite(db, practicedRow);
 
 		const chunk = chunks.find((each) => each.key === pass.key);
 		const started = before === undefined && chunk !== undefined ? chunk.end - chunk.start : 0;
@@ -169,5 +169,5 @@ export const recordPass = (
 			now
 		);
 		if (pass.pace !== undefined) await notePace(db, pass.pace);
-		return { ok: true, progress: practised, activity } as const;
+		return { ok: true, progress: practiced, activity } as const;
 	});

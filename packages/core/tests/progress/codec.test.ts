@@ -76,7 +76,7 @@ describe('readProgress', () => {
 		expect(chunks.get('k3fq9ma')).toEqual({
 			level: 5,
 			due: '2026-10-20',
-			learnt: '2026-10-13',
+			learned: '2026-10-13',
 			stability: 6.21,
 			difficulty: 4.1,
 			reps: 3,
@@ -119,13 +119,19 @@ describe('readProgress', () => {
 	});
 
 	it('keeps an entry it cannot read as progress, as it was', () => {
-		const progress = readProgress({ a: { level: 1 }, b: 'learnt it', c: [1, 2] });
+		const progress = readProgress({ a: { level: 1 }, b: 'learned it', c: [1, 2] });
 		expect([...progress.chunks.keys()]).toEqual(['a']);
-		expect(progress.opaque).toEqual({ b: 'learnt it', c: [1, 2] });
+		expect(progress.opaque).toEqual({ b: 'learned it', c: [1, 2] });
 	});
 });
 
 describe('progressBlock', () => {
+	it('writes the day learned as files already spell it', () => {
+		expect(progressBlock(progressOf([['a', { level: 5, learned: '2026-10-13' }]]))).toEqual({
+			a: { level: 5, learnt: '2026-10-13' },
+		});
+	});
+
 	it('writes fields in one order, whatever order they were given in', () => {
 		const block = progressBlock(
 			progressOf([['a', { misses: [1, 0], reviewed: '2026-10-13T14:00:00Z', level: 2 }]])

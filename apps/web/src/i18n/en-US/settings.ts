@@ -2,6 +2,11 @@
 export const settings = {
 	title: 'Settings',
 	device: 'These settings are kept on this device.',
+	/** The settings, in groups. */
+	groups: {
+		practice: 'Practice',
+		rewards: 'Streak and badges',
+	},
 	retention: {
 		label: 'Recall to aim for',
 		hint: 'How likely you should be to remember a part when it comes up for review. Aiming higher brings more reviews.',
@@ -10,7 +15,7 @@ export const settings = {
 	},
 	newWords: {
 		label: 'New words a day',
-		hint: 'How many words of new parts a day’s practice begins, at most. Practising a passage from its own page can always learn more.',
+		hint: 'How many words of new parts a day’s practice begins, at most. Practicing a passage from its own page can always learn more.',
 		choice: {
 			one: '{count} word',
 			other: '{count} words',
@@ -88,7 +93,7 @@ export const settings = {
 		downloaded:
 			'Saved as {name}. Add it to your calendar, and it reminds you at this time each day.',
 		invalid: 'Choose a time of day first.',
-		summary: 'Practise Memoriam',
-		description: 'Open Memoriam and practise what is due: {url}',
+		summary: 'Practice Memoriam',
+		description: 'Open Memoriam and practice what is due: {url}',
 	},
 } as const;

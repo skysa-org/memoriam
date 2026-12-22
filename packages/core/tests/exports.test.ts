@@ -49,7 +49,7 @@ const SURFACE = [
 	'hideWords',
 	'isActivityPath',
 	'isBadge',
-	'isLearnt',
+	'isLearned',
 	'isTyped',
 	'learningPass',
 	'linkSpan',

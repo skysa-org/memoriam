@@ -4,6 +4,8 @@ import { LOCALE } from './t.js';
 const FORMATS = {
 	weekday: new Intl.DateTimeFormat(LOCALE, { weekday: 'long' }),
 	medium: new Intl.DateTimeFormat(LOCALE, { dateStyle: 'medium' }),
+	long: new Intl.DateTimeFormat(LOCALE, { weekday: 'long', day: 'numeric', month: 'long' }),
+	initial: new Intl.DateTimeFormat(LOCALE, { weekday: 'narrow' }),
 	short: new Intl.DateTimeFormat(LOCALE, { weekday: 'short', day: 'numeric', month: 'short' }),
 } as const;
 

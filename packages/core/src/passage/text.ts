@@ -71,7 +71,7 @@ const gather = (reads: readonly Read[]): Draft[] =>
 	).done;
 
 /**
- * A passage's body, read into what is practised: a blank line parts sections, a
+ * A passage's body, read into what is practiced: a blank line parts sections, a
  * `#` line names the section after it, and every other line is kept as it is,
  * its line breaks included (docs/ARCHITECTURE.md#files).
  */

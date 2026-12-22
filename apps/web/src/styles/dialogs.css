@@ -13,7 +13,7 @@
 	display: grid;
 	place-items: center;
 	padding: var(--space-l);
-	background: rgb(0 0 0 / 0.4);
+	background: rgb(10 10 30 / 0.45);
 	animation: dim-in var(--duration-l) var(--ease-out);
 }
 
@@ -21,9 +21,9 @@
 .modal {
 	width: 100%;
 	max-width: 28rem;
-	padding: 1.25rem var(--space-xl);
+	padding: var(--space-xl);
 	border: 1px solid var(--border);
-	border-radius: var(--radius-m);
+	border-radius: var(--radius-l);
 	background: var(--surface-raised);
 	box-shadow: var(--shadow-l);
 	line-height: 1.6;
@@ -35,7 +35,7 @@
 .tab-notice h2,
 .modal h2 {
 	margin: 0 0 var(--space-s);
-	font-size: var(--text-l);
+	font-size: var(--text-xl);
 }
 
 .tab-notice button {
@@ -61,6 +61,6 @@
 @media (max-width: 48rem) {
 	.update-prompt,
 	.toast-stack {
-		inset-block-end: calc(4.5rem + env(safe-area-inset-bottom));
+		inset-block-end: calc(5rem + env(safe-area-inset-bottom));
 	}
 }

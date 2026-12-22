@@ -16,7 +16,7 @@ export interface DayActivity {
 	readonly passes: number;
 	/** Chunks reviewed. */
 	readonly reviews: number;
-	/** Words in chunks practised for the first time: what the day's cap on new words counts. */
+	/** Words in chunks practiced for the first time: what the day's cap on new words counts. */
 	readonly started: number;
 	/** Time spent typing. */
 	readonly ms: number;

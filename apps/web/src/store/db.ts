@@ -65,7 +65,7 @@ export interface FolderRecord {
  * The connection the library is bound to, if any: at most one row, keyed by
  * the id `apps/api` gave the connection. skysa-notes' `SyncStateRecord`, less
  * what several sources at once need: a label, a detached state, an import
- * that can be cancelled, a resume to verify.
+ * that can be canceled, a resume to verify.
  */
 export interface SyncStateRecord {
 	connectionId: string;

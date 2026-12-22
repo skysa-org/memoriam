@@ -14,7 +14,7 @@ import { editHere, entryAt, renameHere } from './remote.js';
 
 /**
  * Merging before a conflict copy (docs/ARCHITECTURE.md §10): a passage
- * practised on two devices, and a year's activity both added to, come out as
+ * practiced on two devices, and a year's activity both added to, come out as
  * one file with everything either side recorded. Anything else is kept twice,
  * as the kit's engine keeps it without a merge.
  */
@@ -48,7 +48,7 @@ describe('mergeFile', () => {
 	const merge = (path: string, local: string, remote: string) =>
 		mergeFile({ path, local, remote } satisfies MergeInput);
 
-	it('takes each chunk from the side that practised it later, the remote on a tie', () => {
+	it('takes each chunk from the side that practiced it later, the remote on a tie', () => {
 		const local = passage([at(FIRST, 2, 10), at(SECOND, 4, 12)]);
 		const remote = passage([at(FIRST, 3, 11), at(SECOND, 1, 12)]);
 		expect(levels(merge('two.md', local, remote))).toEqual({ [FIRST]: 3, [SECOND]: 1 });
@@ -117,8 +117,8 @@ describe('the engine, merging', () => {
 
 	const noteAt = (path: string) => store.notes().find((note) => note.path === path);
 
-	/** A passage synced to this device, then practised here and, unseen, on another. */
-	const practisedOnBoth = async (local: string, remote: string) => {
+	/** A passage synced to this device, then practiced here and, unseen, on another. */
+	const practicedOnBoth = async (local: string, remote: string) => {
 		const engine = engineWith(mergeFile);
 		await provider.write('two.md', passage([at(FIRST, 1, 9)]), {});
 		await engine.pull();
@@ -139,7 +139,7 @@ describe('the engine, merging', () => {
 	});
 
 	it('merges on a pull, and sends the merge', async () => {
-		const engine = await practisedOnBoth(
+		const engine = await practicedOnBoth(
 			passage([at(FIRST, 1, 9), at(SECOND, 2, 12)]),
 			passage([at(FIRST, 3, 11)])
 		);
@@ -153,7 +153,7 @@ describe('the engine, merging', () => {
 	});
 
 	it('merges when a push finds the remote moved on', async () => {
-		const engine = await practisedOnBoth(
+		const engine = await practicedOnBoth(
 			passage([at(FIRST, 1, 9), at(SECOND, 2, 12)]),
 			passage([at(FIRST, 3, 11)])
 		);
@@ -168,7 +168,7 @@ describe('the engine, merging', () => {
 
 	it('sends nothing where the remote already holds everything', async () => {
 		const remote = passage([at(FIRST, 3, 11)]);
-		const engine = await practisedOnBoth(passage([at(FIRST, 2, 10)]), remote);
+		const engine = await practicedOnBoth(passage([at(FIRST, 2, 10)]), remote);
 		const writes = () => provider.callLog().filter((call) => call.op === 'write').length;
 		const before = writes();
 
@@ -180,7 +180,7 @@ describe('the engine, merging', () => {
 	it('leaves the merge at the name a rename queued here gave it', async () => {
 		// Renamed here and not yet pushed: the merge is made where the note
 		// is now, not moved back to the name the remote still has it under.
-		const engine = await practisedOnBoth(
+		const engine = await practicedOnBoth(
 			passage([at(FIRST, 1, 9), at(SECOND, 2, 12)]),
 			passage([at(FIRST, 3, 11)])
 		);
@@ -198,7 +198,7 @@ describe('the engine, merging', () => {
 
 	it('sends nothing on a push where the merge is the remote, and drops the write', async () => {
 		const remote = passage([at(FIRST, 3, 11)]);
-		const engine = await practisedOnBoth(passage([at(FIRST, 2, 10)]), remote);
+		const engine = await practicedOnBoth(passage([at(FIRST, 2, 10)]), remote);
 		const version = entryAt(provider, 'two.md').version;
 
 		// The write the remote refuses is the only one sent.
@@ -211,24 +211,24 @@ describe('the engine, merging', () => {
 	it('merges again from a pass recorded while the first merge was on its way', async () => {
 		// The store refuses a merge made from what the note no longer holds, the
 		// pull rolls back with its cursor, and the next one merges the newer pass.
-		await practisedOnBoth(
+		await practicedOnBoth(
 			passage([at(FIRST, 1, 9), at(SECOND, 2, 12)]),
 			passage([at(FIRST, 3, 11)])
 		);
 		const cursor = store.storedCursor();
-		const practised = { done: false };
-		const practising: SyncStore = {
+		const practiced = { done: false };
+		const practicing: SyncStore = {
 			...store,
 			applyChanges: (batch) => {
 				const note = noteAt('two.md');
-				if (!practised.done && note !== undefined) {
+				if (!practiced.done && note !== undefined) {
 					store.put({ ...note, content: passage([at(FIRST, 1, 9), at(SECOND, 4, 13)]) });
 				}
-				practised.done = true;
+				practiced.done = true;
 				return store.applyChanges(batch);
 			},
 		};
-		const racing = engineWith(mergeFile, practising);
+		const racing = engineWith(mergeFile, practicing);
 
 		expect((await racing.pull()).status).toBe('retry');
 		expect(store.storedCursor()).toBe(cursor);
@@ -237,7 +237,7 @@ describe('the engine, merging', () => {
 	});
 
 	it('keeps both where the words differ, as a conflict copy', async () => {
-		const engine = await practisedOnBoth(
+		const engine = await practicedOnBoth(
 			passage([at(FIRST, 2, 12)]),
 			passage([], 'Jesus wept.\n')
 		);
@@ -257,7 +257,7 @@ describe('the engine, merging', () => {
 			},
 		],
 	])('keeps both, as the engine does without a merge, %s', async (_, merge) => {
-		await practisedOnBoth(passage([at(FIRST, 2, 12)]), passage([at(FIRST, 3, 11)]));
+		await practicedOnBoth(passage([at(FIRST, 2, 12)]), passage([at(FIRST, 3, 11)]));
 		const result = await engineWith(merge).sync();
 
 		expect(result.conflicts).toHaveLength(1);

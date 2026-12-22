@@ -31,13 +31,13 @@ describe('fade', () => {
 	it('learns a chunk on a clean pass at the top, slips and all', () => {
 		expect(fade(5, pass(0, { slipped: 2, hesitations: 3 }))).toEqual({
 			level: 5,
-			learnt: true,
+			learned: true,
 		});
 	});
 
 	it('does not learn it on a pass with a miss, or below the top', () => {
-		expect(fade(5, pass(1))).toEqual({ level: 5, learnt: false });
-		expect(fade(4, pass(0))).toEqual({ level: 5, learnt: false });
-		expect(fade(5, pass(8))).toEqual({ level: 4, learnt: false });
+		expect(fade(5, pass(1))).toEqual({ level: 5, learned: false });
+		expect(fade(4, pass(0))).toEqual({ level: 5, learned: false });
+		expect(fade(5, pass(8))).toEqual({ level: 4, learned: false });
 	});
 });

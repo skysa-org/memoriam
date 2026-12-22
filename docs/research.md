@@ -30,7 +30,7 @@ Where a claim comes from my own prior knowledge rather than a source I retrieved
   Fade slowly for hard items and weaker learners, and quickly for easy ones.
 - **Learn in small chunks, link them in order, and sleep before the first review.**
   A chunk is roughly one verse, one sentence, or 2–4 lines of verse, split where a reader would pause.
-  Join chunks with link drills and runs through everything learnt so far.
+  Join chunks with link drills and runs through everything learned so far.
   Do the first review the next day.
 - **Schedule each chunk separately, with FSRS, aiming for 90% recall.**
   Roll the chunk results up into a health score per passage.
@@ -69,7 +69,7 @@ Where a claim comes from my own prior knowledge rather than a source I retrieved
   A gap that is too short hurts more than one that is too long.
 - **Kornell (2009)** ([record](https://cir.nii.ac.jp/crid/1361699994055985152)): spacing beat cramming for 90% of learners, yet 72% believed cramming had worked better.
 - **Implication:** let an algorithm schedule reviews, and show people their own retention.
-  Their intuition will favour cramming.
+  Their intuition will favor cramming.
 
 ### Widening the gaps, or keeping them equal
 - **Karpicke & Roediger (2007)** ([abstract](https://profiles.wustl.edu/en/publications/expanding-retrieval-practice-promotes-short-term-retention-but-eq/)):
@@ -102,7 +102,7 @@ Where a claim comes from my own prior knowledge rather than a source I retrieved
 - **Implication:** show the correct word the instant a mistake is made.
 
 ### Successive relearning
-- **Rawson & Dunlosky** ([review](https://journals.sagepub.com/doi/full/10.1177/09637214221100484)): practise until you get it right, then relearn in later sessions.
+- **Rawson & Dunlosky** ([review](https://journals.sagepub.com/doi/full/10.1177/09637214221100484)): practice until you get it right, then relearn in later sessions.
 
   | Practice | Recalled a week later |
   |---|---|
@@ -123,7 +123,7 @@ Where a claim comes from my own prior knowledge rather than a source I retrieved
 - **Implication:** group about four chunks into a section.
 
 ### Natural units in remembered text
-- **Rubin (1977)** ([Duke](https://dukespace.lib.duke.edu/items/7641a8ef-d3d7-4e45-aeef-0989c6c5e69c)) studied passages people had learnt while growing up:
+- **Rubin (1977)** ([Duke](https://dukespace.lib.duke.edu/items/7641a8ef-d3d7-4e45-aeef-0989c6c5e69c)) studied passages people had learned while growing up:
   - recall was partial but word for word;
   - it tended to start and stop where a reader breathes;
   - cueing with first letters, function words or music increased it.
@@ -131,20 +131,20 @@ Where a claim comes from my own prior knowledge rather than a source I retrieved
   This is also direct support for first-letter cues.
 
 ### Long texts and where recall starts
-- **Seamon et al. (2010)** ([PDF](https://www.gwern.net/docs/spaced-repetition/2010-seamon.pdf)) studied John Basinger, who learnt all of *Paradise Lost* (10,565 lines) at about an hour a day for nine years:
-  - he recited aloud and analysed the meaning;
+- **Seamon et al. (2010)** ([PDF](https://www.gwern.net/docs/spaced-repetition/2010-seamon.pdf)) studied John Basinger, who learned all of *Paradise Lost* (10,565 lines) at about an hour a day for nine years:
+  - he recited aloud and analyzed the meaning;
   - given two lines, he recalled the next ten word-perfect 88% of the time;
   - given the opening of a book, that rose to 98%.
-- **Chaffin's research on "performance cues"** ([UConn](https://musiclab.uconn.edu/wp-content/uploads/sites/290/2021/09/2009-ISPS-Chaffin-Demos-Crawford-PCsurveyHowDoesUsePCsVary.pdf)): musicians build their memory of a piece around landmarks in its structure and starting points they have practised.
+- **Chaffin's research on "performance cues"** ([UConn](https://musiclab.uconn.edu/wp-content/uploads/sites/290/2021/09/2009-ISPS-Chaffin-Demos-Crawford-PCsurveyHowDoesUsePCsVary.pdf)): musicians build their memory of a piece around landmarks in its structure and starting points they have practiced.
 - **Implication:**
   - the opening of each section makes a strong anchor;
   - chunks in the middle and late in a passage need extra practice;
-  - practise starting from anywhere in the passage, not only the beginning.
+  - practice starting from anywhere in the passage, not only the beginning.
 
 ### Mixing material (interleaving)
 - **Brunmair & Richter (2019)** ([PDF](https://www.psychologie.uni-wuerzburg.de/fileadmin/06020400/2019/Brunmair_Richter_in_press__2019_META-ANALYSIS_OF_INTERLEAVED_LEARNING.pdf)), a meta-analysis:
   - overall, mixing helped (g = 0.42);
-  - for words, practising one thing at a time won instead (g = −0.39).
+  - for words, practicing one thing at a time won instead (g = −0.39).
 - **Implication:** mixing passages in review is useful because it spaces them out, not as a benefit of its own.
   Don't mix passages while first learning them.
 
@@ -157,7 +157,7 @@ Where a claim comes from my own prior knowledge rather than a source I retrieved
   | Items recalled a week later (of 16) | about 15 | about 11 |
 
   The advantage was still visible six months later.
-- **Implication:** cap how much new material is learnt in a day, and do the first review the next day.
+- **Implication:** cap how much new material is learned in a day, and do the first review the next day.
 
 ### Understanding the meaning
 - **Noice & Noice (2006)**, *Current Directions in Psychological Science* ([ScienceDaily](https://www.sciencedaily.com/releases/2006/01/060126194917.htm)): actors learn lines by focusing on what each line means and is meant to do ("active experiencing").
@@ -165,7 +165,7 @@ Where a claim comes from my own prior knowledge rather than a source I retrieved
 - **Implication:** offer a short step for understanding the passage before drilling it.
 
 ### Memory palace (method of loci)
-- **Twomey & Kroneisen (2021)** ([SAGE](https://journals.sagepub.com/doi/10.1177/1747021821993457)) reviewed 13 randomised trials: g = 0.65, with a high risk of bias in the studies.
+- **Twomey & Kroneisen (2021)** ([SAGE](https://journals.sagepub.com/doi/10.1177/1747021821993457)) reviewed 13 randomized trials: g = 0.65, with a high risk of bias in the studies.
 - **Implication:** best for remembering the *order of sections* in a long text, not the wording.
   It could be an optional feature.
 
@@ -183,9 +183,9 @@ Where a claim comes from my own prior knowledge rather than a source I retrieved
 
 ### 2.1 Vanishing cues (the most relevant evidence)
 - **Glisky, Schacter & Tulving (1986)**, *Journal of Clinical and Experimental Neuropsychology* 8:292–312 ([PubMed](https://pubmed.ncbi.nlm.nih.gov/3755140/), [PDF](https://sites.harvard.edu/schacter-memory/files/2022/06/glisky1986.pdf)):
-  - memory-impaired patients learnt computer vocabulary from word fragments that shrank across trials;
+  - memory-impaired patients learned computer vocabulary from word fragments that shrank across trials;
   - a letter was removed after a correct answer and added back after an error;
-  - learning relied heavily on the first-letter cue, yet every patient learnt a substantial amount and kept it for six weeks.
+  - learning relied heavily on the first-letter cue, yet every patient learned a substantial amount and kept it for six weeks.
 - **Riley & Heaton (2000)**, *Neuropsychological Rehabilitation* ([Birmingham](https://research.birmingham.ac.uk/en/publications/guidelines-for-the-selection-of-a-method-of-fading-cues/)):
   - fast fading worked better for people with better memories and for easier items;
   - gradual fading worked better for weaker memories and harder items.
@@ -227,7 +227,7 @@ Where a claim comes from my own prior knowledge rather than a source I retrieved
   - it cannot tell apart words that share an initial ("this" and "that", "shall" and "should").
 
   So first-letter accuracy probably overstates how well someone knows the exact wording.
-  That argues for a high bar to count as learnt (about 90%), and for an occasional full-recall check.
+  That argues for a high bar to count as learned (about 90%), and for an occasional full-recall check.
 
 ### 2.3 Progressive deletion, disappearing text, cloze
 - **Bible Memory app** ([games](https://biblememory.com/bible-memory-games)):
@@ -251,7 +251,7 @@ Where a claim comes from my own prior knowledge rather than a source I retrieved
 
 ### 2.4 Learning in parts or as a whole
 The evidence is old and mixed:
-- A 1983 Hiroshima study of a 16-line poem ([record](https://ir.lib.hiroshima-u.ac.jp/00027163?locale=en)): practising parts carried over to the whole poem only when the parts were learnt *in order*.
+- A 1983 Hiroshima study of a 16-line poem ([record](https://ir.lib.hiroshima-u.ac.jp/00027163?locale=en)): practicing parts carried over to the whole poem only when the parts were learned *in order*.
 - A 1994 thesis ([ECU](https://ro.ecu.edu.au/theses_hons/643)): learning harder songs whole was better for long-term memory.
 
 Combined with Cowan's limit of about four chunks and the LPCG procedure, the best-supported approach is a **cumulative part method within a hierarchy**:
@@ -264,14 +264,14 @@ Combined with Cowan's limit of about four chunks and the LPCG procedure, the bes
   The reasoning for it comes from language teaching and from serial-position effects ([overview](https://en.wikipedia.org/wiki/Back-chaining)).
 - The real problem it addresses: later material gets less practice and fewer places to start from.
 - Seamon's 98% against 88%, and Chaffin's landmarks, point to a better fix:
-  - practise starting from any chunk;
+  - practice starting from any chunk;
   - give extra weight to chunks in the middle and late in a passage, and to the joins between chunks.
 - **Implication:** offer backward chaining as an option, not the default.
 
 ### 2.6 How actors learn lines
 - **Noice & Noice:** understand *why* each line follows the previous one and what it is meant to do, and deliver it as if speaking to someone ([VOA](https://learningenglish.voanews.com/a/a-23-2006-02-15-voa1-83127542/117194.html)).
   Actors were no better than anyone else at memorizing unrelated material such as an encyclopedia passage.
-- **Basinger** recited aloud and analysed the structure in depth.
+- **Basinger** recited aloud and analyzed the structure in depth.
 - **Implication:** a light step for understanding the passage, before drilling it.
 
 ### 2.7 Reciting aloud
@@ -330,7 +330,7 @@ Each card has three values:
 - A failure resets stability to a much smaller value, set by D, the previous S and R.
 
 **Parameters:** FSRS-6 has 21 parameters, with defaults fitted to large datasets.
-An optimiser can fit them to one person's reviews.
+An optimizer can fit them to one person's reviews.
 
 **Target retention:** the default is **0.9**.
 Higher targets mean more reviews, and the workload grows steeply above about 0.95.
@@ -350,7 +350,7 @@ Lower log loss means better predictions:
 SM-2 is not in the current table.
 A forum claim, not checked here, says FSRS-5 beats a trained SM-2 for 97.4% of users ([forum](https://forums.ankiweb.net/t/fsrs-vs-sm2-in-2-seperate-profiles/52171)).
 
-**Implementation:** [ts-fsrs](https://github.com/open-spaced-repetition/ts-fsrs) is FSRS-6 in TypeScript under the MIT licence.
+**Implementation:** [ts-fsrs](https://github.com/open-spaced-repetition/ts-fsrs) is FSRS-6 in TypeScript under the MIT license.
 - `createEmptyCard()` makes a new card.
 - `fsrs()` makes a scheduler.
 - `scheduler.next(card, now, Rating.Good)` applies one review.
@@ -369,7 +369,7 @@ Memoriam keeps first learning out of FSRS altogether; the fading ladder does tha
   - a whole-passage card fails whenever any part is weak, so the strong parts get over-reviewed;
   - each chunk has its own difficulty.
 - **A short passage of up to about 40 words** can be a single card.
-- **The independence problem:** FSRS assumes cards are independent, but neighbouring chunks prompt each other.
+- **The independence problem:** FSRS assumes cards are independent, but neighboring chunks prompt each other.
   To limit this:
   - show one line of what comes before each chunk during review;
   - when several chunks of one passage are due, merge them into one run, but grade each chunk on its own;
@@ -430,7 +430,7 @@ Starting rules, to be tuned:
   |---|---|
   | Learning | 0.49 |
   | Motivation | 0.36 |
-  | Behaviour | 0.25 |
+  | Behavior | 0.25 |
 
   Only the effect on learning held up in the most rigorous studies.
 - **Rewards people expect can erode motivation.**
@@ -472,7 +472,7 @@ Starting rules, to be tuned:
 ## 6. Gaps in the evidence
 
 - The fading studies used word pairs and short delays.
-- No randomised trial has tested first-letter typing for passages.
+- No randomized trial has tested first-letter typing for passages.
 - What apps claim about their features is marketing.
 - The FSRS benchmarks come from flashcards, not from chained text.
 
@@ -503,7 +503,7 @@ What Memoriam does with each finding.
 | Getting it right once per session, then sleeping (§1) | Learning a chunk stops at one clean pass at L5. Its first review is the next day | `practice/fade.ts`, `schedule/fsrs.ts` |
 | FSRS beats the alternatives (§3.4) | ts-fsrs for each chunk, with 0.9 retention by default. Presets 0.85, 0.9, 0.95; longest interval 365 days | `schedule/fsrs.ts` |
 | Grading from errors and hesitations (§3.7) | Fully automatic grades, from the table in §3.7 | `practice/grade.ts` |
-| A score per passage (§3.6) | Mastery % (the share of words in learnt chunks) and memory health (mean predicted recall) | `rewards/mastery.ts` |
+| A score per passage (§3.6) | Mastery % (the share of words in learned chunks) and memory health (mean predicted recall) | `rewards/mastery.ts` |
 | Forgiving streaks, slack, no guilt (§5) | A new streak starts with one freeze (from 2026-12-01; a streak already under way is left as it was), then one per 7 days, at most 2 held, a 48-hour repair, and an optional rest day | `rewards/streak.ts` |
 | Informational feedback (§5) | A heat map of missed words, an activity heat map, and milestone badges for keeping material remembered, not for volume | `rewards/badges.ts` |
 | First letters overstate recall (§2.2) | An occasional full-recall check, planned for Phase 3 | — |

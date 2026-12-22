@@ -7,7 +7,7 @@ const STAY_SHARE = 0.7;
 export interface Faded {
 	readonly level: number;
 	/** A clean pass at the top: on to the scheduler. */
-	readonly learnt: boolean;
+	readonly learned: boolean;
 }
 
 const clamp = (level: number): number => Math.min(MAX_LEVEL, Math.max(0, level));
@@ -20,9 +20,9 @@ const step = (pass: PassSummary): number => {
 
 /**
  * A chunk's next level on the fade ladder after a pass, and whether it is now
- * learnt: one clean pass at the top level (docs/ARCHITECTURE.md#practice).
+ * learned: one clean pass at the top level (docs/ARCHITECTURE.md#practice).
  */
 export const fade = (level: number, pass: PassSummary): Faded => ({
 	level: clamp(level + step(pass)),
-	learnt: level >= MAX_LEVEL && pass.missed === 0 && pass.hinted === 0,
+	learned: level >= MAX_LEVEL && pass.missed === 0 && pass.hinted === 0,
 });

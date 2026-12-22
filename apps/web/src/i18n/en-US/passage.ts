@@ -8,10 +8,12 @@ export const passage = {
 	missedHint: 'Darker underlines mark words you have missed more often.',
 	back: 'Back to the library',
 	edit: 'Edit',
-	practise: 'Practise',
+	/** The box beside the words: the source, how much is learned, and the way to practice. */
+	about: 'About this passage',
+	practice: 'Practice',
 	delete: 'Delete',
 	deleted: '“{title}” deleted.',
-	/** How long a passage is, and how many parts it is learnt in: shown together, as "113 words · 5 parts". */
+	/** How long a passage is, and how many parts it is learned in: shown together, as "113 words · 5 parts". */
 	words: { one: '{count} word', other: '{count} words' },
 	parts: { one: '{count} part', other: '{count} parts' },
 	/** A link to a passage that is no longer there, or an address typed wrong. */

@@ -176,7 +176,7 @@ describe('the Library', () => {
 		expect(await db.folders.count()).toBe(1);
 	});
 
-	it('shows a passage as the parts it is learnt in, under its sections’ names', async () => {
+	it('shows a passage as the parts it is learned in, under its sections’ names', async () => {
 		const passage = await createPassage(db, {
 			title: 'Psalm 23',
 			reference: '',
