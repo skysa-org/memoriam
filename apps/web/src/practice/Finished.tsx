@@ -28,8 +28,8 @@ export const Finished = ({
 				{tally !== undefined && tally.reviewed > 0 && (
 					<p>{t('session.reviewed', { count: tally.reviewed })}</p>
 				)}
-				{tally !== undefined && tally.learnt > 0 && (
-					<p>{t('session.learnt', { count: tally.learnt })}</p>
+				{tally !== undefined && tally.learned > 0 && (
+					<p>{t('session.learned', { count: tally.learned })}</p>
 				)}
 				{note}
 				<p className="empty">{message}</p>

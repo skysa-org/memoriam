@@ -161,7 +161,7 @@ describe('the day’s session', () => {
 		await user.keyboard('jw');
 		await screen.findByText('Next time, more words are hidden.');
 		await user.keyboard('{Enter}jw');
-		expect(await screen.findByText(/^Learnt again\./)).toBeTruthy();
+		expect(await screen.findByText(/^Learned again\./)).toBeTruthy();
 		await user.keyboard('{Enter}');
 		expect(await screen.findByText('You reviewed 1 part.')).toBeTruthy();
 		await waitFor(async () => {
@@ -253,7 +253,7 @@ describe('the day’s session', () => {
 	it('says so when there is nothing to do', async () => {
 		await add(`{ level: 5, due: ${addDays(today(), 30)} }`);
 		open('/session');
-		expect(await screen.findByText('There is nothing to practise right now.')).toBeTruthy();
+		expect(await screen.findByText('There is nothing to practice right now.')).toBeTruthy();
 	});
 });
 
@@ -416,7 +416,7 @@ describe('recording a pass, in StrictMode', () => {
 describe('hints, woken when they are due', () => {
 	const OUTLINED = 'A hint appeared: the word is outlined.';
 
-	/** A clock that also counts the timers armed on it and not yet run or cancelled. */
+	/** A clock that also counts the timers armed on it and not yet run or canceled. */
 	const countedClock = (): FakeClock & Readonly<{ armed: () => number }> => {
 		const clock = fakeClock();
 		const live = new Set<number>();

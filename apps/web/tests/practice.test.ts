@@ -92,7 +92,7 @@ describe('recordPass', () => {
 		);
 		expect(seen).toEqual([undefined, { level: 1 }]);
 		const progress = readProgress(parsePassageFile(await fileOf(row.id)).progress);
-		// In passage order, whatever order they were practised in.
+		// In passage order, whatever order they were practiced in.
 		expect([...progress.chunks]).toEqual([
 			[first, { level: 3 }],
 			[second, { level: 4 }],

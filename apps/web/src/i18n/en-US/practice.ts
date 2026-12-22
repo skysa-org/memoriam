@@ -1,6 +1,6 @@
-/** Practising a passage: learning its chunks up the fade ladder. */
+/** Practicing a passage: learning its chunks up the fade ladder. */
 export const practice = {
-	stop: 'Stop practising',
+	stop: 'Stop practicing',
 	back: 'Back to the passage',
 	level: 'Level {level} of {top}',
 	chunk: 'The words to type',
@@ -19,9 +19,9 @@ export const practice = {
 	harder: 'Next time, more words are hidden.',
 	again: 'Next time, the same share of words is hidden, and the ones you missed are shown once.',
 	easier: 'Next time, more words are shown.',
-	learnt: 'Learnt. This part comes up for review tomorrow.',
-	allLearnt: 'Every part of this passage is learnt. Each comes up for review when it is due.',
-	nothing: 'This passage has no words to practise.',
+	learned: 'Learned. This part comes up for review tomorrow.',
+	allLearned: 'Every part of this passage is learned. Each comes up for review when it is due.',
+	nothing: 'This passage has no words to practice.',
 	unsaved: {
 		missing: 'Pass not saved. The passage was deleted.',
 		changed: 'Pass not saved. The passage’s words changed during practice.',

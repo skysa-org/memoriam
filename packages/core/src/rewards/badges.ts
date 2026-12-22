@@ -53,7 +53,7 @@ const earliest = (days: readonly string[]): string | undefined => [...days].sort
  * by a state, and is not here.
  */
 export const earnedBadges = ({ today, passages, streak }: BadgeInput): Map<Badge, string> => {
-	const words = passages.reduce((sum, passage) => sum + passage.learntWords, 0);
+	const words = passages.reduce((sum, passage) => sum + passage.learnedWords, 0);
 	const held = passages.flatMap((passage) => {
 		const days = daysHeld(passage, today);
 		return days === undefined || passage.heldSince === undefined
@@ -64,7 +64,7 @@ export const earnedBadges = ({ today, passages, streak }: BadgeInput): Map<Badge
 		[
 			'first-learnt',
 			earliest(
-				passages.flatMap((passage) => (passage.learnt ? [passage.heldSince ?? today] : []))
+				passages.flatMap((passage) => (passage.learned ? [passage.heldSince ?? today] : []))
 			),
 		],
 		['first-mastered', passages.some((passage) => passage.mastered) ? today : undefined],

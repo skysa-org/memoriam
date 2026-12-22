@@ -421,7 +421,7 @@ describe('disconnecting', () => {
 		expect(await livePassages()).toHaveLength(1);
 	});
 
-	it('takes a credential the server no longer honours as disconnected already', async () => {
+	it('takes a credential the server no longer honors as disconnected already', async () => {
 		const server = newServer();
 		const credential = await boundTo(server, 'c1');
 		server.answers.set(credential, refused('credential_revoked'));

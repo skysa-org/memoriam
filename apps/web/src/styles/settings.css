@@ -53,13 +53,13 @@
 }
 
 /* Sync has stopped until the account is connected again (`needsReconnect`):
-   an error, said in the colour of one. */
+   an error, said in the color of one. */
 .settings-section .sync-problem {
 	color: var(--bad);
 }
 
 /* How far a long sync has got, under its status line in Settings
-   (`RunProgress`): a bar in the app's own colour, and the file it is on. A
+   (`RunProgress`): a bar in the app's own color, and the file it is on. A
    `progress` with no value is the browser's own "cannot say how far"
    animation, which is kept: it is the honest drawing of a run still listing
    what there is to read. */

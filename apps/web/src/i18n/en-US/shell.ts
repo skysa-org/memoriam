@@ -73,9 +73,9 @@ export const shell = {
 		/** The whole library as a ZIP, downloaded. */
 		export: 'Export a backup',
 		newPassage: 'New passage',
-		practiseToday: 'Start today’s practice',
+		practiceToday: 'Start today’s practice',
 		/** On a passage's page, about that passage. */
-		practisePassage: 'Practise this passage',
+		practicePassage: 'Practice this passage',
 		editPassage: 'Edit this passage',
 	},
 } as const;

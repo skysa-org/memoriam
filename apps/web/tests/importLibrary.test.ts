@@ -20,7 +20,7 @@ import { freshDatabase } from './support/db.js';
 
 /**
  * Files into the library (docs/ARCHITECTURE.md §10): a backup back in, the
- * same passage practised elsewhere merged, a different one kept beside it,
+ * same passage practiced elsewhere merged, a different one kept beside it,
  * and nothing the library holds written over.
  */
 
@@ -45,7 +45,7 @@ const levels = (source: string) =>
 	);
 
 /** A passage's file with progress written in, as another device would have left it. */
-const practised = (source: string, lines: readonly string[]) =>
+const practiced = (source: string, lines: readonly string[]) =>
 	source.replace(
 		'chunker: 1\n',
 		`chunker: 1\nprogress:\n${lines.map((line) => `  ${line}\n`).join('')}`
@@ -136,7 +136,7 @@ describe('importLibrary', () => {
 		const ours = await passage();
 		await db.notes.put({
 			...ours,
-			source: practised(ours.source, [`${FIRST}: { level: 3 }`]),
+			source: practiced(ours.source, [`${FIRST}: { level: 3 }`]),
 		});
 		await db.notes.put(
 			rowFor({
@@ -161,16 +161,16 @@ describe('importLibrary', () => {
 		expect((await rows()).map((row) => [row.id, row.path, row.source])).toEqual(before);
 	});
 
-	it('merges the progress of the same passage practised elsewhere, chunk by chunk', async () => {
+	it('merges the progress of the same passage practiced elsewhere, chunk by chunk', async () => {
 		const ours = await passage();
 		await db.notes.put({
 			...ours,
-			source: practised(ours.source, [
+			source: practiced(ours.source, [
 				`${FIRST}: { level: 2, reviewed: 2026-10-10T09:00:00Z }`,
 				`${SECOND}: { level: 3, reviewed: 2026-10-13T09:00:00Z }`,
 			]),
 		});
-		const theirs = practised(ours.source, [
+		const theirs = practiced(ours.source, [
 			`${FIRST}: { level: 4, reviewed: 2026-10-12T09:00:00Z }`,
 			`${SECOND}: { level: 1, reviewed: 2026-10-11T09:00:00Z }`,
 		]);

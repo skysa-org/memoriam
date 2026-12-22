@@ -38,8 +38,8 @@ const StreakCard = ({ rewards, rest }: Readonly<{ rewards: Rewards; rest: boolea
 const FIGURE = { n: (count: string) => <b>{count}</b> };
 
 const Totals = ({ rewards }: Readonly<{ rewards: Rewards }>) => {
-	const words = rewards.passages.reduce((sum, each) => sum + each.measure.learntWords, 0);
-	const learnt = rewards.passages.filter((each) => each.measure.learnt).length;
+	const words = rewards.passages.reduce((sum, each) => sum + each.measure.learnedWords, 0);
+	const learned = rewards.passages.filter((each) => each.measure.learned).length;
 	const days = [...rewards.days.values()];
 	const minutes = Math.round(days.reduce((sum, day) => sum + day.ms, 0) / 60_000);
 	const passes = days.reduce((sum, day) => sum + day.passes, 0);
@@ -48,7 +48,7 @@ const Totals = ({ rewards }: Readonly<{ rewards: Rewards }>) => {
 			<h2 id="stats-totals">{t('stats.totals.title')}</h2>
 			<ul className="stats-totals">
 				<li>{rich('stats.totals.words', FIGURE, { count: words })}</li>
-				<li>{rich('stats.totals.passages', FIGURE, { count: learnt })}</li>
+				<li>{rich('stats.totals.passages', FIGURE, { count: learned })}</li>
 				<li>{rich('stats.totals.minutes', FIGURE, { count: minutes })}</li>
 				<li>{rich('stats.totals.passes', FIGURE, { count: passes })}</li>
 			</ul>

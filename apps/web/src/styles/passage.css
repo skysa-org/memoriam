@@ -75,7 +75,7 @@
 	text-transform: uppercase;
 }
 
-/* Each chunk is what is learnt at a sitting: a rule down its side sets it
+/* Each chunk is what is learned at a sitting: a rule down its side sets it
    apart from the next without breaking the stanza it is part of. */
 .passage-chunk {
 	padding-inline-start: var(--space-m);

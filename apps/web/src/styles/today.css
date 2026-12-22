@@ -106,7 +106,7 @@
 	border-color: color-mix(in srgb, var(--flame) 45%, transparent);
 }
 
-.week-dot[data-practised] {
+.week-dot[data-practiced] {
 	border-color: var(--flame);
 	background: var(--flame);
 }
@@ -154,7 +154,7 @@
 	font-weight: 500;
 }
 
-/* A bar of how far through: the day's goal, a passage learnt, a session. */
+/* A bar of how far through: the day's goal, a passage learned, a session. */
 .today-meter progress,
 .practice-progress,
 .mastery-bar {

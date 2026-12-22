@@ -4,7 +4,7 @@
 // against them and fails when it is over any line, so growth is a choice
 // someone made in a pull request rather than something found later.
 //
-// Set (2026-11-04) at that day's build plus about five per cent; the largest
+// Set (2026-11-04) at that day's build plus about five percent; the largest
 // chunk raised to 135 kB when the engine was split into modules, then to the
 // page's own line (2026-12-15) when rolldown 1.4, through vite 8.4, began
 // merging the chunks the page preloads into its entry: the same code in one

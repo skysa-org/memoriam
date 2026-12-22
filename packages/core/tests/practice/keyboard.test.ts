@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { isNeighbour, QWERTY } from '../../src/practice/keyboard.js';
+import { isNeighbor, QWERTY } from '../../src/practice/keyboard.js';
 
 describe('QWERTY', () => {
 	it('knows the keys around a key, as a phone lays them out', () => {
@@ -19,8 +19,8 @@ describe('QWERTY', () => {
 	});
 
 	it('says whether one key is next to another', () => {
-		expect(isNeighbour(QWERTY, 's', 'a')).toBe(true);
-		expect(isNeighbour(QWERTY, 's', 'k')).toBe(false);
-		expect(isNeighbour(QWERTY, 'σ', 'a')).toBe(false);
+		expect(isNeighbor(QWERTY, 's', 'a')).toBe(true);
+		expect(isNeighbor(QWERTY, 's', 'k')).toBe(false);
+		expect(isNeighbor(QWERTY, 'σ', 'a')).toBe(false);
 	});
 });

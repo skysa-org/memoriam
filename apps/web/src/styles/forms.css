@@ -27,7 +27,7 @@ select.field {
 	text-overflow: ellipsis;
 }
 
-/* The app's own arrow, two strokes of a gradient; the browser's where colours
+/* The app's own arrow, two strokes of a gradient; the browser's where colors
    are forced. */
 @media (forced-colors: none) {
 	select.field {
@@ -50,7 +50,7 @@ select.field {
 	gap: var(--space-s);
 }
 
-/* On or off, as a switch: the box itself where colours are forced. */
+/* On or off, as a switch: the box itself where colors are forced. */
 .field-check input {
 	flex: none;
 	width: 2.75rem;

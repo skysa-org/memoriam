@@ -1,7 +1,7 @@
 /* ---- Practice ------------------------------------------------------------- */
 
 /* The words, and nothing beside them. Set down from the top by the window's
-   height and not centred, so they stay put as what is under them changes. */
+   height and not centered, so they stay put as what is under them changes. */
 .screen.practice {
 	max-width: 52rem;
 	padding-block: var(--space-l) calc(var(--space-2xl) + env(safe-area-inset-bottom));
@@ -85,7 +85,7 @@
 	user-select: none;
 	-webkit-user-select: none;
 	cursor: text;
-	/* The marks between words stay quiet; a word says its own colour. */
+	/* The marks between words stay quiet; a word says its own color. */
 	color: var(--muted);
 }
 
@@ -228,7 +228,7 @@
 	margin: 0 0 var(--space-s);
 }
 
-.finished .practice-learnt,
+.finished .practice-learned,
 .finished .form-actions {
 	justify-content: center;
 }

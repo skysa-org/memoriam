@@ -1,4 +1,4 @@
-/** The first screen: what there is to practise today. */
+/** The first screen: what there is to practice today. */
 export const today = {
 	title: 'Today',
 	/** Before any passage has been added. */
@@ -21,8 +21,8 @@ export const today = {
 	},
 	/** The last seven days as seven dots, for a screen reader. */
 	week: {
-		one: 'You practised on {count} of the last 7 days.',
-		other: 'You practised on {count} of the last 7 days.',
+		one: 'You practiced on {count} of the last 7 days.',
+		other: 'You practiced on {count} of the last 7 days.',
 	},
 	/** Over the title of the passage the day's practice opens with. */
 	next: {
@@ -41,8 +41,8 @@ export const today = {
 	},
 	goalDone: 'Today’s goal is done.',
 	start: 'Start',
-	done: 'You are done for today. Each part you have learnt comes back for review when it is due.',
-	beyond: 'To learn more today, open a passage in your library and practise it.',
+	done: 'You are done for today. Each part you have learned comes back for review when it is due.',
+	beyond: 'To learn more today, open a passage in your library and practice it.',
 	open: 'Open the library',
 	/** A reminder to export a backup, while the library is kept only in this browser. */
 	backup: {

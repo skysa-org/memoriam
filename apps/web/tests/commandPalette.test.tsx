@@ -132,7 +132,7 @@ describe('the registry', () => {
 
 describe('a command declared with a new `run` each render', () => {
 	it('is not registered again, so the palette is not told of a change', () => {
-		// A screen that does not memoise its handlers hands over a fresh `run`
+		// A screen that does not memoize its handlers hands over a fresh `run`
 		// on every render, and the palette would draw itself again each time.
 		const seen = new Set<readonly unknown[]>();
 		const Lists = () => {
@@ -291,7 +291,7 @@ describe('the palette', () => {
 	it('shows a command that cannot run rather than hiding it', async () => {
 		// A palette whose contents change as the user moves around cannot be
 		// learned, and "why is it not there" is a worse question than "why is it
-		// greyed out".
+		// grayed out".
 		const run = vi.fn();
 		app(
 			<>

@@ -15,7 +15,7 @@ export const settings = {
 	},
 	newWords: {
 		label: 'New words a day',
-		hint: 'How many words of new parts a day’s practice begins, at most. Practising a passage from its own page can always learn more.',
+		hint: 'How many words of new parts a day’s practice begins, at most. Practicing a passage from its own page can always learn more.',
 		choice: {
 			one: '{count} word',
 			other: '{count} words',
@@ -93,7 +93,7 @@ export const settings = {
 		downloaded:
 			'Saved as {name}. Add it to your calendar, and it reminds you at this time each day.',
 		invalid: 'Choose a time of day first.',
-		summary: 'Practise Memoriam',
-		description: 'Open Memoriam and practise what is due: {url}',
+		summary: 'Practice Memoriam',
+		description: 'Open Memoriam and practice what is due: {url}',
 	},
 } as const;

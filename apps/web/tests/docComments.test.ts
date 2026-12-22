@@ -35,7 +35,7 @@ describe('doc comments', () => {
 		expect(files).toContain(join(ROOT, 'apps/api/src/worker.ts'));
 	});
 
-	it('recognises a stacked comment', () => {
+	it('recognizes a stacked comment', () => {
 		expect(stacked('/** a */\n/** b */\nconst c = 1;\n')).toEqual([1]);
 		expect(stacked('/**\n * a\n */\n\t/** b */\n')).toEqual([3]);
 		expect(stacked('/** a */\nconst b = 1;\n/** c */\n')).toEqual([]);

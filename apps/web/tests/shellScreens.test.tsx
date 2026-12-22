@@ -60,7 +60,7 @@ describe('the command palette', () => {
 		await screen.findByRole('heading', { name: 'Jesus wept' });
 
 		await user.keyboard('{Control>}k{/Control}');
-		await user.type(await screen.findByRole('combobox'), 'practise this');
+		await user.type(await screen.findByRole('combobox'), 'practice this');
 		await user.keyboard('{Enter}');
 
 		await waitFor(() => {

@@ -2,7 +2,7 @@ import type { Measure } from '@memoriam/core';
 
 import { t } from '../i18n/t.js';
 
-/** How much of a passage is learnt, as a bar, and how well it is held now. */
+/** How much of a passage is learned, as a bar, and how well it is held now. */
 export const MasteryBar = ({ measure }: Readonly<{ measure: Measure }>) => {
 	const percent = Math.round(measure.mastery * 100);
 	const label = t('stats.passages.mastery', { percent });

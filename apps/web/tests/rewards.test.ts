@@ -44,7 +44,7 @@ describe('rewardsFor', () => {
 	it('counts the streak over every device’s days', async () => {
 		await activity([day(-2, 'a'), day(-1, 'b'), day(0, 'a')]);
 		const rewards = rewardsFor(await rows(), {}, NOW);
-		expect(rewards.streak).toMatchObject({ length: 3, practisedToday: true });
+		expect(rewards.streak).toMatchObject({ length: 3, practicedToday: true });
 		expect(rewards.days.get(TODAY)?.words).toBe(30);
 	});
 
@@ -65,7 +65,7 @@ describe('rewardsFor', () => {
 		await activity([day(0)]);
 		const rewards = rewardsFor(await rows(), {}, NOW);
 		expect(rewards.passages.map((each) => each.title)).toEqual(['Jesus wept']);
-		expect(rewards.measures.get(passage.id)).toMatchObject({ mastery: 1, learnt: true });
+		expect(rewards.measures.get(passage.id)).toMatchObject({ mastery: 1, learned: true });
 		expect(Object.fromEntries(rewards.unrecorded)).toEqual({ 'first-learnt': TODAY });
 	});
 

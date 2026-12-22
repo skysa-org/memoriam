@@ -20,7 +20,7 @@ const Week = ({ rewards }: Readonly<{ rewards: Rewards }>) => {
 		const day = addDays(rewards.today, -ago);
 		return {
 			day,
-			practised: (rewards.days.get(day)?.words ?? 0) > 0,
+			practiced: (rewards.days.get(day)?.words ?? 0) > 0,
 			kept: rewards.streak.kept.has(day),
 		};
 	});
@@ -28,13 +28,13 @@ const Week = ({ rewards }: Readonly<{ rewards: Rewards }>) => {
 		<div
 			className="week"
 			role="img"
-			aria-label={t('today.week', { count: days.filter((each) => each.practised).length })}
+			aria-label={t('today.week', { count: days.filter((each) => each.practiced).length })}
 		>
-			{days.map(({ day, practised, kept }) => (
+			{days.map(({ day, practiced, kept }) => (
 				<span key={day}>
 					<span
 						className="week-dot"
-						data-practised={practised || undefined}
+						data-practiced={practiced || undefined}
 						data-kept={kept || undefined}
 					/>
 					{formatDay(day, 'initial')}

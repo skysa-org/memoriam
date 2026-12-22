@@ -1,4 +1,4 @@
-/** The Progress screen: the streak, practice by the day, what is learnt, and badges. */
+/** The Progress screen: the streak, practice by the day, what is learned, and badges. */
 export const stats = {
 	title: 'Progress',
 	streak: {
@@ -7,7 +7,7 @@ export const stats = {
 			one: '{count} day in a row',
 			other: '{count} days in a row',
 		},
-		none: 'Practise on any day to start a streak.',
+		none: 'Practice on any day to start a streak.',
 		best: {
 			one: 'Your longest: {count} day.',
 			other: 'Your longest: {count} days.',
@@ -24,8 +24,8 @@ export const stats = {
 		title: 'Practice',
 		/** The whole map, for a screen reader. */
 		label: {
-			one: 'Practice over the last {weeks} weeks: {count} day practised.',
-			other: 'Practice over the last {weeks} weeks: {count} days practised.',
+			one: 'Practice over the last {weeks} weeks: {count} day practiced.',
+			other: 'Practice over the last {weeks} weeks: {count} days practiced.',
 		},
 		day: {
 			one: '{date}: {count} word typed',
@@ -41,12 +41,12 @@ export const stats = {
 		title: 'So far',
 		/** The number is drawn large, on a line of its own. */
 		words: {
-			one: '<n>{count}</n> word learnt',
-			other: '<n>{count}</n> words learnt',
+			one: '<n>{count}</n> word learned',
+			other: '<n>{count}</n> words learned',
 		},
 		passages: {
-			one: '<n>{count}</n> passage learnt',
-			other: '<n>{count}</n> passages learnt',
+			one: '<n>{count}</n> passage learned',
+			other: '<n>{count}</n> passages learned',
 		},
 		minutes: {
 			one: '<n>{count}</n> minute of practice',
@@ -59,7 +59,7 @@ export const stats = {
 	},
 	passages: {
 		title: 'Passages',
-		mastery: '{percent}% learnt',
+		mastery: '{percent}% learned',
 		health: 'Recall now: about {percent}%',
 		none: 'Add a passage to see how well you know it.',
 	},

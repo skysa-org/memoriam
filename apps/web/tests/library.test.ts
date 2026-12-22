@@ -244,7 +244,7 @@ describe('editing a passage’s words', () => {
 	// "shepherd", the fifth word, was missed twice.
 	const MISSES = [0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
 
-	it('carries what was learnt to the chunk’s new key, misses with their words', async () => {
+	it('carries what was learned to the chunk’s new key, misses with their words', async () => {
 		const row = await createPassage(db, PSALM, {}, OCT_13);
 		await learn(row, [[keyOf(PSALM.text), { level: 4, reps: 3, misses: MISSES }]]);
 		const text = PSALM.text.replace('He makes me lie', 'He maketh me to lie');

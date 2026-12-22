@@ -45,7 +45,7 @@
 	font-size: var(--text-m);
 }
 
-.practice-learnt {
+.practice-learned {
 	display: flex;
 	align-items: center;
 	gap: var(--space-xs);
@@ -53,7 +53,7 @@
 	font-weight: 500;
 }
 
-.practice-learnt .icon-glyph {
+.practice-learned .icon-glyph {
 	animation: pop var(--duration-xl) var(--ease-out);
 }
 
@@ -76,7 +76,7 @@
 
 @media (prefers-reduced-motion: reduce) {
 	.celebration,
-	.practice-learnt .icon-glyph {
+	.practice-learned .icon-glyph {
 		animation: none;
 	}
 }

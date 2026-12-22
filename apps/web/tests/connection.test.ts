@@ -199,15 +199,15 @@ describe('a library bound to a connection', () => {
 			chunkPassage(parsePassageFile(made.source).body, 1)?.chunks.map((chunk) => chunk.key) ??
 			[];
 		const deleted = await deletePassage(db, made.id);
-		const practised = made.source.replace(
+		const practiced = made.source.replace(
 			'chunker: 1\n',
 			`chunker: 1\nprogress:\n  ${key}: { level: 3, reviewed: 2026-10-13T09:00:00Z }\n`
 		);
-		await db.notes.update([LOCAL_CONNECTION_ID, made.id], { source: practised });
+		await db.notes.update([LOCAL_CONNECTION_ID, made.id], { source: practiced });
 
 		await restorePassages(db, deleted === undefined ? [] : [deleted]);
 		expect(await db.notes.count()).toBe(1);
-		expect((await row(made.id))?.source).toBe(practised);
+		expect((await row(made.id))?.source).toBe(practiced);
 	});
 
 	it('moves a renamed collection passage by passage, then removes the directory it left', async () => {

@@ -22,8 +22,8 @@ const Passage = () => {
 	const navigate = useNavigate();
 	const group = t('shell.commands.group.passage');
 	useCommand({
-		id: 'passage.practise',
-		label: t('shell.commands.practisePassage'),
+		id: 'passage.practice',
+		label: t('shell.commands.practicePassage'),
 		group,
 		enabled: typeof passage === 'object' && passage !== null,
 		run: () => void navigate({ to: '/practice/$id', params: { id } }),
@@ -94,7 +94,7 @@ const Passage = () => {
 						className="button primary large"
 					>
 						<Icon name="play" />
-						{t('passage.practise')}
+						{t('passage.practice')}
 					</Link>
 				</aside>
 				<div className="passage-words">

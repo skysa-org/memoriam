@@ -21,7 +21,7 @@ describe('heatmap', () => {
 		);
 	});
 
-	it('puts each day practised in a quarter of those in view', () => {
+	it('puts each day practiced in a quarter of those in view', () => {
 		const days = new Map([
 			['2026-10-06', day(10)],
 			['2026-10-07', day(20)],

@@ -1,7 +1,7 @@
 /* ---- The command palette ------------------------------------------------ */
 
 /* Fixed to the viewport, above the notices and below a dialog. Near the top
-   rather than centred: the list grows downwards, and a centred dialog would
+   rather than centered: the list grows downwards, and a centered dialog would
    move its own field as it does. */
 .palette-backdrop {
 	position: fixed;

@@ -15,8 +15,8 @@ export const session = {
 		one: '{count} step left',
 		other: '{count} steps left',
 	},
-	forgot: 'This part comes back after your reviews, to be learnt again.',
-	relearnt: 'Learnt again. This part comes up for review when it is due.',
+	forgot: 'This part comes back after your reviews, to be learned again.',
+	relearned: 'Learned again. This part comes up for review when it is due.',
 	nextReview: {
 		one: 'Next review in {count} day.',
 		other: 'Next review in {count} days.',
@@ -27,13 +27,13 @@ export const session = {
 		one: 'You reviewed {count} part.',
 		other: 'You reviewed {count} parts.',
 	},
-	learnt: {
-		one: 'You learnt {count} new part.',
-		other: 'You learnt {count} new parts.',
+	learned: {
+		one: 'You learned {count} new part.',
+		other: 'You learned {count} new parts.',
 	},
-	nothing: 'There is nothing to practise right now.',
+	nothing: 'There is nothing to practice right now.',
 	back: 'Back to Today',
-	/** A passage learnt through: practised whole, section by section. */
+	/** A passage learned through: practiced whole, section by section. */
 	runThrough: 'Run through it',
 	perfect: 'Word perfect: you ran through the whole passage without a miss.',
 } as const;

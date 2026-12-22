@@ -26,46 +26,46 @@ const progressOf = (...entries: readonly (ChunkProgress | undefined)[]): Progres
 	opaque: {},
 });
 
-const LEARNT: ChunkProgress = { level: 5, due: '2026-10-20', learnt: '2026-09-01' };
+const LEARNED: ChunkProgress = { level: 5, due: '2026-10-20', learned: '2026-09-01' };
 
 describe('measure', () => {
 	it('has two chunks to work with', () => {
 		expect(PASSAGE.chunks).toHaveLength(2);
 	});
 
-	it('is nothing known of a passage never practised', () => {
+	it('is nothing known of a passage never practiced', () => {
 		expect(measure(PASSAGE, progressOf(), NOW)).toEqual({
 			words: 40,
-			learntWords: 0,
+			learnedWords: 0,
 			mastery: 0,
-			learnt: false,
+			learned: false,
 			mastered: false,
 		});
 	});
 
-	it('counts the words of chunks learnt, and not one forgotten since', () => {
-		const half = measure(PASSAGE, progressOf(LEARNT, { level: 2 }), NOW);
+	it('counts the words of chunks learned, and not one forgotten since', () => {
+		const half = measure(PASSAGE, progressOf(LEARNED, { level: 2 }), NOW);
 		expect(half.mastery).toBe(0.5);
-		expect(half.learnt).toBe(false);
-		const lapsed = measure(PASSAGE, progressOf(LEARNT, { ...LEARNT, level: 3 }), NOW);
-		expect(lapsed.learntWords).toBe(20);
+		expect(half.learned).toBe(false);
+		const lapsed = measure(PASSAGE, progressOf(LEARNED, { ...LEARNED, level: 3 }), NOW);
+		expect(lapsed.learnedWords).toBe(20);
 	});
 
-	it('weighs health by words, from each learnt chunk’s chance of recall now', () => {
-		const fresh = measure(PASSAGE, progressOf(LEARNT, LEARNT), NOW);
-		// Learnt and never reviewed: a new card, sure to be recalled.
+	it('weighs health by words, from each learned chunk’s chance of recall now', () => {
+		const fresh = measure(PASSAGE, progressOf(LEARNED, LEARNED), NOW);
+		// Learned and never reviewed: a new card, sure to be recalled.
 		expect(fresh.health).toBe(1);
 		const fading = measure(
 			PASSAGE,
 			progressOf(
 				{
-					...LEARNT,
+					...LEARNED,
 					stability: 2,
 					difficulty: 5,
 					reps: 1,
 					reviewed: '2026-09-01T09:00:00Z',
 				},
-				LEARNT
+				LEARNED
 			),
 			NOW
 		);
@@ -74,26 +74,30 @@ describe('measure', () => {
 	});
 
 	it('is mastered once every chunk is held for three weeks', () => {
-		const held = { ...LEARNT, stability: 21, reviewed: '2026-10-10T09:00:00Z' };
+		const held = { ...LEARNED, stability: 21, reviewed: '2026-10-10T09:00:00Z' };
 		expect(measure(PASSAGE, progressOf(held, held), NOW).mastered).toBe(true);
 		expect(measure(PASSAGE, progressOf(held, { ...held, stability: 20 }), NOW).mastered).toBe(
 			false
 		);
 	});
 
-	it('is held since its last chunk was learnt, while it is kept up', () => {
+	it('is held since its last chunk was learned, while it is kept up', () => {
 		const passage = measure(
 			PASSAGE,
-			progressOf(LEARNT, { ...LEARNT, learnt: '2026-09-12' }),
+			progressOf(LEARNED, { ...LEARNED, learned: '2026-09-12' }),
 			NOW
 		);
 		expect(passage.heldSince).toBe('2026-09-12');
 		expect(daysHeld(passage, '2026-10-13')).toBe(31);
-		const overdue = measure(PASSAGE, progressOf(LEARNT, { ...LEARNT, due: '2026-10-12' }), NOW);
+		const overdue = measure(
+			PASSAGE,
+			progressOf(LEARNED, { ...LEARNED, due: '2026-10-12' }),
+			NOW
+		);
 		expect(overdue.heldSince).toBeUndefined();
 		expect(daysHeld(overdue, '2026-10-13')).toBeUndefined();
-		// Learnt before the day was kept: not known how long.
-		const { learnt: _, ...undated } = LEARNT;
-		expect(measure(PASSAGE, progressOf(LEARNT, undated), NOW).heldSince).toBeUndefined();
+		// Learned before the day was kept: not known how long.
+		const { learned: _, ...undated } = LEARNED;
+		expect(measure(PASSAGE, progressOf(LEARNED, undated), NOW).heldSince).toBeUndefined();
 	});
 });

@@ -78,7 +78,7 @@ describe('the stylesheet', () => {
 		...[1, 2, 3].map((heat) => `.passage-missed[data-heat='${String(heat)}']`),
 		...[1, 2, 3, 4].map((level) => `.heatmap-cell[data-level='${String(level)}']`),
 		'.heatmap-cell[data-kept]',
-		'.week-dot[data-practised]',
+		'.week-dot[data-practiced]',
 		'.week-dot[data-kept]',
 		'.app:has(> .practice) > .nav-bar',
 	])('draws %s', (selector) => {
@@ -94,7 +94,7 @@ describe('the stylesheet', () => {
 	});
 
 	// A name nobody declares is no error to a browser: the rule just goes away,
-	// and the corner goes square or the colour goes without a word.
+	// and the corner goes square or the color goes without a word.
 	it('uses only variables that are declared', () => {
 		const declaredIn = (css: string): Set<string | undefined> =>
 			new Set([...css.matchAll(/(--[\w-]+)\s*:/g)].map((match) => match[1]));
@@ -110,7 +110,7 @@ describe('the stylesheet', () => {
 		expect(used.filter((name) => STEP.test(name) && !tokens.has(name))).toEqual([]);
 	});
 
-	// Said by the tokens alone, so a colour changed there is held to it whatever
+	// Said by the tokens alone, so a color changed there is held to it whatever
 	// it is drawn on: WCAG AA for words, in both themes.
 	it.each(['light', 'dark'] as const)('keeps words readable on every surface, %s', (theme) => {
 		const [light = '', dark = ''] = tokensCss().split(
@@ -121,7 +121,7 @@ describe('the stylesheet', () => {
 				(match) => [match[1] ?? '', match[2] ?? ''] as const
 			);
 		const { brand, onBrand } = loadBrand(DEFAULT_BRAND).colors[theme];
-		const colour = new Map([
+		const color = new Map([
 			...hexes(light),
 			...(theme === 'dark' ? hexes(dark) : []),
 			['brand', brand] as const,
@@ -129,7 +129,7 @@ describe('the stylesheet', () => {
 		]);
 		const luminance = (name: string): number => {
 			const [r = 0, g = 0, b = 0] = [1, 3, 5].map((at) => {
-				const part = parseInt((colour.get(name) ?? '').slice(at, at + 2), 16) / 255;
+				const part = parseInt((color.get(name) ?? '').slice(at, at + 2), 16) / 255;
 				return part <= 0.04045 ? part / 12.92 : ((part + 0.055) / 1.055) ** 2.4;
 			});
 			return 0.2126 * r + 0.7152 * g + 0.0722 * b;
@@ -151,7 +151,7 @@ describe('the stylesheet', () => {
 	});
 
 	// The browser's own bars and the splash screen meet the page without a seam.
-	it("paints the browser's bars the page's own colour", () => {
+	it("paints the browser's bars the page's own color", () => {
 		const { light, dark, background } = loadBrand(DEFAULT_BRAND).colors;
 		const pages = [...tokensCss().matchAll(/--bg:\s*(#[0-9a-f]{6})/gi)].map(
 			(match) => match[1]
@@ -165,8 +165,8 @@ describe('the stylesheet', () => {
 	});
 
 	// The defaults stand in for the brand's stylesheet, so they are the default
-	// brand's own colours, and change with it.
-	it("defaults the brand's colours to the default brand's", () => {
+	// brand's own colors, and change with it.
+	it("defaults the brand's colors to the default brand's", () => {
 		const brand = loadBrand(DEFAULT_BRAND);
 		const defaults = [...tokensCss().matchAll(/--(on-)?brand:\s*(#[0-9a-f]{6})/gi)].map(
 			(match) =>

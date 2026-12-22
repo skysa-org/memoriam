@@ -31,13 +31,13 @@ export const Heatmap = ({
 		() => heatmap(days, today, { weeks, kept }).flat(),
 		[days, today, weeks, kept]
 	);
-	const practised = cells.filter((cell) => cell.words > 0).length;
+	const practiced = cells.filter((cell) => cell.words > 0).length;
 	return (
 		<figure className="heatmap">
 			<div
 				className="heatmap-grid"
 				role="img"
-				aria-label={t('stats.heat.label', { weeks, count: practised })}
+				aria-label={t('stats.heat.label', { weeks, count: practiced })}
 				style={{ gridTemplateColumns: `repeat(${String(weeks)}, 1fr)` }}
 			>
 				{cells.map((cell) => (

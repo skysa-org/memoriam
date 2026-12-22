@@ -12,7 +12,7 @@ import {
 
 /**
  * Memoriam's `SyncEngineOptions.merge` (docs/ARCHITECTURE.md §10, "Merge
- * before a conflict copy"): a passage practised on two devices, and a year's
+ * before a conflict copy"): a passage practiced on two devices, and a year's
  * activity both added to, made one file. Anything else, or either of those
  * where the words, the details or the YAML differ past what can be merged
  * without guessing, is none, and the engine keeps both files

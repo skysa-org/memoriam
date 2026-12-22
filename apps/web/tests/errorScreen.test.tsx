@@ -41,7 +41,7 @@ const openBroken = () => {
 beforeEach(() => {
 	failing = true;
 	// React reports every caught render error to the console, and the router
-	// adds its own; both are the behaviour under test, not noise worth reading.
+	// adds its own; both are the behavior under test, not noise worth reading.
 	vi.spyOn(console, 'error').mockImplementation(() => undefined);
 	vi.spyOn(console, 'warn').mockImplementation(() => undefined);
 });

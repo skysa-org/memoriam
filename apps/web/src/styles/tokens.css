@@ -1,5 +1,5 @@
 /* What the brand's stylesheet sets, for a page without one: the default
-   brand's colours (`brand/brand.json`). `:where` weighs nothing, so the
+   brand's colors (`brand/brand.json`). `:where` weighs nothing, so the
    brand's `:root` wins whichever of the two loads first. */
 :where(:root) {
 	--brand: #4338ca;
@@ -66,7 +66,7 @@
 
 	/*
 	 * Motion: one curve for what arrives or answers, and one for what leaves.
-	 * `--duration-state` is a colour changing and is not movement, so it stays
+	 * `--duration-state` is a color changing and is not movement, so it stays
 	 * when the system asks for less motion; every other step goes to nothing.
 	 */
 	--ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -84,7 +84,7 @@
 	--surface-raised: #ffffff;
 	--border: #e1e1ea;
 	/* Outcomes: a 4px bar or a wash behind the words, never the words' own
-	   colour, so a message reads the same whatever tone it arrives with. */
+	   color, so a message reads the same whatever tone it arrives with. */
 	--ok: #15803d;
 	--warn: #b45309;
 	--bad: #c81e1e;
@@ -107,7 +107,7 @@
 	--shadow-s: 0 1px 2px rgb(20 20 50 / 0.05), 0 4px 16px rgb(20 20 50 / 0.04);
 	--shadow-l: 0 2px 6px rgb(20 20 50 / 0.06), 0 12px 32px rgb(20 20 50 / 0.14);
 	--shadow-xl: 0 1rem 2.5rem rgb(0 0 0 / 25%);
-	/* The passage's own type: a serif, since what is learnt by heart is read
+	/* The passage's own type: a serif, since what is learned by heart is read
 	   as much as it is typed. */
 	--font-text: ui-serif, 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;
 	font-family: var(--font-sans);
