@@ -21,7 +21,7 @@ const NewPassage = () => {
 	if (library === undefined) return <main className="screen" aria-busy="true" />;
 
 	return (
-		<main className="screen">
+		<main className="screen narrow">
 			<PassageEditor
 				heading={t('passage.editor.newTitle')}
 				initial={{ title: '', reference: '', collection, text: '' }}

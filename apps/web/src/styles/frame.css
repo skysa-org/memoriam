@@ -1,34 +1,108 @@
 /* ---- The frame ---------------------------------------------------------- */
 
+/* The bar of screens, then the screen: one over the other on a phone, side by
+   side in a wider window (`nav.css`). */
 .app {
-	display: flex;
-	flex-direction: column;
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	grid-template-rows: auto 1fr;
 	min-height: 100dvh;
 }
 
 .screen {
 	width: 100%;
-	max-width: 46rem;
+	max-width: 72rem;
 	margin: 0 auto;
-	padding: var(--space-xl) var(--gutter) calc(var(--space-2xl) + env(safe-area-inset-bottom));
+	padding: var(--space-xl) var(--gutter) calc(var(--space-3xl) + env(safe-area-inset-bottom));
+	--arrive-y: 0.375rem;
+	animation: arrive var(--duration-l) var(--ease-out);
+}
+
+/* One column of form or of reading. */
+.screen.narrow {
+	max-width: 48rem;
 }
 
 .screen-header {
 	display: flex;
 	align-items: center;
 	gap: var(--space-s);
-	margin-block-end: var(--space-l);
+	margin-block-end: var(--space-xl);
 }
 
 .screen-header h1 {
 	flex: 1;
 	min-width: 0;
 	margin: 0;
-	font-size: var(--text-2xl);
-	line-height: 1.25;
+	font-size: var(--text-3xl);
+	line-height: 1.2;
+	overflow-wrap: break-word;
+}
+
+/* A line of context over a title: the day, or what a card is about. */
+.eyebrow {
+	margin: 0 0 var(--space-2xs);
+	color: var(--muted);
+	font-size: var(--text-s);
+	font-weight: 600;
+}
+
+/* What a screen is made of. */
+.card,
+.stats-card,
+.settings-section {
+	padding: var(--space-xl) clamp(1rem, 3vw, 1.5rem);
+	border: 1px solid var(--border);
+	border-radius: var(--radius-l);
+	background: var(--surface-raised);
+	box-shadow: var(--shadow-s);
 }
 
 .empty {
 	color: var(--muted);
 	line-height: 1.6;
+}
+
+/* Nothing here yet: what will be, and the way to begin. */
+.empty-state {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: var(--space-xl);
+	padding-block: var(--space-3xl);
+	text-align: center;
+}
+
+.empty-state .empty {
+	max-width: 26rem;
+	margin: 0;
+	font-size: var(--text-l);
+	text-wrap: balance;
+}
+
+.empty-state .word-shapes {
+	max-width: 18rem;
+	justify-content: center;
+}
+
+.empty-actions {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	gap: var(--space-m);
+}
+
+/* Words as practice hides them: their lengths and nothing to read, the later
+   the fainter (`WordShapes.tsx`). */
+.word-shapes {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--space-m) var(--space-s);
+	font-size: var(--text-l);
+}
+
+.word-shapes > span {
+	height: 0.75em;
+	border-radius: var(--radius-pill);
+	background: var(--brand);
 }

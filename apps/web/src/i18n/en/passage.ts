@@ -8,6 +8,8 @@ export const passage = {
 	missedHint: 'Darker underlines mark words you have missed more often.',
 	back: 'Back to the library',
 	edit: 'Edit',
+	/** The box beside the words: the source, how much is learnt, and the way to practise. */
+	about: 'About this passage',
 	practise: 'Practise',
 	delete: 'Delete',
 	deleted: '“{title}” deleted.',

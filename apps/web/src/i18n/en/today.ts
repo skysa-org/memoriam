@@ -19,6 +19,17 @@ export const today = {
 		one: 'Your streak can carry on: type {count} word by the end of {day}.',
 		other: 'Your streak can carry on: type {count} words by the end of {day}.',
 	},
+	/** The last seven days as seven dots, for a screen reader. */
+	week: {
+		one: 'You practised on {count} of the last 7 days.',
+		other: 'You practised on {count} of the last 7 days.',
+	},
+	/** Over the title of the passage the day's practice opens with. */
+	next: {
+		learn: 'Up next · Learn a part',
+		relearn: 'Up next · Learn a part again',
+		review: 'Up next · Review',
+	},
 	goal: 'Today’s goal',
 	reviews: {
 		one: '{done} of {count} review',

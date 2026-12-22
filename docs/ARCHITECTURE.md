@@ -897,7 +897,7 @@ A browser with no `matchMedia` (jsdom, in every test) answers no to every query.
 **Icons, the bar and the run's progress.**
 - The icons are drawn in the app (`components/Icon.tsx`), not installed: a package would be a dependency for a dozen conventional shapes.
   Each is a path on a 24-unit grid, stroked in `currentColor`, so a button's colour and the dark theme reach it with no second rule: Today a sun rising over the horizon, the Library books on a shelf, Progress a rising bar chart, a streak a flame, a hint a light bulb, a badge a rosette on two ribbons, a freeze a snowflake.
-- The bar of screens (`components/shell/NavBar.tsx`) is across the bottom of a phone, within reach of a thumb, and across the top of a wider window.
+- The bar of screens (`components/shell/NavBar.tsx`) is across the bottom of a phone, within reach of a thumb, and down the side of a wider window, where it also has the app's name and a button that opens the command palette.
   A passage's own screens and the editor belong to the Library, and the bar says so: it shows where a screen belongs, not only which one is open.
 - A long run's progress (`components/ui/RunProgress.tsx`, as skysa-notes') is a bar, with the file it is on under it, lightly.
   A path too long for its line is cut in the middle, keeping its last 24 code points whole (`KEPT_END`): its start says where the file is and its end which file it is.
@@ -938,10 +938,23 @@ A browser's ICU may put a narrow no-break space (U+202F) before "PM" where Node 
 A blank line parts each verse, and a chunk never crosses one ([§3](#files)), so the first pass is the opening line.
 It is made as any new passage is, with the same details.
 
-<a id="size-budget-workaround"></a>
-**Owed: the empty screens' buttons borrow `practice-actions`.**
-On Today and in the Library, the buttons offered on an empty library are wrapped in `practice-actions`, the practice screen's class, because it already stacks buttons and the stylesheet's size budget (`allStyles` in `apps/web/scripts/size.mjs`) had no room for a rule of their own.
-That is a workaround: the fix is a class of the empty state's own, with the budget raised for it in the same pull request or room made elsewhere in the sheet.
+<a id="design"></a>
+**How it looks** (2026-12-22).
+- **Two voices.** The user's passages, their titles included, are in the serif `--font-text`; everything the app says is in the brand's sans.
+- **One thing to do first.** Each screen has at most one filled button, and Today opens on it: the passage practice begins with, and Start.
+- **Three frames, one markup**, chosen by the stylesheet alone: the bar of screens along the bottom up to 48rem, a rail of icons to 64rem, and a named rail beyond.
+  Cards take as many columns as fit, by their own least width and not by a breakpoint each.
+- **Practice has the window to itself.** The bar is hidden (`.app:has(> .practice)`), and the pass has its own way out, a bar of how far through the session is, and larger words.
+  They sit a share of the window's height from the top, and not in the middle, so they do not move when what is under them changes.
+  The buttons follow the words and are not fixed to the bottom, where an iPhone's keyboard would cover them.
+- **Controls** are at least 40px tall, and 44px under a finger (`--control`).
+- **Colours** hold WCAG AA for words in both themes, and the default brand's `theme` and `background` are the page's own colour; `tests/styles.test.ts` checks both.
+
+<a id="word-shapes"></a>
+**Words as bars** (`components/WordShapes.tsx`).
+Today draws the first words of the part that is next as bars of their lengths, fading, as practice hides them; an empty screen draws a made-up line.
+The words themselves are never shown there: seeing them just before a review would be a prompt, and the recall would not count for as much (`docs/research.md`).
+The bars are hidden from a screen reader, which has the passage's title.
 
 <a id="hardening"></a>
 ### Hardening

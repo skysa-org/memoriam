@@ -9,6 +9,8 @@ export const session = {
 		link: 'Joining two parts',
 		run: 'Running through',
 	},
+	/** The bar of how much of the session is behind. */
+	progress: 'Progress through the session',
 	left: {
 		one: '{count} step left',
 		other: '{count} steps left',

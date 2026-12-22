@@ -34,6 +34,8 @@ export const shell = {
 		library: 'Library',
 		stats: 'Progress',
 		settings: 'Settings',
+		/** Opens the command palette; only in a wider window. */
+		commands: 'Commands',
 	},
 	palette: {
 		search: 'Search commands',

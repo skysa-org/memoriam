@@ -50,6 +50,7 @@ interface Run {
 	readonly runs: number;
 	readonly cleanRuns: number;
 	readonly count: number;
+	readonly passed: number;
 }
 
 export type Tally = Readonly<{
@@ -172,6 +173,44 @@ const where = (pass: Pass, parts: number) => {
 	);
 };
 
+const PassHeader = ({
+	stop,
+	pass,
+	passage,
+	passed,
+	left,
+	typed,
+}: Readonly<{
+	stop: ReactNode;
+	pass: Pass;
+	passage: Readied;
+	passed: number;
+	left: number;
+	typed: boolean;
+}>) => {
+	const { chunked, title } = passage;
+	const cue = contextBefore(chunked, pass.span.start, title);
+	return (
+		<>
+			<header>
+				<div className="practice-bar">
+					{stop}
+					<progress
+						className="practice-progress"
+						max={passed + left}
+						value={passed + (typed ? 0.5 : 0)}
+						aria-label={t('session.progress')}
+					/>
+					<span className="practice-left">{t('session.left', { count: left })}</span>
+				</div>
+				<h1 className="practice-title">{title}</h1>
+			</header>
+			{where(pass, chunked.chunks.length)}
+			{cue !== title && <p className="practice-context">{cue}</p>}
+		</>
+	);
+};
+
 const keepFocus = (event: PointerEvent) => {
 	event.preventDefault();
 };
@@ -182,12 +221,17 @@ const PracticeButton = ({
 }: Readonly<{ action: 'start' | 'hint' | 'continue'; onClick: () => void }>) => (
 	<button
 		type="button"
-		className={action === 'hint' ? 'button' : 'button primary'}
+		className={action === 'hint' ? 'button' : 'button primary large'}
 		onPointerDown={action === 'start' ? undefined : keepFocus}
 		onClick={onClick}
 	>
 		{action === 'hint' && <Icon name="hint" />}
 		{t(`practice.${action}`)}
+		{action !== 'hint' && (
+			<kbd className="button-key" aria-hidden="true">
+				↵
+			</kbd>
+		)}
 	</button>
 );
 
@@ -319,6 +363,7 @@ export const Session = ({
 			runs: 0,
 			cleanRuns: 0,
 			count: 0,
+			passed: 0,
 		};
 	});
 	const { count, pass, queue } = run;
@@ -420,7 +465,11 @@ export const Session = ({
 						),
 						passages
 					));
-		const changes = { ...next.more, ranRuns: run.ranRuns || fromQueue === undefined };
+		const changes = {
+			...next.more,
+			passed: run.passed + 1,
+			ranRuns: run.ranRuns || fromQueue === undefined,
+		};
 		if (found === undefined) {
 			const ended = { ...run, ...changes, pass: undefined, queue: [] };
 			setRun(ended);
@@ -460,15 +509,14 @@ export const Session = ({
 
 	return (
 		<main className="screen practice">
-			<header className="screen-header">
-				{stop}
-				<h1>{passage.title}</h1>
-				<span className="practice-left">
-					{t('session.left', { count: queue.length + 1 })}
-				</span>
-			</header>
-			{where(pass, chunked.chunks.length)}
-			<p className="practice-context">{contextBefore(chunked, start, passage.title)}</p>
+			<PassHeader
+				stop={stop}
+				pass={pass}
+				passage={passage}
+				passed={run.passed}
+				left={queue.length + 1}
+				typed={done}
+			/>
 			<div className="practice-stage">
 				<LetterCapture
 					inputRef={input.ref}

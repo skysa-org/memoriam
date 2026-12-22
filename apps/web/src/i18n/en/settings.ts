@@ -2,6 +2,11 @@
 export const settings = {
 	title: 'Settings',
 	device: 'These settings are kept on this device.',
+	/** The settings, in groups. */
+	groups: {
+		practice: 'Practice',
+		rewards: 'Streak and badges',
+	},
 	retention: {
 		label: 'Recall to aim for',
 		hint: 'How likely you should be to remember a part when it comes up for review. Aiming higher brings more reviews.',

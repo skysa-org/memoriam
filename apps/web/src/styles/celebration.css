@@ -5,7 +5,7 @@
 	position: fixed;
 	z-index: var(--z-float);
 	inset-inline: var(--gutter);
-	inset-block-end: calc(4.5rem + env(safe-area-inset-bottom));
+	inset-block-end: calc(5rem + env(safe-area-inset-bottom));
 	display: flex;
 	justify-content: center;
 	pointer-events: none;
@@ -18,7 +18,7 @@
 	max-width: 26rem;
 	padding: var(--space-m) var(--space-l);
 	border: 1px solid color-mix(in srgb, var(--brand) 40%, var(--border));
-	border-radius: var(--radius-m);
+	border-radius: var(--radius-l);
 	background: var(--surface-raised);
 	box-shadow: var(--shadow-l);
 	pointer-events: auto;
@@ -87,6 +87,10 @@
 	}
 }
 
-.passage-missed-hint {
-	margin: calc(-1 * var(--space-s)) 0 var(--space-m);
+/* On a phone, practice has its buttons where the bar was, so there it is said
+   at the top. */
+@media (max-width: 48rem) {
+	.app:has(> .practice) > .celebration-region {
+		inset-block: calc(var(--space-l) + env(safe-area-inset-top)) auto;
+	}
 }

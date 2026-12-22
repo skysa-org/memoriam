@@ -10,8 +10,8 @@
 	padding: var(--space-s) var(--space-m);
 	border: 1px solid var(--border);
 	border-inline-start: 4px solid var(--warn);
-	border-radius: var(--radius-s);
-	background: var(--surface);
+	border-radius: var(--radius-m);
+	background: var(--surface-raised);
 }
 
 .conflicts-banner p {
@@ -40,6 +40,10 @@
 
 .conflict-version {
 	min-width: 0;
+	padding: var(--space-l);
+	border: 1px solid var(--border);
+	border-radius: var(--radius-l);
+	background: var(--surface-raised);
 }
 
 .conflict-title {
@@ -48,6 +52,7 @@
 }
 
 .conflict-text {
+	margin-block-start: var(--space-m);
 	font-size: var(--text-body);
 }
 

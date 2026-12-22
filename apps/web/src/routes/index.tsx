@@ -1,9 +1,10 @@
-import type { Streak } from '@memoriam/core';
+import { addDays } from '@memoriam/core';
 import { createFileRoute, Link } from '@tanstack/react-router';
 
 import { BackupReminder } from '../components/BackupReminder.js';
 import { Icon } from '../components/Icon.js';
 import { ErrorScreen } from '../components/shell/ErrorScreen.js';
+import { WordShapes } from '../components/WordShapes.js';
 import { formatDay } from '../i18n/dates.js';
 import { t } from '../i18n/t.js';
 import { SampleOffer } from '../sample/SampleOffer.js';
@@ -12,17 +13,49 @@ import { type Rewards, useRewards } from '../store/rewards.js';
 import { type DayPlan, planCounts, useDayPlan } from '../store/schedule.js';
 import { useSettings } from '../store/settings.js';
 
-const StreakLine = ({ streak }: Readonly<{ streak: Streak }>) => {
+const LAST_WEEK = [6, 5, 4, 3, 2, 1, 0] as const;
+
+const Week = ({ rewards }: Readonly<{ rewards: Rewards }>) => {
+	const days = LAST_WEEK.map((ago) => {
+		const day = addDays(rewards.today, -ago);
+		return {
+			day,
+			practised: (rewards.days.get(day)?.words ?? 0) > 0,
+			kept: rewards.streak.kept.has(day),
+		};
+	});
+	return (
+		<div
+			className="week"
+			role="img"
+			aria-label={t('today.week', { count: days.filter((each) => each.practised).length })}
+		>
+			{days.map(({ day, practised, kept }) => (
+				<span key={day}>
+					<span
+						className="week-dot"
+						data-practised={practised || undefined}
+						data-kept={kept || undefined}
+					/>
+					{formatDay(day, 'initial')}
+				</span>
+			))}
+		</div>
+	);
+};
+
+const StreakLine = ({ rewards }: Readonly<{ rewards: Rewards }>) => {
+	const { streak } = rewards;
 	if (streak.length === 0 && streak.repair === undefined) return null;
 	return (
-		<div className="today-streak">
+		<div className="card today-streak">
 			{streak.length > 0 && (
 				<p>
-					<Icon name="flame" />
+					<Icon name="flame" size={24} />
 					<span>{t('today.streak', { count: streak.length })}</span>
 					{streak.freezes > 0 && (
 						<span className="today-freezes">
-							<Icon name="freeze" />
+							<Icon name="freeze" size={16} />
 							{t('today.freezes', { count: streak.freezes })}
 						</span>
 					)}
@@ -36,6 +69,7 @@ const StreakLine = ({ streak }: Readonly<{ streak: Streak }>) => {
 					})}
 				</p>
 			)}
+			<Week rewards={rewards} />
 		</div>
 	);
 };
@@ -58,7 +92,7 @@ const Goal = ({ plan, rewards }: Readonly<{ plan: DayPlan; rewards: Rewards }>) 
 	const wordTotal = plan.startedToday + fresh;
 	if (reviewTotal === 0 && wordTotal === 0) return null;
 	return (
-		<section className="today-goal" aria-labelledby="today-goal">
+		<section className="card today-goal" aria-labelledby="today-goal">
 			<h2 id="today-goal">{t('today.goal')}</h2>
 			{reviewTotal > 0 && (
 				<Meter
@@ -79,7 +113,43 @@ const Goal = ({ plan, rewards }: Readonly<{ plan: DayPlan; rewards: Rewards }>) 
 	);
 };
 
-// docs/ARCHITECTURE.md#size-budget-workaround
+// docs/ARCHITECTURE.md#word-shapes
+const Next = ({ plan }: Readonly<{ plan: DayPlan }>) => {
+	const [step] = plan.steps;
+	if (step === undefined) {
+		return (
+			<section className="card today-next">
+				<span className="done-mark">
+					<Icon name="check" size={32} />
+				</span>
+				<p>{t('today.done')}</p>
+				<p className="empty">{t('today.beyond')}</p>
+				<Link to="/library" className="button">
+					{t('today.open')}
+				</Link>
+			</section>
+		);
+	}
+	const passage = plan.passages.get(step.id);
+	const at = step.kind === 'review' ? step.chunks[0] : step.chunk;
+	const chunk = at === undefined ? undefined : passage?.chunked.chunks[at];
+	const words =
+		chunk === undefined ? [] : (passage?.chunked.words.slice(chunk.start, chunk.end) ?? []);
+	return (
+		<section className="card today-next">
+			<div>
+				<p className="eyebrow">{t(`today.next.${step.kind}`)}</p>
+				<h2>{passage?.title}</h2>
+			</div>
+			<WordShapes lengths={words.map((word) => word.text.length)} />
+			<Link to="/session" className="button primary large">
+				<Icon name="play" />
+				{t('today.start')}
+			</Link>
+		</section>
+	);
+};
+
 const Today = () => {
 	const library = useLibrary();
 	const plan = useDayPlan();
@@ -96,37 +166,32 @@ const Today = () => {
 	return (
 		<main className="screen">
 			<header className="screen-header">
-				<h1>{t('today.title')}</h1>
+				<div>
+					<p className="eyebrow">{formatDay(rewards.today, 'long')}</p>
+					<h1>{t('today.title')}</h1>
+				</div>
 			</header>
-			{!settings.quiet && <StreakLine streak={rewards.streak} />}
-			{library.count === 0 && (
-				<>
-					<p className="empty">{t('today.empty')}</p>
-					<div className="practice-actions">
-						<SampleOffer screen="today" />
-						<Link to="/new" search={{}} className="button">
-							<Icon name="plus" />
-							{t('today.add')}
-						</Link>
-					</div>
-				</>
-			)}
-			{library.count > 0 && <Goal plan={plan} rewards={rewards} />}
-			{library.count > 0 && plan.steps.length === 0 && (
-				<>
-					<p className="empty">{t('today.done')}</p>
-					<p className="empty">{t('today.beyond')}</p>
-					<Link to="/library" className="button">
-						{t('today.open')}
-					</Link>
-				</>
-			)}
-			{library.count > 0 && plan.steps.length > 0 && (
-				<Link to="/session" className="button primary">
-					<Icon name="play" />
-					{t('today.start')}
-				</Link>
-			)}
+			<div className="today-grid">
+				{library.count === 0 ? (
+					<section className="card today-next empty-state">
+						<WordShapes />
+						<p className="empty">{t('today.empty')}</p>
+						<div className="empty-actions">
+							<SampleOffer screen="today" />
+							<Link to="/new" search={{}} className="button">
+								<Icon name="plus" />
+								{t('today.add')}
+							</Link>
+						</div>
+					</section>
+				) : (
+					<Next plan={plan} />
+				)}
+				<div className="today-side">
+					{!settings.quiet && <StreakLine rewards={rewards} />}
+					{library.count > 0 && <Goal plan={plan} rewards={rewards} />}
+				</div>
+			</div>
 			<BackupReminder />
 		</main>
 	);

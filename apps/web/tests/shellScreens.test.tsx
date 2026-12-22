@@ -41,6 +41,13 @@ describe('the command palette', () => {
 		expect(screen.queryByRole('dialog')).toBeNull();
 	});
 
+	it('opens from its button, for somebody who does not know the keys', async () => {
+		const user = userEvent.setup();
+		open('/');
+		await user.click(await screen.findByRole('button', { name: /^Commands/ }));
+		expect(await screen.findByRole('combobox', { name: 'Search commands' })).toBeTruthy();
+	});
+
 	it('offers what can be done with the passage open', async () => {
 		const passage = await createPassage(db, {
 			title: 'Jesus wept',

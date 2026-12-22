@@ -39,21 +39,22 @@ export const stats = {
 	},
 	totals: {
 		title: 'So far',
+		/** The number is drawn large, on a line of its own. */
 		words: {
-			one: '{count} word learnt',
-			other: '{count} words learnt',
+			one: '<n>{count}</n> word learnt',
+			other: '<n>{count}</n> words learnt',
 		},
 		passages: {
-			one: '{count} passage learnt',
-			other: '{count} passages learnt',
+			one: '<n>{count}</n> passage learnt',
+			other: '<n>{count}</n> passages learnt',
 		},
 		minutes: {
-			one: '{count} minute of practice',
-			other: '{count} minutes of practice',
+			one: '<n>{count}</n> minute of practice',
+			other: '<n>{count}</n> minutes of practice',
 		},
 		passes: {
-			one: '{count} pass typed',
-			other: '{count} passes typed',
+			one: '<n>{count}</n> pass typed',
+			other: '<n>{count}</n> passes typed',
 		},
 	},
 	passages: {

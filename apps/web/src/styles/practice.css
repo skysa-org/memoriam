@@ -1,24 +1,45 @@
 /* ---- Practice ------------------------------------------------------------- */
 
+/* The words, and nothing beside them. Set down from the top by the window's
+   height and not centred, so they stay put as what is under them changes. */
+.screen.practice {
+	max-width: 52rem;
+	padding-block: var(--space-l) calc(var(--space-2xl) + env(safe-area-inset-bottom));
+}
+
+.practice-bar {
+	display: flex;
+	align-items: center;
+	gap: var(--space-m);
+	margin-block-end: clamp(1rem, 9vh - 2rem, 6rem);
+}
+
+.practice-title {
+	margin: 0 0 var(--space-3xs);
+	font-size: var(--text-body);
+	line-height: 1.4;
+}
+
 .practice-where {
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
-	margin: calc(-1 * var(--space-s)) 0 var(--space-m);
+	gap: var(--space-m);
+	margin: 0 0 var(--space-xl);
 	color: var(--muted);
 	font-size: var(--text-m);
 }
 
-/* The fade ladder, a dot a level: filled up to the chunk's own. */
+/* The fade ladder, a step a level: filled up to the chunk's own. */
 .practice-level {
 	display: inline-flex;
 	gap: var(--space-2xs);
 }
 
 .practice-level > span {
-	width: 0.5rem;
-	height: 0.5rem;
-	border-radius: 50%;
+	width: 1rem;
+	height: 0.375rem;
+	border-radius: var(--radius-pill);
 	background: var(--border);
 }
 
@@ -30,6 +51,7 @@
 	margin: 0 0 var(--space-s);
 	color: var(--muted);
 	font-family: var(--font-text);
+	font-size: var(--text-l);
 	font-style: italic;
 }
 
@@ -54,15 +76,17 @@
 }
 
 .chunk-view {
-	min-height: 6lh;
+	min-height: 5lh;
 	font-family: var(--font-text);
-	font-size: var(--text-xl);
-	line-height: 1.8;
+	font-size: var(--text-stage);
+	line-height: 1.75;
 	white-space: pre-wrap;
 	overflow-wrap: break-word;
 	user-select: none;
 	-webkit-user-select: none;
 	cursor: text;
+	/* The marks between words stay quiet; a word says its own colour. */
+	color: var(--muted);
 }
 
 .chunk-line {
@@ -110,7 +134,8 @@
 }
 
 .chunk-word.current {
-	box-shadow: 0 2px 0 var(--brand);
+	box-shadow: 0 0.14em 0 -0.02em var(--brand);
+	border-radius: 0;
 }
 
 .chunk-caret {
@@ -144,8 +169,23 @@
 	display: flex;
 	flex-direction: column;
 	align-items: flex-start;
-	gap: var(--space-s);
-	margin-block-start: var(--space-l);
+	gap: var(--space-m);
+	margin-block-start: var(--space-m);
+}
+
+.practice-outcome {
+	--arrive-y: 0.5rem;
+	animation: arrive var(--duration-l) var(--ease-out);
+}
+
+.practice-outcome p {
+	margin: 0;
+	line-height: 1.5;
+}
+
+.practice-outcome > p:first-child {
+	font-size: var(--text-l);
+	font-weight: 600;
 }
 
 .practice-left {
@@ -154,24 +194,51 @@
 	white-space: nowrap;
 }
 
-.practice-tally p {
+/* Room is kept for a line of it, so the buttons under it do not jump. */
+.practice-hint {
+	min-height: 1.5em;
+	margin: 0;
+	color: var(--muted);
+	line-height: 1.5;
+}
+
+@media (max-width: 30rem) {
+	.practice-actions .button,
+	.practice-outcome .button {
+		width: 100%;
+	}
+}
+
+/* The end of a session. */
+.finished {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: var(--space-l);
+	margin-block-start: clamp(1rem, 14vh, 9rem);
+	text-align: center;
+}
+
+.finished h1 {
+	margin: 0;
+	font-size: var(--text-3xl);
+}
+
+.finished p {
 	margin: 0 0 var(--space-s);
 }
 
-.today-counts {
-	margin-block-end: var(--space-l);
-	font-size: var(--text-l);
+.finished .practice-learnt,
+.finished .form-actions {
+	justify-content: center;
 }
 
-.today-counts p {
-	margin: 0 0 var(--space-xs);
-}
-
-.practice-hint {
-	margin: 0;
-	color: var(--muted);
-}
-
-.practice-outcome p {
-	margin: 0;
+.done-mark {
+	display: grid;
+	place-items: center;
+	width: 4rem;
+	height: 4rem;
+	border-radius: 50%;
+	background: color-mix(in srgb, var(--ok) 14%, transparent);
+	color: var(--ok);
 }

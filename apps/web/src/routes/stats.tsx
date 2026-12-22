@@ -6,6 +6,7 @@ import { Icon } from '../components/Icon.js';
 import { MasteryBar } from '../components/MasteryBar.js';
 import { ErrorScreen } from '../components/shell/ErrorScreen.js';
 import { formatDay } from '../i18n/dates.js';
+import { rich } from '../i18n/rich.js';
 import { t } from '../i18n/t.js';
 import { type Rewards, useRewards } from '../store/rewards.js';
 import { useSettings } from '../store/settings.js';
@@ -34,6 +35,8 @@ const StreakCard = ({ rewards, rest }: Readonly<{ rewards: Rewards; rest: boolea
 	);
 };
 
+const FIGURE = { n: (count: string) => <b>{count}</b> };
+
 const Totals = ({ rewards }: Readonly<{ rewards: Rewards }>) => {
 	const words = rewards.passages.reduce((sum, each) => sum + each.measure.learntWords, 0);
 	const learnt = rewards.passages.filter((each) => each.measure.learnt).length;
@@ -41,13 +44,13 @@ const Totals = ({ rewards }: Readonly<{ rewards: Rewards }>) => {
 	const minutes = Math.round(days.reduce((sum, day) => sum + day.ms, 0) / 60_000);
 	const passes = days.reduce((sum, day) => sum + day.passes, 0);
 	return (
-		<section className="stats-card" aria-labelledby="stats-totals">
+		<section className="stats-card full" aria-labelledby="stats-totals">
 			<h2 id="stats-totals">{t('stats.totals.title')}</h2>
 			<ul className="stats-totals">
-				<li>{t('stats.totals.words', { count: words })}</li>
-				<li>{t('stats.totals.passages', { count: learnt })}</li>
-				<li>{t('stats.totals.minutes', { count: minutes })}</li>
-				<li>{t('stats.totals.passes', { count: passes })}</li>
+				<li>{rich('stats.totals.words', FIGURE, { count: words })}</li>
+				<li>{rich('stats.totals.passages', FIGURE, { count: learnt })}</li>
+				<li>{rich('stats.totals.minutes', FIGURE, { count: minutes })}</li>
+				<li>{rich('stats.totals.passes', FIGURE, { count: passes })}</li>
 			</ul>
 		</section>
 	);
@@ -74,7 +77,7 @@ const Passages = ({ rewards }: Readonly<{ rewards: Rewards }>) => (
 );
 
 const Badges = ({ rewards }: Readonly<{ rewards: Rewards }>) => (
-	<section className="stats-card" aria-labelledby="stats-badges">
+	<section className="stats-card wide" aria-labelledby="stats-badges">
 		<h2 id="stats-badges">{t('stats.badges.title')}</h2>
 		<ul className="badge-grid">
 			{BADGES.map((badge) => {
@@ -107,21 +110,23 @@ const Stats = () => {
 			<header className="screen-header">
 				<h1>{t('stats.title')}</h1>
 			</header>
-			{!settings.quiet && (
-				<StreakCard rewards={rewards} rest={settings.restDay !== undefined} />
-			)}
-			<section className="stats-card" aria-labelledby="stats-heat">
-				<h2 id="stats-heat">{t('stats.heat.title')}</h2>
-				<Heatmap
-					days={rewards.days}
-					today={rewards.today}
-					weeks={WEEKS}
-					{...(settings.quiet ? {} : { kept: rewards.streak.kept })}
-				/>
-			</section>
-			<Totals rewards={rewards} />
-			<Passages rewards={rewards} />
-			{!settings.quiet && <Badges rewards={rewards} />}
+			<div className="stats-grid">
+				{!settings.quiet && (
+					<StreakCard rewards={rewards} rest={settings.restDay !== undefined} />
+				)}
+				<section className="stats-card wide" aria-labelledby="stats-heat">
+					<h2 id="stats-heat">{t('stats.heat.title')}</h2>
+					<Heatmap
+						days={rewards.days}
+						today={rewards.today}
+						weeks={WEEKS}
+						{...(settings.quiet ? {} : { kept: rewards.streak.kept })}
+					/>
+				</section>
+				<Totals rewards={rewards} />
+				<Passages rewards={rewards} />
+				{!settings.quiet && <Badges rewards={rewards} />}
+			</div>
 		</main>
 	);
 };

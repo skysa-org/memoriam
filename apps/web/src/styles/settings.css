@@ -1,14 +1,55 @@
 /* ---- Settings ------------------------------------------------------------- */
 
 .settings-section {
-	margin-block-start: var(--space-2xl);
+	position: relative;
+	margin-block-start: var(--space-l);
+}
+
+.settings-section h2 {
+	margin: 0 0 var(--space-l);
+	font-size: var(--text-l);
+}
+
+.settings-section > p + p {
+	margin-block-start: var(--space-s);
+}
+
+.settings-section .field[type='time'] {
+	max-width: 15rem;
+}
+
+.settings-section > :last-child {
+	margin-block-end: 0;
+}
+
+/* A setting a row: what it is on one side and its control on the other, or one
+   over the other where there is no room. */
+.settings-rows .field-row + .field-row {
 	padding-block-start: var(--space-l);
 	border-block-start: 1px solid var(--border);
 }
 
-.settings-section h2 {
-	margin: 0 0 var(--space-s);
-	font-size: var(--text-l);
+.settings-rows .field-check {
+	flex-direction: row-reverse;
+	justify-content: space-between;
+}
+
+@media (min-width: 40rem) {
+	.settings-rows .field-row:has(> .field) {
+		display: grid;
+		grid-template-columns: 1fr 15rem;
+		column-gap: var(--space-xl);
+	}
+
+	.settings-rows .field-row > .field {
+		grid-row: 1 / span 2;
+		grid-column: 2;
+		align-self: center;
+	}
+
+	.settings-rows .field-check + .field-hint {
+		max-width: 80%;
+	}
 }
 
 /* Sync has stopped until the account is connected again (`needsReconnect`):

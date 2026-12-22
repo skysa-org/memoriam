@@ -76,6 +76,17 @@ describe('Today', () => {
 		expect(await screen.findByText(/Learning · Part 1 of 1/)).toBeTruthy();
 	});
 
+	it('names the passage that is next, and gives none of its words away', async () => {
+		await add(`{ level: 5, due: ${today()} }`);
+		open('/');
+		expect(await screen.findByText('Up next · Review')).toBeTruthy();
+		expect(screen.getByRole('heading', { name: 'Jesus wept' })).toBeTruthy();
+		const shapes = document.querySelector('.word-shapes');
+		expect(shapes?.getAttribute('aria-hidden')).toBe('true');
+		expect(shapes?.children).toHaveLength(2);
+		expect(shapes?.textContent).toBe('');
+	});
+
 	it('says when the day is done', async () => {
 		await add(`{ level: 5, due: ${addDays(today(), 30)} }`);
 		open('/');
@@ -85,6 +96,19 @@ describe('Today', () => {
 });
 
 describe('the day’s session', () => {
+	it('shows how far through it is, a pass typed counting as half a step', async () => {
+		const user = userEvent.setup();
+		await add(`{ level: 5, due: ${today()} }`);
+		open('/session');
+		const bar = await screen.findByRole<HTMLProgressElement>('progressbar', {
+			name: 'Progress through the session',
+		});
+		expect([bar.value, bar.max]).toEqual([0, 1]);
+		await user.click(screen.getByRole('button', { name: 'Start' }));
+		await user.keyboard('jw');
+		expect([bar.value, bar.max]).toEqual([0.5, 1]);
+	});
+
 	it('reviews a chunk that is due, and schedules the next review', async () => {
 		const user = userEvent.setup();
 		const passage = await add(`{ level: 5, due: ${today()} }`);

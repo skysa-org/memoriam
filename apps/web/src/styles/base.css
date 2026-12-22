@@ -35,13 +35,19 @@ a {
 /* One focus ring for every control, shown for the keyboard and not for a tap. */
 :where(button, a, input, select, textarea, [role='button']):focus-visible {
 	outline: 2px solid var(--ring);
-	outline-offset: 1px;
+	outline-offset: 2px;
 }
 
 :where(button, a, input, select, textarea, [role='button']) {
 	transition-property: color, background-color, border-color, box-shadow, opacity;
 	transition-duration: var(--duration-state);
 	transition-timing-function: var(--ease-out);
+}
+
+h1,
+h2 {
+	letter-spacing: -0.015em;
+	text-wrap: balance;
 }
 
 @keyframes arrive {

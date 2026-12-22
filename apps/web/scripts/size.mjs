@@ -10,7 +10,8 @@
 // merging the chunks the page preloads into its entry: the same code in one
 // file, and less of it (260.6 kB before the page runs, down from 263.7 kB).
 // Turning that merge off splits them again but puts all JavaScript and the
-// page over their lines, so the page's line is the one that holds. Raising one
+// page over their lines, so the page's line is the one that holds. The styles
+// raised from 5.2 kB for the design pass (2026-12-22). Raising one
 // is fine when the growth is wanted; say so in the pull request. Plain Node.
 
 import { fileURLToPath, URL } from 'node:url';
@@ -25,7 +26,7 @@ checkBudget({
 		largestChunk: 266 * KB,
 		allScripts: 300 * KB,
 		pages: { 'index.html': 266 * KB },
-		allStyles: 5.2 * KB,
+		allStyles: 7.5 * KB,
 	},
 	setIn: 'apps/web/scripts/size.mjs',
 });

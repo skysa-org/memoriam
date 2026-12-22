@@ -89,6 +89,9 @@ describe('the streak on Today', () => {
 		await practised(2, 1);
 		open('/');
 		expect(await screen.findByText('2-day streak')).toBeTruthy();
+		expect(
+			screen.getByRole('img', { name: 'You practised on 2 of the last 7 days.' })
+		).toBeTruthy();
 	});
 
 	it('offers a way to keep it after a day missed, and never scolds', async () => {
