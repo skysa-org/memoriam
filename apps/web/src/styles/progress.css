@@ -113,6 +113,10 @@
 .heatmap-cell {
 	display: block;
 	aspect-ratio: 1;
+	min-width: 0;
+	min-height: 0;
+	padding: 0;
+	border: 0;
 	border-radius: clamp(2px, 20%, 5px);
 	background: var(--surface);
 }
@@ -152,8 +156,8 @@
 	width: 0.75rem;
 }
 
-.heatmap-legend span:first-child {
-	margin-inline-end: var(--space-2xs);
+.heatmap-shown {
+	margin-inline-end: auto;
 }
 
 .heatmap-legend span:last-child {

@@ -599,6 +599,12 @@ A chunk learned and not yet reviewed counts as 1.
 - practice by the day, 26 weeks of it, each day's words placed in a quarter of the days practiced in view; days the streak kept without practice (a freeze, a repair, a rest day) are outlined;
 - misses per word within a passage, underlined on its page, the darker the more often.
 
+<a id="heat-map-days"></a>
+Each practice day is a button named with its sentence: the date, and the words typed or how the streak was kept (`components/Heatmap.tsx`, pinned in `apps/web/tests/heatmap.test.tsx`).
+The map is one Tab stop, on today at first and then on the day last read, since 182 of them would stand between a keyboard and the rest of the screen.
+Up and Down go a day, Left and Right a week, Home and End to the first day and today.
+The day focused or pressed is written under the map too: browsers show a `title` to a pointer only, which leaves out a keyboard and a finger.
+
 <a id="heat-map-scale"></a>
 A practice day's cell is 0 for none, and otherwise 1 to 4 by the quarter of the days practiced in view its words fall in, so a light week still shows its shape beside a heavy one (`rewards/heatmap.ts`, pinned in `packages/core/tests/rewards/heatmap.test.ts`).
 

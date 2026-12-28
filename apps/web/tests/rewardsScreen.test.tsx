@@ -114,7 +114,7 @@ describe('Progress', () => {
 		open('/');
 		await user.click(await screen.findByRole('link', { name: 'Progress' }));
 		expect(await screen.findByText('3 days in a row')).toBeTruthy();
-		const heatmap = screen.getByRole('img', {
+		const heatmap = screen.getByRole('group', {
 			name: 'Practice over the last 26 weeks: 3 days practiced.',
 		});
 		// Each day says how much by an attribute, which the stylesheet colors.
@@ -132,7 +132,7 @@ describe('Progress', () => {
 		await practiced(9, 8, 7, 6, 5, 4, 3, 1);
 		open('/');
 		await user.click(await screen.findByRole('link', { name: 'Progress' }));
-		const heatmap = await screen.findByRole('img', {
+		const heatmap = await screen.findByRole('group', {
 			name: /^Practice over the last 26 weeks/,
 		});
 		const kept = [...heatmap.querySelectorAll<HTMLElement>('.heatmap-cell[data-kept]')];
@@ -341,7 +341,7 @@ describe('quiet mode', () => {
 		expectQuiet();
 		expect(screen.getByText('100% learned')).toBeTruthy();
 		expect(screen.getByText('Recall now: about 100%')).toBeTruthy();
-		const heatmap = screen.getByRole('img', { name: /^Practice over the last 26 weeks/ });
+		const heatmap = screen.getByRole('group', { name: /^Practice over the last 26 weeks/ });
 		const practicedDays = [...heatmap.querySelectorAll<HTMLElement>('.heatmap-cell')].filter(
 			(cell) => cell.dataset.level !== '0'
 		);
