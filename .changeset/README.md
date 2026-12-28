@@ -28,7 +28,7 @@ pnpm run changeset:version    # consume them: bump versions, write CHANGELOGs
 - Changesets' "Version Packages" bot is not used. A pull request opened with `GITHUB_TOKEN` starts
   no workflows, so its CI would never run.
 - The version pull request needs no changeset of its own. `changeset version` deletes every
-  changeset it consumes. CI recognises a version pull request by its shape: nothing changed in a
+  changeset it consumes. CI recognizes a version pull request by its shape: nothing changed in a
   package except its `package.json` and its `CHANGELOG.md`.
 
 ## When to write one
@@ -54,7 +54,7 @@ pnpm run changeset --empty
 - **major**: anything people using the app must act on. For example, a passage-file layout that
   older builds can only open read-only.
 
-No bump is licence to strand what people already have. Passages and progress written by any earlier
+No bump is license to strand what people already have. Passages and progress written by any earlier
 release must keep working after an update, both on the device and in exported or synced files. If a
 change cannot read them as they are, it must ship with an upgrade path that carries them forward,
 in the same release, and tested against data in the old format.

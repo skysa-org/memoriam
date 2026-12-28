@@ -7,17 +7,17 @@ import {
 	type Message,
 	type ParamValue,
 } from './catalog.js';
-import { en } from './en/index.js';
+import { enUS } from './en-US/index.js';
 
 // docs/ARCHITECTURE.md#catalog-shape
-export type English = typeof en;
+export type English = typeof enUS;
 
 export type MessageKey = Keys<English>;
 
 /** The language the words are in, which is also what numbers and plurals follow. */
-export const LOCALE = 'en';
+export const LOCALE = 'en-US';
 
-const catalog: Catalog = en;
+const catalog: Catalog = enUS;
 
 const numbers = new Intl.NumberFormat(LOCALE);
 const plurals = new Intl.PluralRules(LOCALE);

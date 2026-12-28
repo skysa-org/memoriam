@@ -46,14 +46,18 @@ change.
 - Words the user reads come from the catalog, `t('…')` from `apps/web/src/i18n/t.ts`:
   - whole sentences with `{placeholders}`, and `{ one, other }` for a count;
   - never fragments joined in code.
-- Dependencies: MIT, Apache-2.0 or ISC licences only. State why in the pull request. The shared
+- US English only, in comments, names (files, variables, types, CSS classes, catalog keys), the
+  catalog's words and the docs: `color`, `behavior`, `learned`, `practice` as a verb too. The one
+  locale is `en-US`. Names already written into users' files keep their spelling on disk
+  (`learnt:`, `first-learnt`): never rename those. `tests/usEnglish.test.ts` checks it.
+- Dependencies: MIT, Apache-2.0 or ISC licenses only. State why in the pull request. The shared
   kit's `@skysa/*` packages are the one exception: AGPL-3.0-only like this repository, under the
   same CLA, and pinned to an exact version ([skysa-notes' record
   0018](https://github.com/skysa-org/skysa-notes/blob/main/docs/decisions/0018-the-shared-kit.md)).
 
 ## Working style
 - Work one milestone at a time (`docs/ARCHITECTURE.md` §12). Each one is a pull request with:
-  - tests for the new behaviour;
+  - tests for the new behavior;
   - an amendment to `docs/ARCHITECTURE.md` if a recorded decision changes;
   - a changeset if anything under `apps/` or `packages/` changes (`pnpm run changeset`, or
     `--empty`).

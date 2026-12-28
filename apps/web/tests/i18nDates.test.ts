@@ -8,14 +8,14 @@ const AT = new Date(2026, 9, 13, 14, 32).getTime();
 const LATER_THAT_DAY = new Date(2026, 9, 13, 21, 5).getTime();
 const THE_DAY_AFTER = new Date(2026, 9, 14, 9, 0).getTime();
 
-const CLOCK = String.raw`(?:14:32|2:32\sPM)`;
-const MEDIUM = String.raw`(?:13 Oct 2026|Oct 13, 2026)`;
+const CLOCK = String.raw`2:32\sPM`;
+const MEDIUM = String.raw`Oct 13, 2026`;
 
 const whole = (pattern: string): RegExp => new RegExp(`^${pattern}$`, 'u');
 
 describe('days and times in English, for 13 October 2026 at 14:32 local time', () => {
 	it('is English the dates are written in', () => {
-		expect(LOCALE).toBe('en');
+		expect(LOCALE).toBe('en-US');
 	});
 
 	it('names a weekday by number as "Thursday" for 4, counting from Sunday', () => {

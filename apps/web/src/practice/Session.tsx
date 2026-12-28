@@ -39,28 +39,29 @@ import { chunkLines, contextBefore } from './plan.js';
 import { linkAfter, type Pass, passAt, runsAfter, type Task, withRelearning } from './tasks.js';
 import { createTypingSession, type SendContext } from './typingSession.js';
 
-type Learnt = Readonly<{ id: string; chunk: number }>;
+type Learned = Readonly<{ id: string; chunk: number }>;
 
 interface Run {
 	readonly pass: Pass | undefined;
 	readonly queue: readonly Task[];
-	readonly learnt: readonly Learnt[];
+	readonly learned: readonly Learned[];
 	readonly ranRuns: boolean;
 	readonly reviewed: number;
 	readonly runs: number;
 	readonly cleanRuns: number;
 	readonly count: number;
+	readonly passed: number;
 }
 
 export type Tally = Readonly<{
-	learnt: number;
+	learned: number;
 	reviewed: number;
 	runs: number;
 	cleanRuns: number;
 }>;
 
 const tallyOf = (run: Run): Tally => ({
-	learnt: run.learnt.length,
+	learned: run.learned.length,
 	reviewed: run.reviewed,
 	runs: run.runs,
 	cleanRuns: run.cleanRuns,
@@ -87,12 +88,12 @@ const nextStep = (
 	level: number,
 	relearning: boolean
 ):
-	| 'practice.learnt'
-	| 'session.relearnt'
+	| 'practice.learned'
+	| 'session.relearned'
 	| 'practice.harder'
 	| 'practice.easier'
 	| 'practice.again' => {
-	if (faded.learnt) return relearning ? 'session.relearnt' : 'practice.learnt';
+	if (faded.learned) return relearning ? 'session.relearned' : 'practice.learned';
 	if (faded.level === level) return 'practice.again';
 	return `practice.${faded.level > level ? 'harder' : 'easier'}`;
 };
@@ -132,7 +133,7 @@ const after = (
 	if ('span' in task) return { queue: run.queue };
 	const { faded } = ended;
 	if (faded === undefined) return undefined;
-	if (!faded.learnt) {
+	if (!faded.learned) {
 		const history = [
 			...pass.history,
 			{ hidden: pass.shown.map((each) => each !== 'word'), missed: ended.missed },
@@ -144,7 +145,7 @@ const after = (
 	const link = linkAfter(task.id, passage.chunked, passage.progress, task.chunk);
 	return {
 		queue: link === undefined ? run.queue : [link, ...run.queue],
-		more: { learnt: [...run.learnt, { id: task.id, chunk: task.chunk }] },
+		more: { learned: [...run.learned, { id: task.id, chunk: task.chunk }] },
 	};
 };
 
@@ -172,6 +173,44 @@ const where = (pass: Pass, parts: number) => {
 	);
 };
 
+const PassHeader = ({
+	stop,
+	pass,
+	passage,
+	passed,
+	left,
+	typed,
+}: Readonly<{
+	stop: ReactNode;
+	pass: Pass;
+	passage: Readied;
+	passed: number;
+	left: number;
+	typed: boolean;
+}>) => {
+	const { chunked, title } = passage;
+	const cue = contextBefore(chunked, pass.span.start, title);
+	return (
+		<>
+			<header>
+				<div className="practice-bar">
+					{stop}
+					<progress
+						className="practice-progress"
+						max={passed + left}
+						value={passed + (typed ? 0.5 : 0)}
+						aria-label={t('session.progress')}
+					/>
+					<span className="practice-left">{t('session.left', { count: left })}</span>
+				</div>
+				<h1 className="practice-title">{title}</h1>
+			</header>
+			{where(pass, chunked.chunks.length)}
+			{cue !== title && <p className="practice-context">{cue}</p>}
+		</>
+	);
+};
+
 const keepFocus = (event: PointerEvent) => {
 	event.preventDefault();
 };
@@ -182,12 +221,17 @@ const PracticeButton = ({
 }: Readonly<{ action: 'start' | 'hint' | 'continue'; onClick: () => void }>) => (
 	<button
 		type="button"
-		className={action === 'hint' ? 'button' : 'button primary'}
+		className={action === 'hint' ? 'button' : 'button primary large'}
 		onPointerDown={action === 'start' ? undefined : keepFocus}
 		onClick={onClick}
 	>
 		{action === 'hint' && <Icon name="hint" />}
 		{t(`practice.${action}`)}
+		{action !== 'hint' && (
+			<kbd className="button-key" aria-hidden="true">
+				↵
+			</kbd>
+		)}
 	</button>
 );
 
@@ -206,8 +250,8 @@ const passFeedback = (
 	}
 	if (faded === undefined || (kind !== 'learn' && kind !== 'relearn')) return null;
 	return (
-		<p className={faded.learnt ? 'practice-learnt' : undefined}>
-			{faded.learnt && <Icon name="check" />}
+		<p className={faded.learned ? 'practice-learned' : undefined}>
+			{faded.learned && <Icon name="check" />}
 			{t(nextStep(faded, pass.level, kind === 'relearn'))}
 		</p>
 	);
@@ -313,12 +357,13 @@ export const Session = ({
 		return {
 			pass: opening?.pass,
 			queue: opening?.rest ?? [],
-			learnt: [],
+			learned: [],
 			ranRuns: false,
 			reviewed: 0,
 			runs: 0,
 			cleanRuns: 0,
 			count: 0,
+			passed: 0,
 		};
 	});
 	const { count, pass, queue } = run;
@@ -327,7 +372,7 @@ export const Session = ({
 	const touch = useMediaQuery(COARSE_POINTER);
 	const options = {
 		hesitationMs: hesitationThreshold(pace),
-		...(touch && settings.slips ? { neighbours: QWERTY } : {}),
+		...(touch && settings.slips ? { neighbors: QWERTY } : {}),
 	};
 	const [session] = useState(createTypingSession);
 	const { typing: state, message } = useSyncExternalStore(session.subscribe, session.get);
@@ -415,12 +460,16 @@ export const Session = ({
 				? undefined
 				: firstPass(
 						runsAfter(
-							next.more?.learnt ?? run.learnt,
+							next.more?.learned ?? run.learned,
 							(id) => passages.get(id)?.chunked
 						),
 						passages
 					));
-		const changes = { ...next.more, ranRuns: run.ranRuns || fromQueue === undefined };
+		const changes = {
+			...next.more,
+			passed: run.passed + 1,
+			ranRuns: run.ranRuns || fromQueue === undefined,
+		};
 		if (found === undefined) {
 			const ended = { ...run, ...changes, pass: undefined, queue: [] };
 			setRun(ended);
@@ -460,15 +509,14 @@ export const Session = ({
 
 	return (
 		<main className="screen practice">
-			<header className="screen-header">
-				{stop}
-				<h1>{passage.title}</h1>
-				<span className="practice-left">
-					{t('session.left', { count: queue.length + 1 })}
-				</span>
-			</header>
-			{where(pass, chunked.chunks.length)}
-			<p className="practice-context">{contextBefore(chunked, start, passage.title)}</p>
+			<PassHeader
+				stop={stop}
+				pass={pass}
+				passage={passage}
+				passed={run.passed}
+				left={queue.length + 1}
+				typed={done}
+			/>
 			<div className="practice-stage">
 				<LetterCapture
 					inputRef={input.ref}

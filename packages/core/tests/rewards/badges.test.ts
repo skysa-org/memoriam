@@ -8,9 +8,9 @@ const TODAY = '2026-10-13';
 
 const passage = (more: Partial<Measure> = {}): Measure => ({
 	words: 100,
-	learntWords: 0,
+	learnedWords: 0,
 	mastery: 0,
-	learnt: false,
+	learned: false,
 	mastered: false,
 	...more,
 });
@@ -22,12 +22,12 @@ describe('earnedBadges', () => {
 		);
 	});
 
-	it('earns for words learnt across the library, and for a passage learnt and mastered', () => {
+	it('earns for words learned across the library, and for a passage learned and mastered', () => {
 		const earned = earnedBadges({
 			today: TODAY,
 			passages: [
-				passage({ learntWords: 300, learnt: true, heldSince: '2026-10-01' }),
-				passage({ learntWords: 250, learnt: true, mastered: true }),
+				passage({ learnedWords: 300, learned: true, heldSince: '2026-10-01' }),
+				passage({ learnedWords: 250, learned: true, mastered: true }),
 			],
 			streak: NO_STREAK,
 		});
@@ -42,7 +42,7 @@ describe('earnedBadges', () => {
 	it('earns for a passage held, on the day it had been held long enough', () => {
 		const earned = earnedBadges({
 			today: TODAY,
-			passages: [passage({ learntWords: 50, learnt: true, heldSince: '2026-07-01' })],
+			passages: [passage({ learnedWords: 50, learned: true, heldSince: '2026-07-01' })],
 			streak: NO_STREAK,
 		});
 		expect(earned.get('held-30')).toBe('2026-07-31');

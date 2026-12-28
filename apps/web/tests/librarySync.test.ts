@@ -44,7 +44,7 @@ const CONNECTION = 'c1';
 
 type ProviderFactory = SyncSchedulerOptions['createProvider'];
 
-/** Two chunks, so that each can be practised on its own. */
+/** Two chunks, so that each can be practiced on its own. */
 const TWO_VERSES = 'Jesus wept.\n\nRejoice always.\n';
 
 const ACCOUNT = { connectionId: CONNECTION, provider: 'dropbox', accountId: 'acct' } as const;
@@ -74,7 +74,7 @@ const started = (
 const row = (db: MemoriamDatabase, id: string) => db.notes.get([LOCAL_CONNECTION_ID, id]);
 
 /** A pass on one of a passage's chunks: its write queued lazy, as practice's is. */
-const practise = async (
+const practice = async (
 	db: MemoriamDatabase,
 	note: NoteRecord,
 	{ chunk, level, device }: Readonly<{ chunk: number; level: number; device: string }>
@@ -92,7 +92,7 @@ const practise = async (
 	expect(recorded.ok).toBe(true);
 };
 
-/** The level of each chunk the file says has been practised, in order. */
+/** The level of each chunk the file says has been practiced, in order. */
 const levels = (text: string | undefined) =>
 	[...readProgress(parsePassageFile(text ?? '').progress).chunks.values()].map(
 		(entry) => entry.level
@@ -151,7 +151,7 @@ describe("the app's scheduler", () => {
 		expect((await db.syncState.get(CONNECTION))?.displayName).toBe('ada@example.com');
 	});
 
-	it('merges what two devices practised of one passage, rather than keeping it twice', async () => {
+	it('merges what two devices practiced of one passage, rather than keeping it twice', async () => {
 		const db = await bound();
 		const note = await createPassage(db, {
 			title: 'Two verses',
@@ -167,9 +167,9 @@ describe("the app's scheduler", () => {
 		const there = await elsewhere(theRemote.fake);
 		expect((await there.sync()).status).toBe('ok');
 
-		await practise(there.db, note, { chunk: 1, level: 3, device: 'there' });
+		await practice(there.db, note, { chunk: 1, level: 3, device: 'there' });
 		expect((await there.sync()).status).toBe('ok');
-		await practise(db, note, { chunk: 0, level: 2, device: 'here' });
+		await practice(db, note, { chunk: 0, level: 2, device: 'here' });
 		await scheduler.syncNow();
 
 		expect(scheduler.status()).toMatchObject({ phase: 'idle', conflicts: [] });
@@ -199,7 +199,7 @@ describe("the app's scheduler", () => {
 		const sent = theRemote.fake.contentAt(note.path);
 		const waiting = env.pending().length;
 
-		await practise(db, note, { chunk: 0, level: 2, device: 'here' });
+		await practice(db, note, { chunk: 0, level: 2, device: 'here' });
 		// Once the scheduler has seen it queued and set its wait, well past the
 		// kit's 2 s debounce and short of the minute's poll.
 		await vi.waitFor(() => {

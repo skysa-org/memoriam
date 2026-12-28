@@ -273,7 +273,7 @@ export const frontmatterIsEditable = (frontmatter: string | null): boolean => {
  * stringified, and their lines alone are spliced into the text that was there.
  * The other way round was tried first, for `id` only — stringify the whole
  * document, then put the user's `0123` back where `yaml` had written `123` —
- * and it does not generalise, because a stringifier has an opinion about every
+ * and it does not generalize, because a stringifier has an opinion about every
  * scalar it meets. `zip: 02134` came back as `2134`, `0x1F` as `31`,
  * `12345678901234567890` short of its last digits, `[a, b]` as `[ a, b ]`, and
  * that is a list that only grows. Text that is never handed to the stringifier

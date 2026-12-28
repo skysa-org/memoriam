@@ -101,7 +101,7 @@ const listed = (
 	if (count === 0xffff || start === 0xffffffff) return 'zip64';
 	const entries: Listed[] = [];
 	const offset = cell(start);
-	// eslint-disable-next-line functional/no-loop-statements -- one step per central directory entry, up to 65,535, is too deep to recurse
+	// eslint-disable-next-line functional/no-loop-statements -- one step percentral directory entry, up to 65,535, is too deep to recurse
 	while (entries.length < count) {
 		const entry = entryAt(view, bytes, offset.current);
 		if (typeof entry === 'string') return entry;

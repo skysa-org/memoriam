@@ -71,7 +71,7 @@ const reworded = (original: NoteRecord, text: string): string =>
 
 const keyOf = (text: string): string => chunkPassage(text, 1)?.chunks[0]?.key ?? '';
 
-const learnt = (source: string, entries: [string, ChunkProgress][]): string => {
+const learned = (source: string, entries: [string, ChunkProgress][]): string => {
 	const written = writeProgress(source, { chunks: new Map(entries), opaque: {} });
 	if (!written.ok) throw new Error(written.reason);
 	return written.text;
@@ -149,13 +149,13 @@ describe('keeping the copy', () => {
 	it('keeps the progress of both where the words are the same', async () => {
 		const original = await createPassage(db, PSALM, {}, OCT_13);
 		const key = keyOf(PSALM.text);
-		const theirs = learnt(original.source, [
+		const theirs = learned(original.source, [
 			[key, { level: 2, reviewed: '2026-10-13T15:00:00.000Z' }],
 		]);
 		await db.notes.put({ ...original, source: theirs });
 		const copy = await copyOf(
 			original,
-			learnt(original.source, [[key, { level: 4, reviewed: '2026-10-13T16:00:00.000Z' }]])
+			learned(original.source, [[key, { level: 4, reviewed: '2026-10-13T16:00:00.000Z' }]])
 		);
 
 		await keepCopy(db, { copyId: copy.id, originalId: original.id }, OCT_14);
@@ -199,12 +199,12 @@ describe('keeping the copy', () => {
 		const done = await keepCopy(db, { copyId: copy.id, originalId: original.id }, OCT_14);
 		if (!done.ok) throw new Error(done.reason);
 		const kept = await row(original.id);
-		const practised = learnt(kept?.source ?? '', [[keyOf('Other words.\n'), { level: 1 }]]);
-		await db.notes.put({ ...(kept as NoteRecord), source: practised });
+		const practiced = learned(kept?.source ?? '', [[keyOf('Other words.\n'), { level: 1 }]]);
+		await db.notes.put({ ...(kept as NoteRecord), source: practiced });
 
 		await done.undo();
 
-		expect((await row(original.id))?.source).toBe(practised);
+		expect((await row(original.id))?.source).toBe(practiced);
 		expect(await row(copy.id)).toBeDefined();
 	});
 
@@ -238,7 +238,7 @@ describe('keeping the original', () => {
 		const key = keyOf(PSALM.text);
 		const copy = await copyOf(
 			original,
-			learnt(original.source, [[key, { level: 3, reviewed: '2026-10-13T16:00:00.000Z' }]])
+			learned(original.source, [[key, { level: 3, reviewed: '2026-10-13T16:00:00.000Z' }]])
 		);
 
 		await keepOriginal(db, { copyId: copy.id, originalId: original.id });
@@ -252,7 +252,7 @@ describe('keeping the original', () => {
 	it('is taken back whole', async () => {
 		const original = await createPassage(db, PSALM, {}, OCT_13);
 		const key = keyOf(PSALM.text);
-		const copy = await copyOf(original, learnt(original.source, [[key, { level: 3 }]]));
+		const copy = await copyOf(original, learned(original.source, [[key, { level: 3 }]]));
 
 		const done = await keepOriginal(db, { copyId: copy.id, originalId: original.id });
 		if (!done.ok) throw new Error(done.reason);

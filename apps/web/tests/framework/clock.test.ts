@@ -98,7 +98,7 @@ describe('alarm', () => {
 		expect(run).toHaveBeenCalledExactlyOnceWith(1_000);
 	});
 
-	it('does not fire once cancelled, whichever timer is armed', () => {
+	it('does not fire once canceled, whichever timer is armed', () => {
 		const clock = fakeClock();
 		const run = vi.fn();
 		const cancel = alarm(clock, 'wall', LONGEST + 10, run);
@@ -114,20 +114,20 @@ describe('alarm', () => {
 describe('within', () => {
 	it('is the work’s result when it settles first, and cancels its timer', async () => {
 		const clock = fakeClock();
-		const cancelled = vi.fn();
+		const canceled = vi.fn();
 		const watching: Clock = {
 			...clock,
 			setTimer: (cb, ms) => {
 				const cancel = clock.setTimer(cb, ms);
 				return () => {
-					cancelled();
+					canceled();
 					cancel();
 				};
 			},
 		};
 
 		await expect(within(watching, Promise.resolve('done'), 100)).resolves.toBe('done');
-		expect(cancelled).toHaveBeenCalled();
+		expect(canceled).toHaveBeenCalled();
 	});
 
 	it('is TIMED_OUT when the time runs out first', async () => {

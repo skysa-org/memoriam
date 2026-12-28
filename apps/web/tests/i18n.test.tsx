@@ -8,7 +8,7 @@ import {
 	type Message,
 	PLURAL_CATEGORIES,
 } from '../src/i18n/catalog.js';
-import { en } from '../src/i18n/en/index.js';
+import { enUS } from '../src/i18n/en-US/index.js';
 import { markup, rich } from '../src/i18n/rich.js';
 import { choose, fill, messageAt, t } from '../src/i18n/t.js';
 
@@ -25,7 +25,7 @@ const messages = (node: Catalog, path: string): [string, Message][] =>
 		return messages(value, at);
 	});
 
-const ALL = messages(en, '');
+const ALL = messages(enUS, '');
 
 const textsOf = (message: Message): string[] =>
 	typeof message === 'string'
@@ -119,7 +119,7 @@ describe('the English catalog', () => {
 			Object.values(node).flatMap((value) =>
 				typeof value === 'string' || isPlural(value) ? [] : [value, ...namespaces(value)]
 			);
-		for (const namespace of [en, ...namespaces(en)]) {
+		for (const namespace of [enUS, ...namespaces(enUS)]) {
 			for (const key of Object.keys(namespace)) {
 				expect(PLURAL_CATEGORIES as readonly string[]).not.toContain(key);
 			}

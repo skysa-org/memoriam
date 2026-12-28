@@ -1,9 +1,9 @@
 /** Each key, and the keys around it. */
-export type Neighbours = ReadonlyMap<string, ReadonlySet<string>>;
+export type Neighbors = ReadonlyMap<string, ReadonlySet<string>>;
 
 const REACH = 1.2;
 
-const layout = (rows: readonly string[], offsets: readonly number[]): Neighbours => {
+const layout = (rows: readonly string[], offsets: readonly number[]): Neighbors => {
 	const keys = rows.flatMap((row, y) =>
 		Array.from(row, (key, x) => ({ key, x: x + (offsets[y] ?? 0), y }))
 	);
@@ -23,11 +23,11 @@ const layout = (rows: readonly string[], offsets: readonly number[]): Neighbours
 };
 
 /** QWERTY, as iOS and Android lay it out. */
-export const QWERTY: Neighbours = layout(['qwertyuiop', 'asdfghjkl', 'zxcvbnm'], [0, 0.5, 1.5]);
+export const QWERTY: Neighbors = layout(['qwertyuiop', 'asdfghjkl', 'zxcvbnm'], [0, 0.5, 1.5]);
 
 /**
  * Whether `typed` is next to `wanted` on this keyboard
  * (docs/ARCHITECTURE.md#typing-details).
  */
-export const isNeighbour = (keyboard: Neighbours, wanted: string, typed: string): boolean =>
+export const isNeighbor = (keyboard: Neighbors, wanted: string, typed: string): boolean =>
 	keyboard.get(wanted)?.has(typed) === true;

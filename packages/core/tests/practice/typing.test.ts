@@ -13,7 +13,7 @@ import {
 } from '../../src/practice/typing.js';
 
 const OPTIONS: TypingOptions = { hesitationMs: 2000 };
-const TOUCH: TypingOptions = { ...OPTIONS, neighbours: QWERTY };
+const TOUCH: TypingOptions = { ...OPTIONS, neighbors: QWERTY };
 
 /** Events run through the reducer from a start at 0. */
 const run = (

@@ -216,21 +216,21 @@ describe('the Dexie sync store, beyond the contract', () => {
 		const edited = Date.parse('2026-10-01T09:00:00Z');
 		expect((await db.notes.get([LOCAL_CONNECTION_ID, 'p1']))?.updatedAt).toBe(edited);
 
-		const practised = passage(`progress:\n  ${FIRST}: { level: 2 }\n`);
+		const practiced = passage(`progress:\n  ${FIRST}: { level: 2 }\n`);
 		await store.applyChanges({
 			changes: [
 				{
 					kind: 'upsert-note',
 					id: 'p1',
 					path: 'two.md',
-					content: practised,
+					content: practiced,
 					remote: remote('two.md'),
-					syncedHash: await contentHash(practised),
+					syncedHash: await contentHash(practiced),
 				},
 			],
 		});
 		expect(await db.notes.get([LOCAL_CONNECTION_ID, 'p1'])).toMatchObject({
-			source: practised,
+			source: practiced,
 			updatedAt: edited,
 		});
 
@@ -321,7 +321,7 @@ describe('the engine over the Dexie store', () => {
 		expect(await db.notes.count()).toBe(0);
 	});
 
-	it('merges what two devices practised of one passage', async () => {
+	it('merges what two devices practiced of one passage', async () => {
 		const { db, provider } = await bound();
 		const other = freshDatabase();
 		await other.syncState.put({ connectionId: CONNECTION, clientId: 'other', boundAt: 0 });
@@ -334,7 +334,7 @@ describe('the engine over the Dexie store', () => {
 		await sync(db, provider);
 		await sync(other, provider);
 
-		const practise = (on: MemoriamDatabase, key: string, level: number) =>
+		const practice = (on: MemoriamDatabase, key: string, level: number) =>
 			recordPass(on, {
 				id: made.id,
 				key,
@@ -343,8 +343,8 @@ describe('the engine over the Dexie store', () => {
 				activity: { words: 2, passes: 1, reviews: 0, ms: 1000 },
 			});
 		const keys = chunkPassage(parsePassageFile(made.source).body, 1)?.chunks ?? [];
-		await practise(db, keys[0]?.key ?? FIRST, 2);
-		await practise(other, keys[1]?.key ?? SECOND, 3);
+		await practice(db, keys[0]?.key ?? FIRST, 2);
+		await practice(other, keys[1]?.key ?? SECOND, 3);
 		await sync(db, provider);
 		expect(await sync(other, provider)).toMatchObject({ status: 'ok', conflicts: [] });
 		await sync(db, provider);

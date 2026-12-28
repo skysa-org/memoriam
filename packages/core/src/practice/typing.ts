@@ -1,5 +1,5 @@
 import { firstKey } from '../passage/tokenize.js';
-import { isNeighbour, type Neighbours } from './keyboard.js';
+import { isNeighbor, type Neighbors } from './keyboard.js';
 
 const OUTLINE_AFTER_MS = 5000;
 const WORD_AFTER_MS = 8000;
@@ -57,7 +57,7 @@ export interface TypingOptions {
 	/** The wait that is a hesitation (`hesitationThreshold`). */
 	readonly hesitationMs: number;
 	/** The keyboard, for slips; none for a keyboard with keys, where there are none. */
-	readonly neighbours?: Neighbours;
+	readonly neighbors?: Neighbors;
 }
 
 /** A pass over words typed by these keys, starting at `at`. */
@@ -106,7 +106,7 @@ const pressed = (state: Typing, key: string, at: number, options: TypingOptions)
 	const touched = { ...state, firstKeyAt: state.firstKeyAt ?? at };
 	if (got === wanted) return typed(touched, at, options);
 	if (state.wrong !== undefined) return { ...touched, effect: 'wrong' };
-	const slip = options.neighbours !== undefined && isNeighbour(options.neighbours, wanted, got);
+	const slip = options.neighbors !== undefined && isNeighbor(options.neighbors, wanted, got);
 	return { ...touched, wrong: slip ? 'slip' : 'miss', effect: slip ? 'slip' : 'wrong' };
 };
 

@@ -80,9 +80,7 @@ export const ChunkedText = ({ source }: Readonly<{ source: string }>) => {
 				{' · '}
 				{t('passage.parts', { count: chunked.chunks.length })}
 			</p>
-			{misses.size > 0 && (
-				<p className="field-hint passage-missed-hint">{t('passage.missedHint')}</p>
-			)}
+			{misses.size > 0 && <p className="field-hint">{t('passage.missedHint')}</p>}
 			<article className="passage-text">
 				{sections.map((section, at) => (
 					<section key={at} className="passage-section">

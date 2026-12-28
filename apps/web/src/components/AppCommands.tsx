@@ -76,7 +76,7 @@ export const AppCommands = () => {
 	});
 	useCommand({
 		id: 'practice.today',
-		label: t('shell.commands.practiseToday'),
+		label: t('shell.commands.practiceToday'),
 		group: t('shell.commands.group.practice'),
 		enabled: true,
 		run: () => void navigate({ to: '/session' }),

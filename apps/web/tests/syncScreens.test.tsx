@@ -676,7 +676,7 @@ describe('connected', () => {
 		const said = await screen.findByText(
 			'Dropbox needs to be connected again before your library can sync.'
 		);
-		// In the colour of an error: sync has stopped until it is.
+		// In the color of an error: sync has stopped until it is.
 		expect(said.classList.contains('sync-problem')).toBe(true);
 		await user.click(screen.getByRole('button', { name: 'Connect again' }));
 		await waitFor(() => {
@@ -800,7 +800,7 @@ describe('connected', () => {
 		act(() => {
 			scheduler.say({ phase: 'syncing' });
 		});
-		// Said as it is, and not in the colour of an error.
+		// Said as it is, and not in the color of an error.
 		expect(screen.getByText('Syncing…').classList.contains('sync-problem')).toBe(false);
 		expect(screen.getByRole('textbox', { name: 'Invite code' })).toHaveProperty(
 			'value',

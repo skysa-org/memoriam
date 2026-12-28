@@ -11,9 +11,9 @@ export interface LearnedPass {
 }
 
 /**
- * What a pass over a chunk being learnt does to its progress. A chunk learnt is
- * first due the next day, after sleep; one relearnt after a lapse keeps the day
- * its review gave it, and the day it was first learnt.
+ * What a pass over a chunk being learned does to its progress. A chunk learned is
+ * first due the next day, after sleep; one relearned after a lapse keeps the day
+ * its review gave it, and the day it was first learned.
  */
 export const learningPass = (
 	before: ChunkProgress | undefined,
@@ -30,8 +30,8 @@ export const learningPass = (
 			level: faded.level,
 			reviewed: instant(now),
 			...(misses === undefined ? {} : { misses }),
-			...(faded.learnt && before?.due === undefined
-				? { due: addDays(localDay(now), 1), learnt: localDay(now) }
+			...(faded.learned && before?.due === undefined
+				? { due: addDays(localDay(now), 1), learned: localDay(now) }
 				: {}),
 		},
 		faded,
@@ -39,6 +39,6 @@ export const learningPass = (
 	};
 };
 
-/** Whether a chunk has been learnt, and is the scheduler's now. */
-export const isLearnt = (progress: ChunkProgress | undefined): boolean =>
+/** Whether a chunk has been learned, and is the scheduler's now. */
+export const isLearned = (progress: ChunkProgress | undefined): boolean =>
 	progress?.due !== undefined;

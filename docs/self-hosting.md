@@ -313,7 +313,7 @@ Keep the copy's `try`/`catch`. `createApp` checks the gate and throws on any of 
 - a code field without `checkCode`.
 
 The entry then logs the problem and answers `server_misconfigured`, rather than showing a broken
-link to your users. The link is served in its normalised form, so `https:example.com` goes out as
+link to your users. The link is served in its normalized form, so `https:example.com` goes out as
 `https://example.com/`.
 
 ## Instant updates between devices (optional)
@@ -328,7 +328,7 @@ next sync.
 
 **What it costs you in privacy terms.** No passage and no file name passes through it: the message
 is "something changed", nothing else. But the Worker does learn *when* each connected account is
-practised or edited, and from which device, which it otherwise would not: without it, it sees a
+practiced or edited, and from which device, which it otherwise would not: without it, it sees a
 token refresh about once an hour. Nothing per message is logged by the app; Cloudflare's own request
 logs record each socket being opened. Tell your users if that matters to them.
 

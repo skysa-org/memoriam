@@ -276,7 +276,7 @@ const editedSource = (
  * slug, as a new passage's is.
  *
  * New words carry the passage's progress with them, in the same write
- * (`editedProgress`): a chunk whose words mostly survived keeps what was learnt
+ * (`editedProgress`): a chunk whose words mostly survived keeps what was learned
  * of it, under its new key.
  */
 export const updatePassage = (

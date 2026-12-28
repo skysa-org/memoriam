@@ -80,7 +80,7 @@ const year = () => Number(today().slice(0, 4));
 const TEXT = 'Jesus wept.\n';
 const KEY = chunkPassage(TEXT, 1)?.chunks[0]?.key ?? '';
 
-const learnt = async (database: MemoriamDatabase) => {
+const learned = async (database: MemoriamDatabase) => {
 	const passage = await createPassage(database, {
 		title: 'Jesus wept',
 		reference: '',
@@ -106,7 +106,7 @@ const activityRow = (source: string) =>
 		updatedAt: 0,
 	});
 
-const weekPractised = (database: MemoriamDatabase) =>
+const weekPracticed = (database: MemoriamDatabase) =>
 	database.notes.put(
 		activityRow(
 			`---\ndays:\n${[6, 5, 4, 3, 2, 1, 0]
@@ -252,11 +252,11 @@ describe('keeping badges', () => {
 		};
 		started(startBadgeKeeping({ db: database, record }));
 
-		await learnt(database);
+		await learned(database);
 		await vi.waitFor(() => {
 			expect(calls).toEqual([['first-learnt']]);
 		});
-		await weekPractised(database);
+		await weekPracticed(database);
 		await sleep(30);
 		expect(calls).toHaveLength(1);
 		first.resolve();
@@ -279,7 +279,7 @@ describe('keeping badges', () => {
 		const seen = published();
 		const record = vi.fn<typeof recordBadges>(() => Promise.resolve(false));
 		started(startBadgeKeeping({ db: database, record }));
-		await learnt(database);
+		await learned(database);
 		await vi.waitFor(() => {
 			expect(record).toHaveBeenCalledOnce();
 		});
@@ -294,7 +294,7 @@ describe('keeping badges', () => {
 		const database = freshDatabase();
 		const record = vi.fn<typeof recordBadges>(() => Promise.reject(new Error('no')));
 		started(startBadgeKeeping({ db: database, record }));
-		await learnt(database);
+		await learned(database);
 		await vi.waitFor(() => {
 			expect(record).toHaveBeenCalledOnce();
 		});
@@ -308,7 +308,7 @@ describe('keeping badges', () => {
 		const seen = published();
 		await saveSetting(database, 'quiet', true);
 		started(startBadgeKeeping({ db: database }));
-		await learnt(database);
+		await learned(database);
 		await vi.waitFor(async () => {
 			expect((await badgesRecorded(database)).get('first-learnt')).toBe(today());
 		});
@@ -322,7 +322,7 @@ describe('the background', () => {
 	it('starts every service, and a closed database neither throws nor rejects unhandled', async () => {
 		const database = freshDatabase();
 		await bound(database);
-		await learnt(database);
+		await learned(database);
 		const unhandled: unknown[] = [];
 		const onUnhandled = (reason: unknown) => {
 			unhandled.push(reason);

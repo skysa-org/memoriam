@@ -33,22 +33,24 @@ Node 22.22.2, and `pnpm audit --prod` for information only.
 
 What a change is expected to carry:
 
-- **Tests for new behaviour.** A test that fails if what you fixed comes back, not coverage for its
+- **Tests for new behavior.** A test that fails if what you fixed comes back, not coverage for its
   own sake.
 - **An amendment to `docs/ARCHITECTURE.md`**, if the change alters a decision recorded there.
 - **A changeset**, if the change touches `apps/` or `packages/`. Run `pnpm run changeset`. If the
   change makes no difference anyone outside the repository can observe, run
   `pnpm run changeset --empty`. [`.changeset/README.md`](.changeset/README.md) explains how a
   release is cut.
-- **A reason for any new dependency**, in the pull request description, and its licence. Anything
+- **A reason for any new dependency**, in the pull request description, and its license. Anything
   that reaches the shipped bundle must be MIT, Apache-2.0 or ISC.
 - **Comments in product code take the few forms in
   [`docs/ARCHITECTURE.md#hardening`](docs/ARCHITECTURE.md#hardening).** One short doc comment on an
   export says what its name and types cannot. Reasons, and facts about browsers, libraries and
   formats, go in `docs/ARCHITECTURE.md`, cited by a line of its own above the declaration
-  (`// docs/ARCHITECTURE.md#sync`); behaviour goes in a test's name.
+  (`// docs/ARCHITECTURE.md#sync`); behavior goes in a test's name.
 - **React's effect hooks and timers only through `apps/web/src/framework/`.** A value worked out
   from state is derived in render, and time is the framework's hooks or a `setTimer` port.
+- **US English**, in comments, names, the app's words and the docs
+  ([`docs/ARCHITECTURE.md#us-english`](docs/ARCHITECTURE.md#us-english)); a test checks the spelling.
 - **Docs are one sentence per line**, so a diff shows the sentence that changed.
 - **No `let`, no loops, no mutation** outside tests; the lint rules say so. The few loops kept (a
   byte scan where recursion would go too deep) sit behind an `eslint-disable` that names its rules,
@@ -70,9 +72,9 @@ Every contributor signs the [Individual Contributor License Agreement](CLA-indiv
 not once per pull request. A bot comments on your first pull request with a link and the sentence
 to post.
 
-**It is a licence grant, not an assignment.** You keep ownership of everything you write, and the
+**It is a license grant, not an assignment.** You keep ownership of everything you write, and the
 right to use it anywhere else. In exchange, the project is bound to keep every contribution
-available under AGPL-3.0, or a licence one-way compatible with it.
+available under AGPL-3.0, or a license one-way compatible with it.
 
 If you are contributing as part of your job, your employer may own what you write. If so, they sign
 [`CLA-entity.md`](CLA-entity.md) instead. Both texts are **drafts that have not been reviewed by

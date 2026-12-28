@@ -18,8 +18,8 @@ export interface ChunkProgress {
 	readonly level: number;
 	/** The day the chunk is next due, `YYYY-MM-DD`, once it has graduated. */
 	readonly due?: string;
-	/** The day it was first learnt, `YYYY-MM-DD`: kept through lapses, for how long it has been held. */
-	readonly learnt?: string;
+	/** The day it was first learned, `YYYY-MM-DD`: kept through lapses, for how long it has been held. */
+	readonly learned?: string;
 	/** FSRS stability, in days. */
 	readonly stability?: number;
 	/** FSRS difficulty, 1 to 10. */
@@ -28,7 +28,7 @@ export interface ChunkProgress {
 	readonly reps?: number;
 	/** Reviews it was forgotten at. */
 	readonly lapses?: number;
-	/** When it was last practised, an ISO instant. */
+	/** When it was last practiced, an ISO instant. */
 	readonly reviewed?: string;
 	/** Misses for each of its words, in order. */
 	readonly misses?: readonly number[];
@@ -92,11 +92,20 @@ const defined = <T extends object>(value: T): T =>
 	Object.fromEntries(Object.entries(value).filter(([, v]) => v !== undefined)) as T;
 
 const readEntry = (raw: Readonly<Record<string, unknown>>): ChunkProgress => {
-	const { level, due, learnt, stability, difficulty, reps, lapses, reviewed, misses } =
-		ENTRY.parse(raw);
+	const {
+		level,
+		due,
+		learnt: learned,
+		stability,
+		difficulty,
+		reps,
+		lapses,
+		reviewed,
+		misses,
+	} = ENTRY.parse(raw);
 	const extra = Object.fromEntries(Object.entries(raw).filter(([key]) => !isField(key)));
 	return {
-		...defined({ due, learnt, stability, difficulty, reps, lapses, reviewed }),
+		...defined({ due, learned, stability, difficulty, reps, lapses, reviewed }),
 		level,
 		...(misses === undefined ? {} : { misses: misses.split(',').map(Number) }),
 		...(Object.keys(extra).length === 0 ? {} : { extra }),
@@ -124,7 +133,7 @@ const entryBlock = (chunk: ChunkProgress): Record<string, unknown> =>
 	defined({
 		level: chunk.level,
 		due: chunk.due,
-		learnt: chunk.learnt,
+		learnt: chunk.learned,
 		stability: rounded(chunk.stability),
 		difficulty: rounded(chunk.difficulty),
 		reps: chunk.reps,

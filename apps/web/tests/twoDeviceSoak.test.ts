@@ -38,7 +38,7 @@ import { freshDatabase } from './support/db.js';
 /**
  * Two devices sharing one remote, each with its own database, web store and
  * engine, driven at random from a seed (docs/ARCHITECTURE.md §10). Passages are
- * made, edited, retitled, moved, deleted and put back, and practised;
+ * made, edited, retitled, moved, deleted and put back, and practiced;
  * collections are made, renamed and deleted; and each device syncs now and
  * then, sometimes with a device carrying on while one of its pushes is in
  * flight. At the end the two sync in turn until nothing moves, and then:
@@ -430,7 +430,7 @@ const remove = onPassage(async (soak, device, row) => {
 	note(soak, `${device.name} delete ${label(soak, row.id)} at ${row.path}`);
 });
 
-/** A pass on the passage's first chunk, as `practise` in `pushQueue.test.ts`. */
+/** A pass on the passage's first chunk, as `practice` in `pushQueue.test.ts`. */
 const pass = onPassage(async (soak, device, row) => {
 	const [key] =
 		chunkPassage(parsePassageFile(row.source).body, 1)?.chunks.map((chunk) => chunk.key) ?? [];

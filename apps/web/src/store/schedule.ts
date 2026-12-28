@@ -84,7 +84,7 @@ export interface PlanCounts {
 	readonly reviews: number;
 	/** Words of chunks to learn: begun before, or new. */
 	readonly newWords: number;
-	/** Words of chunks never practised: what counts toward the day's new words. */
+	/** Words of chunks never practiced: what counts toward the day's new words. */
 	readonly fresh: number;
 }
 

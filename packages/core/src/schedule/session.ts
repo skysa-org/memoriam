@@ -1,5 +1,5 @@
 import type { ChunkedPassage } from '../passage/chunk.js';
-import { isLearnt } from '../practice/learn.js';
+import { isLearned } from '../practice/learn.js';
 import type { Progress } from '../progress/codec.js';
 import { isDue, isRelearning, recall } from './fsrs.js';
 
@@ -105,7 +105,7 @@ export const planDay = (passages: readonly PlanPassage[], options: PlanOptions):
 		...chunksWhere((passage, at) => isRelearning(entryOf(passage, at)), 'relearn'),
 		...chunksWhere((passage, at) => {
 			const entry = entryOf(passage, at);
-			return entry !== undefined && !isLearnt(entry);
+			return entry !== undefined && !isLearned(entry);
 		}, 'learn'),
 		...fresh(passages, options),
 	];
@@ -118,8 +118,8 @@ export interface Span {
 }
 
 /**
- * The link pass after chunk `at` is learnt: the last line of the chunk before
- * it, then it, so the seam between them is practised too. None for the first
+ * The link pass after chunk `at` is learned: the last line of the chunk before
+ * it, then it, so the seam between them is practiced too. None for the first
  * chunk of a section.
  */
 export const linkSpan = (chunked: ChunkedPassage, at: number): Span | undefined => {

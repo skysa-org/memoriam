@@ -7,7 +7,7 @@ import { focusOnMount, scrollIntoViewOnMount } from '../../framework/focus.js';
 import { useModal } from '../../framework/modal.js';
 import { t } from '../../i18n/t.js';
 
-// docs/ARCHITECTURE.md#palette-behaviour
+// docs/ARCHITECTURE.md#palette-behavior
 export interface CommandPaletteProps {
 	onClose: () => void;
 }

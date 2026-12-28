@@ -72,7 +72,7 @@ const generated = (seed: number): string => {
 describe('chunker 1', () => {
 	it('cuts known passages where it always has', () => {
 		// Pinned: a passage's progress is keyed by these. A change here orphans
-		// it for every passage already learnt, and is a new chunker, not a fix.
+		// it for every passage already learned, and is a new chunker, not a fix.
 		const keys = (name: string) =>
 			cut(fixture(name)).chunks.map((chunk) => [chunk.key, chunk.end - chunk.start]);
 		expect(keys('psalm-23')).toEqual([

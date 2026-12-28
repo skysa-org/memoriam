@@ -44,8 +44,8 @@ const year = () => Number(today().slice(0, 4));
 const TEXT = 'Jesus wept.\n';
 const KEY = chunkPassage(TEXT, 1)?.chunks[0]?.key ?? '';
 
-/** Days practised on another device, by how many days before today. */
-const practised = (...before: readonly number[]) =>
+/** Days practiced on another device, by how many days before today. */
+const practiced = (...before: readonly number[]) =>
 	db.notes.put(
 		rowFor({
 			connectionId: 'local',
@@ -86,9 +86,12 @@ const badgesRecorded = async () => {
 describe('the streak on Today', () => {
 	it('counts the days in a row', async () => {
 		await add();
-		await practised(2, 1);
+		await practiced(2, 1);
 		open('/');
 		expect(await screen.findByText('2-day streak')).toBeTruthy();
+		expect(
+			screen.getByRole('img', { name: 'You practiced on 2 of the last 7 days.' })
+		).toBeTruthy();
 	});
 
 	it('offers a way to keep it after a day missed, and never scolds', async () => {
@@ -96,7 +99,7 @@ describe('the streak on Today', () => {
 		// Two days missed: the first can spend the freeze a new streak starts with,
 		// and the second is what a repair mends. A streak from before that rule
 		// offers a repair here as well.
-		await practised(4, 3);
+		await practiced(4, 3);
 		open('/');
 		expect(
 			await screen.findByText(/^Your streak can carry on: type 60 words by the end of/)
@@ -105,28 +108,28 @@ describe('the streak on Today', () => {
 });
 
 describe('Progress', () => {
-	it('shows the streak, the days practised, and the badges to earn', async () => {
+	it('shows the streak, the days practiced, and the badges to earn', async () => {
 		const user = userEvent.setup();
-		await practised(2, 1, 0);
+		await practiced(2, 1, 0);
 		open('/');
 		await user.click(await screen.findByRole('link', { name: 'Progress' }));
 		expect(await screen.findByText('3 days in a row')).toBeTruthy();
 		const heatmap = screen.getByRole('img', {
-			name: 'Practice over the last 26 weeks: 3 days practised.',
+			name: 'Practice over the last 26 weeks: 3 days practiced.',
 		});
-		// Each day says how much by an attribute, which the stylesheet colours.
-		const practisedDays = [...heatmap.querySelectorAll<HTMLElement>('.heatmap-cell')].filter(
+		// Each day says how much by an attribute, which the stylesheet colors.
+		const practicedDays = [...heatmap.querySelectorAll<HTMLElement>('.heatmap-cell')].filter(
 			(cell) => cell.dataset.level !== '0'
 		);
-		expect(practisedDays).toHaveLength(3);
-		expect(screen.getByText('First passage learnt')).toBeTruthy();
+		expect(practicedDays).toHaveLength(3);
+		expect(screen.getByText('First passage learned')).toBeTruthy();
 		expect(screen.getAllByText('Not yet earned').length).toBeGreaterThan(0);
 	});
 
 	it('marks a day the streak kept without practice', async () => {
 		// A week in a row earns a freeze, which the day missed after it spends.
 		const user = userEvent.setup();
-		await practised(9, 8, 7, 6, 5, 4, 3, 1);
+		await practiced(9, 8, 7, 6, 5, 4, 3, 1);
 		open('/');
 		await user.click(await screen.findByRole('link', { name: 'Progress' }));
 		const heatmap = await screen.findByRole('img', {
@@ -142,7 +145,7 @@ describe('badges', () => {
 	it('are written down as they are earned, and said so briefly', async () => {
 		await add(`{ level: 5, due: ${addDays(today(), 30)}, learnt: ${today()} }`);
 		open('/');
-		expect(await screen.findByText('New badge: First passage learnt')).toBeTruthy();
+		expect(await screen.findByText('New badge: First passage learned')).toBeTruthy();
 		await waitFor(async () => {
 			expect((await badgesRecorded()).get('first-learnt')).toBe(today());
 		});
@@ -152,27 +155,27 @@ describe('badges', () => {
 		const clock = fakeClock();
 		await add(`{ level: 5, due: ${addDays(today(), 30)}, learnt: ${today()} }`);
 		open('/', clock);
-		expect(await screen.findByText('New badge: First passage learnt')).toBeTruthy();
+		expect(await screen.findByText('New badge: First passage learned')).toBeTruthy();
 		act(() => {
 			clock.advance(SHOWN_MS - 1);
 		});
-		expect(screen.getByText('New badge: First passage learnt')).toBeTruthy();
+		expect(screen.getByText('New badge: First passage learned')).toBeTruthy();
 		act(() => {
 			clock.advance(1);
 		});
-		expect(screen.queryByText('New badge: First passage learnt')).toBeNull();
+		expect(screen.queryByText('New badge: First passage learned')).toBeNull();
 	});
 
 	it('close the notice by its button', async () => {
 		const user = userEvent.setup();
 		await add(`{ level: 5, due: ${addDays(today(), 30)}, learnt: ${today()} }`);
 		open('/', fakeClock());
-		const notice = (await screen.findByText('New badge: First passage learnt')).closest(
+		const notice = (await screen.findByText('New badge: First passage learned')).closest(
 			'.celebration'
 		);
 		expect(notice).toBeInstanceOf(HTMLElement);
 		await user.click(within(notice as HTMLElement).getByRole('button', { name: 'Close' }));
-		expect(screen.queryByText('New badge: First passage learnt')).toBeNull();
+		expect(screen.queryByText('New badge: First passage learned')).toBeNull();
 	});
 
 	it('are written down in quiet mode, and no notice says so', async () => {
@@ -183,7 +186,7 @@ describe('badges', () => {
 			expect((await badgesRecorded()).get('first-learnt')).toBe(today());
 		});
 		await screen.findByRole('heading', { name: 'Today' });
-		expect(screen.queryByText('New badge: First passage learnt')).toBeNull();
+		expect(screen.queryByText('New badge: First passage learned')).toBeNull();
 		expect(document.querySelector('.celebration')).toBeNull();
 	});
 
@@ -291,7 +294,7 @@ describe('quiet mode', () => {
 		const user = userEvent.setup();
 		await saveSetting(db, 'quiet', true);
 		await add();
-		await practised(6, 5, 4, 3, 2, 1, 0);
+		await practiced(6, 5, 4, 3, 2, 1, 0);
 		open('/');
 		await screen.findByRole('heading', { name: 'Today' });
 		expectQuiet();
@@ -310,7 +313,7 @@ describe('quiet mode', () => {
 		await saveSetting(db, 'quiet', true);
 		await add();
 		// Two missed days leave a repair even if the first spends the opening freeze.
-		await practised(4, 3);
+		await practiced(4, 3);
 		open('/');
 		await screen.findByRole('heading', { name: 'Today' });
 		expectQuiet();
@@ -326,7 +329,7 @@ describe('quiet mode', () => {
 		const user = userEvent.setup();
 		await saveSetting(db, 'quiet', true);
 		await add(`{ level: 5, due: ${addDays(today(), 30)}, learnt: ${today()} }`);
-		await practised(9, 8, 7, 6, 5, 4, 3, 1);
+		await practiced(9, 8, 7, 6, 5, 4, 3, 1);
 		open('/');
 		await screen.findByRole('heading', { name: 'Today' });
 		await waitFor(async () => {
@@ -336,16 +339,16 @@ describe('quiet mode', () => {
 		await user.click(screen.getByRole('link', { name: 'Progress' }));
 		await screen.findByRole('heading', { name: 'Practice' });
 		expectQuiet();
-		expect(screen.getByText('100% learnt')).toBeTruthy();
+		expect(screen.getByText('100% learned')).toBeTruthy();
 		expect(screen.getByText('Recall now: about 100%')).toBeTruthy();
 		const heatmap = screen.getByRole('img', { name: /^Practice over the last 26 weeks/ });
-		const practisedDays = [...heatmap.querySelectorAll<HTMLElement>('.heatmap-cell')].filter(
+		const practicedDays = [...heatmap.querySelectorAll<HTMLElement>('.heatmap-cell')].filter(
 			(cell) => cell.dataset.level !== '0'
 		);
-		expect(practisedDays.length).toBeGreaterThan(0);
+		expect(practicedDays.length).toBeGreaterThan(0);
 		await user.click(screen.getByRole('link', { name: 'Library' }));
 		await screen.findByRole('heading', { name: 'Library' });
-		expect(await screen.findByText('100% learnt')).toBeTruthy();
+		expect(await screen.findByText('100% learned')).toBeTruthy();
 		expectQuiet();
 		await user.click(screen.getByRole('link', { name: /Jesus wept/ }));
 		await screen.findByRole('heading', { name: 'Jesus wept' });
@@ -365,7 +368,7 @@ describe('quiet mode', () => {
 		await user.keyboard('{Enter}');
 		expect(
 			await screen.findByText(
-				'Every part of this passage is learnt. Each comes up for review when it is due.'
+				'Every part of this passage is learned. Each comes up for review when it is due.'
 			)
 		).toBeTruthy();
 		expectQuiet();

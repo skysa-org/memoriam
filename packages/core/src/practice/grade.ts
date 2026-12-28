@@ -7,7 +7,7 @@ const SHORT_WORDS = 10;
 const SHORT_AGAIN = 2;
 
 export interface GradeOptions {
-	/** A review of a learnt chunk, which alone can be Easy. */
+	/** A review of a learned chunk, which alone can be Easy. */
 	readonly review: boolean;
 	/** The pass was left before its last word. */
 	readonly abandoned?: boolean;

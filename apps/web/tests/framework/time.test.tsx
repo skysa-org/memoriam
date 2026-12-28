@@ -98,7 +98,7 @@ describe('useTimeout', () => {
 		expect(latest).toHaveBeenCalledOnce();
 	});
 
-	it('is cancelled by unmounting', () => {
+	it('is canceled by unmounting', () => {
 		const clock = fakeClock();
 		const onElapsed = vi.fn();
 		const { unmount } = render(<Waiting ms={100} onElapsed={onElapsed} />, {

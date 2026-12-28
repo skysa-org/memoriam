@@ -7,7 +7,7 @@ export const sync = {
 	timedOut: 'The storage provider took too long to answer.',
 	settings: {
 		title: 'Sync',
-		hint: 'Keep your library in your own Dropbox, Google Drive or OneDrive, and on every device you use. Your passages are kept on this device as well, and you can practise without a connection.',
+		hint: 'Keep your library in your own Dropbox, Google Drive or OneDrive, and on every device you use. Your passages are kept on this device as well, and you can practice without a connection.',
 		unavailable: 'Sync is not available here: the server could not be reached.',
 		none: 'This server is not set up to sync with any storage provider.',
 		connect: 'Connect {provider}',

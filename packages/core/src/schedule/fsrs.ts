@@ -19,7 +19,7 @@ export const DEFAULT_RETENTION: Retention = 0.9;
 /** The longest a chunk goes between reviews, in days. */
 export const MAX_INTERVAL = 365;
 
-/** The level a forgotten chunk is relearnt from. */
+/** The level a forgotten chunk is relearned from. */
 export const LAPSE_LEVEL = 3;
 
 export interface ScheduleSettings {
@@ -49,7 +49,7 @@ const noonOf = (day: string): Date => {
 const daysBetween = (from: string, to: string): number =>
 	Math.round((noonOf(to).getTime() - noonOf(from).getTime()) / 86_400_000);
 
-/** A chunk's entry as a ts-fsrs card; none for a chunk not yet learnt. */
+/** A chunk's entry as a ts-fsrs card; none for a chunk not yet learned. */
 export const cardOf = (progress: ChunkProgress): Card | undefined => {
 	const { due, stability, difficulty, reviewed } = progress;
 	if (due === undefined) return undefined;
@@ -80,9 +80,9 @@ const schedulerFor = ({ retention, maxInterval }: ScheduleSettings) =>
 	});
 
 /**
- * A learnt chunk's entry after a review graded `grade`: its card moved on by
+ * A learned chunk's entry after a review graded `grade`: its card moved on by
  * FSRS, due on a day at least one after today (docs/ARCHITECTURE.md#scheduling).
- * Forgotten — graded Again — it drops to `LAPSE_LEVEL`, and is relearnt up the
+ * Forgotten — graded Again — it drops to `LAPSE_LEVEL`, and is relearned up the
  * ladder before its next review.
  */
 export const reviewed = (
@@ -109,7 +109,7 @@ export const reviewed = (
 };
 
 /**
- * How likely a learnt chunk is remembered now, from 0 to 1: what the due
+ * How likely a learned chunk is remembered now, from 0 to 1: what the due
  * queue is ordered by, the least likely first, and what memory health is the
  * mean of (§6). A chunk not yet reviewed counts as certain until it is due.
  */
@@ -120,10 +120,10 @@ export const recall = (progress: ChunkProgress, now: Date): number | undefined =
 	return schedulerFor(DEFAULT_SCHEDULE).get_retrievability(card, now, false);
 };
 
-/** Whether a chunk is due for review on `today`: learnt, not relearning, its day come. */
+/** Whether a chunk is due for review on `today`: learned, not relearning, its day come. */
 export const isDue = (progress: ChunkProgress | undefined, today: string): boolean =>
 	progress?.due !== undefined && progress.level >= MAX_LEVEL && progress.due <= today;
 
-/** Whether a chunk was forgotten at a review and is being learnt again. */
+/** Whether a chunk was forgotten at a review and is being learned again. */
 export const isRelearning = (progress: ChunkProgress | undefined): boolean =>
 	progress?.due !== undefined && progress.level < MAX_LEVEL;

@@ -1,23 +1,61 @@
 /* ---- A passage ------------------------------------------------------------ */
 
-.passage-reference {
-	margin: calc(-1 * var(--space-s)) 0 var(--space-l);
+.screen-header h1.passage-title {
+	font-family: var(--font-text);
+	font-weight: 600;
+}
+
+/* The words, and what is known of them: over the words on a phone, and beside
+   them, staying put as they scroll, where there is room. */
+.passage-layout {
+	display: grid;
+	gap: var(--space-xl);
+}
+
+.passage-side {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-l);
+}
+
+.passage-side p,
+.passage-size {
+	margin: 0;
 	color: var(--muted);
+}
+
+.passage-side .mastery {
+	max-width: none;
 }
 
 .passage-size {
-	margin: calc(-1 * var(--space-s)) 0 var(--space-l);
-	color: var(--muted);
 	font-size: var(--text-m);
 }
 
-.passage-reference + .passage-size {
-	margin-block-start: calc(-1 * var(--space-m));
+@media (min-width: 64rem) {
+	.passage-layout {
+		grid-template-columns: minmax(0, 1fr) 19rem;
+		gap: var(--space-3xl);
+	}
+
+	.passage-side {
+		position: sticky;
+		inset-block-start: var(--space-2xl);
+		grid-column: 2;
+		align-self: start;
+	}
+
+	.passage-words {
+		grid-row: 1;
+		grid-column: 1;
+	}
 }
 
 .passage-text {
 	font-family: var(--font-text);
-	font-size: var(--text-l);
+	max-width: 42rem;
+	margin-block-start: var(--space-xl);
+	font-size: var(--text-xl);
 	line-height: 1.7;
 	white-space: pre-wrap;
 	overflow-wrap: break-word;
@@ -37,7 +75,7 @@
 	text-transform: uppercase;
 }
 
-/* Each chunk is what is learnt at a sitting: a rule down its side sets it
+/* Each chunk is what is learned at a sitting: a rule down its side sets it
    apart from the next without breaking the stanza it is part of. */
 .passage-chunk {
 	padding-inline-start: var(--space-m);
@@ -57,8 +95,4 @@
 
 .passage-line {
 	display: block;
-}
-
-.passage-practise {
-	margin-block-end: var(--space-l);
 }

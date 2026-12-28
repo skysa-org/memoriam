@@ -1,4 +1,4 @@
-import { isLearnt, localDay, planDay } from '@memoriam/core';
+import { isLearned, localDay, planDay } from '@memoriam/core';
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { useMemo, useState } from 'react';
 
@@ -23,7 +23,7 @@ const planned = (passage: Readied | undefined): Task[] => {
 	);
 };
 
-const Practise = ({
+const PassagePractice = ({
 	id,
 	title,
 	passage,
@@ -36,12 +36,12 @@ const Practise = ({
 	const perfect = (tally: Tally): boolean =>
 		through && tally.runs === tasks.length && tally.cleanRuns === tally.runs;
 	const chunks = passage?.chunked.chunks ?? [];
-	const allLearnt =
+	const allLearned =
 		passage !== undefined &&
 		chunks.length > 0 &&
-		chunks.every((chunk) => isLearnt(passage.progress.chunks.get(chunk.key)));
+		chunks.every((chunk) => isLearned(passage.progress.chunks.get(chunk.key)));
 	const message = (() => {
-		if (allLearnt) return t('practice.allLearnt');
+		if (allLearned) return t('practice.allLearned');
 		return chunks.length === 0 ? t('practice.nothing') : t('session.done');
 	})();
 
@@ -54,14 +54,14 @@ const Practise = ({
 				tally !== undefined &&
 				perfect(tally) &&
 				!settings.quiet && (
-					<p className="practice-learnt">
+					<p className="practice-learned">
 						<Icon name="check" />
 						{t('session.perfect')}
 					</p>
 				)
 			}
 		>
-			{allLearnt && (
+			{allLearned && (
 				<button
 					type="button"
 					className="button primary"
@@ -76,7 +76,7 @@ const Practise = ({
 			<Link
 				to="/passage/$id"
 				params={{ id }}
-				className={allLearnt ? 'button' : 'button primary'}
+				className={allLearned ? 'button' : 'button primary'}
 			>
 				{t('practice.back')}
 			</Link>
@@ -121,7 +121,7 @@ const Practice = () => {
 	}
 	if (row === null) return <MissingPassage />;
 	return (
-		<Practise
+		<PassagePractice
 			key={row.id}
 			id={row.id}
 			title={row.title}
