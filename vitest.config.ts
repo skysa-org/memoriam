@@ -1,8 +1,9 @@
 import { defineConfig } from 'vitest/config';
 
-// The three packages' suites as one run, for coverage only: `pnpm test` still
-// runs each package's own config on its own. `pnpm coverage` runs this, and
-// writes an HTML report to coverage/.
+// The three packages' suites as one run, for coverage, and the root project of
+// what belongs to no one package (tests/): `pnpm test` runs each package's own
+// config on its own, then `vitest run --project root`. `pnpm coverage` runs
+// this, and writes an HTML report to coverage/.
 //
 // With a test timeout of 20s rather than 5s, set on the command line in the
 // `coverage` script because a project keeps its own config and a CLI option is
@@ -12,7 +13,12 @@ import { defineConfig } from 'vitest/config';
 // slow is too slow is `verify`'s to say, where nothing is instrumented.
 export default defineConfig({
 	test: {
-		projects: ['packages/core', 'apps/api', 'apps/web'],
+		projects: [
+			'packages/core',
+			'apps/api',
+			'apps/web',
+			{ test: { name: 'root', include: ['tests/**/*.test.ts'], environment: 'node' } },
+		],
 		coverage: {
 			provider: 'v8',
 			include: ['packages/*/src/**/*.{ts,tsx}', 'apps/*/src/**/*.{ts,tsx}'],

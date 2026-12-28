@@ -22,14 +22,7 @@ import { rowsOf } from './rows.js';
 import { isLive } from './rowStates.js';
 import { readSettings, type Settings } from './settings.js';
 
-/**
- * The day's practice, worked out from the passages themselves each time they
- * change (docs/ARCHITECTURE.md §5): every passage read, cut into chunks, and
- * its progress laid against them. No table of cards is kept beside the files
- * yet; a library would have to be large for this to be slow.
- */
-
-/** A passage as practice reads it. */
+/** A passage as practice reads it (docs/ARCHITECTURE.md#scheduling). */
 export interface Readied extends PlanPassage {
 	readonly title: string;
 }
@@ -91,7 +84,7 @@ export interface PlanCounts {
 	readonly reviews: number;
 	/** Words of chunks to learn: begun before, or new. */
 	readonly newWords: number;
-	/** Words of chunks never practised: what counts toward the day's new words. */
+	/** Words of chunks never practiced: what counts toward the day's new words. */
 	readonly fresh: number;
 }
 
@@ -122,12 +115,8 @@ export const useDayPlan = (
 ): DayPlan | undefined => {
 	const db = useDb();
 	const day = localDay(now);
-	return useLiveQuery(
-		async () => {
-			const rows = await rowsOf(db.notes, connectionId).filter(isLive).toArray();
-			return planFor(rows, await readSettings(db), new Date());
-		},
-		// The day, so a page left open past midnight plans the new one.
-		[db, connectionId, day]
-	);
+	return useLiveQuery(async () => {
+		const rows = await rowsOf(db.notes, connectionId).filter(isLive).toArray();
+		return planFor(rows, await readSettings(db), new Date());
+	}, [db, connectionId, day]);
 };

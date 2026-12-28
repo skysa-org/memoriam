@@ -1,6 +1,6 @@
 import {
 	type ChunkedPassage,
-	isLearnt,
+	isLearned,
 	type PassageWord,
 	type Progress,
 	type Span,
@@ -8,12 +8,7 @@ import {
 
 import type { ShownLine } from '../components/shownPassage.js';
 
-/**
- * What a practice screen needs of a passage: which chunk to learn next, its
- * lines, and the line of context shown above it (docs/ARCHITECTURE.md §4).
- */
-
-/** The first chunk not yet learnt, at or after `from`, then from the start; none when all are. */
+/** The first chunk not yet learned, at or after `from`, then from the start; none when all are. */
 export const nextToLearn = (
 	chunked: ChunkedPassage,
 	progress: Progress,
@@ -21,7 +16,7 @@ export const nextToLearn = (
 ): number | undefined => {
 	const indices = chunked.chunks.map((_, at) => at);
 	const order = [...indices.filter((at) => at >= from), ...indices.filter((at) => at < from)];
-	return order.find((at) => !isLearnt(progress.chunks.get(chunked.chunks[at]?.key ?? '')));
+	return order.find((at) => !isLearned(progress.chunks.get(chunked.chunks[at]?.key ?? '')));
 };
 
 /** A span's words, line by line, each line's lead with it where the span starts the line. */

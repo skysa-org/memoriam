@@ -4,17 +4,12 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
 import { Heatmap } from '../src/components/Heatmap.js';
-import { formatDay } from '../src/i18n/dates.js';
-import { t } from '../src/i18n/t.js';
 
-/**
- * Each day of the practice heat map can be read from the keyboard
- * (docs/ARCHITECTURE.md §6). The name is the sentence the tooltip already says.
- */
+/** Each day of the practice heat map, read without a pointer (docs/ARCHITECTURE.md#heat-map-days). */
 
 const TODAY = '2026-12-01';
 
-const activity = (words: number): DayActivity => ({
+const typed = (words: number): DayActivity => ({
 	words,
 	passes: 1,
 	reviews: 0,
@@ -22,56 +17,81 @@ const activity = (words: number): DayActivity => ({
 	ms: 60_000,
 });
 
-const keptOn = (day: string, kept: Kept): [string, Kept] => [day, kept];
+const KEPT = new Map<string, Kept>([
+	['2026-11-29', 'freeze'],
+	['2026-11-28', 'repair'],
+	['2026-11-27', 'rest'],
+]);
 
-const KEPT = {
-	freeze: 'stats.heat.freeze',
-	repair: 'stats.heat.repair',
-	rest: 'stats.heat.rest',
-} as const;
-
-/** The sentence `titleOf` builds: the date, then the words or how the streak was kept. */
-const nameOf = (day: string, words: number, kept?: keyof typeof KEPT): string => {
-	const date = formatDay(day, 'short');
-	if (kept !== undefined && words === 0) return t(KEPT[kept], { date });
-	return t('stats.heat.day', { date, count: words });
+const show = () => {
+	const rendered = render(
+		<Heatmap days={new Map([['2026-11-30', typed(40)]])} today={TODAY} kept={KEPT} weeks={2} />
+	);
+	return {
+		user: userEvent.setup(),
+		focused: () => document.activeElement?.getAttribute('aria-label'),
+		written: () => rendered.container.querySelector('.heatmap-shown')?.textContent,
+	};
 };
 
 describe('the practice heat map', () => {
-	it('lets a keyboard read a practised day, a freeze, a repair and a rest day', async () => {
-		const user = userEvent.setup();
-		render(
-			<Heatmap
-				days={new Map([['2026-11-30', activity(40)]])}
-				today={TODAY}
-				kept={
-					new Map([
-						keptOn('2026-11-29', 'freeze'),
-						keptOn('2026-11-28', 'repair'),
-						keptOn('2026-11-27', 'rest'),
-					])
-				}
-				weeks={2}
-			/>
-		);
-
+	it('is a named group whose days are buttons named with their sentence', () => {
+		show();
 		const map = screen.getByRole('group', {
-			name: 'Practice over the last 2 weeks: 1 day practised.',
+			name: 'Practice over the last 2 weeks: 1 day practiced.',
 		});
-		const practised = screen.getByRole('button', { name: nameOf('2026-11-30', 40) });
-		const freeze = screen.getByRole('button', { name: nameOf('2026-11-29', 0, 'freeze') });
-		const repair = screen.getByRole('button', { name: nameOf('2026-11-28', 0, 'repair') });
-		const rest = screen.getByRole('button', { name: nameOf('2026-11-27', 0, 'rest') });
+		expect([...map.children].map((day) => day.getAttribute('aria-label')).slice(-5)).toEqual([
+			'Fri, Nov 27: rest day',
+			'Sat, Nov 28: mended by a long day after',
+			'Sun, Nov 29: kept by a freeze',
+			'Mon, Nov 30: 40 words typed',
+			'Tue, Dec 1: 0 words typed',
+		]);
+		expect(screen.getAllByRole('button')).toHaveLength(map.children.length);
+	});
 
-		for (const day of [practised, freeze, repair, rest]) {
-			expect(map.contains(day)).toBe(true);
-			expect(day.tabIndex).toBe(0);
-			expect(day.getAttribute('title')).toBe(day.getAttribute('aria-label'));
-		}
-
+	it('is one Tab stop, on today at first and then on the day last read', async () => {
+		const { user, focused } = show();
 		await user.tab();
-		expect(document.activeElement).toBe(screen.getAllByRole('button')[0]);
-		rest.focus();
-		expect(document.activeElement).toBe(rest);
+		expect(focused()).toBe('Tue, Dec 1: 0 words typed');
+		await user.keyboard('{ArrowUp}');
+		await user.tab();
+		expect(document.activeElement).toBe(document.body);
+		await user.tab();
+		expect(focused()).toBe('Mon, Nov 30: 40 words typed');
+	});
+
+	it('moves by a day, by a week and to either end, and no further', async () => {
+		const { user, focused } = show();
+		await user.tab();
+		await user.keyboard('{ArrowUp}{ArrowUp}');
+		expect(focused()).toBe('Sun, Nov 29: kept by a freeze');
+		await user.keyboard('{ArrowDown}{ArrowLeft}');
+		expect(focused()).toBe('Mon, Nov 23: 0 words typed');
+		await user.keyboard('{ArrowUp}{ArrowLeft}');
+		expect(focused()).toBe('Mon, Nov 23: 0 words typed');
+		await user.keyboard('{ArrowRight}');
+		expect(focused()).toBe('Mon, Nov 30: 40 words typed');
+		await user.keyboard('{Home}');
+		expect(focused()).toBe('Mon, Nov 23: 0 words typed');
+		await user.keyboard('{End}{ArrowDown}');
+		expect(focused()).toBe('Tue, Dec 1: 0 words typed');
+	});
+
+	it('leaves the browser its own shortcuts', async () => {
+		const { user, focused } = show();
+		await user.tab();
+		await user.keyboard('{Alt>}{ArrowLeft}{/Alt}');
+		expect(focused()).toBe('Tue, Dec 1: 0 words typed');
+	});
+
+	it('writes the day focused or pressed under the map', async () => {
+		const { user, written } = show();
+		expect(written()).toBe('');
+		await user.tab();
+		await user.keyboard('{ArrowUp}{ArrowUp}');
+		expect(written()).toBe('Sun, Nov 29: kept by a freeze');
+		await user.click(screen.getByRole('button', { name: 'Mon, Nov 30: 40 words typed' }));
+		expect(written()).toBe('Mon, Nov 30: 40 words typed');
 	});
 });

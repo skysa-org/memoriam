@@ -7,8 +7,6 @@ import { NoticesProvider } from '../components/Notices.js';
 import { ErrorScreen } from '../components/shell/ErrorScreen.js';
 import { NavBar } from '../components/shell/NavBar.js';
 import { UpdatePrompt } from '../components/shell/UpdatePrompt.js';
-import { StorageKeeper } from '../components/StorageKeeper.js';
-import { SyncKeeper } from '../components/SyncKeeper.js';
 import { InstallBanner } from '../install/InstallBanner.js';
 
 const Shortcuts = () => {
@@ -26,17 +24,14 @@ const RootLayout = () => (
 				<Outlet />
 				<UpdatePrompt />
 				<BadgeKeeper />
-				<StorageKeeper />
-				<SyncKeeper />
 				<AppCommands />
 			</div>
 		</NoticesProvider>
 	</CommandsProvider>
 );
 
+// docs/ARCHITECTURE.md#screen-boundaries
 export const Route = createRootRoute({
 	component: RootLayout,
-	// The last boundary there is: a route without one of its own lands here, and
-	// so does anything the layout itself throws.
 	errorComponent: ErrorScreen,
 });

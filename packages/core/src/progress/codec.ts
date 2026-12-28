@@ -9,24 +9,6 @@ import {
 import { serializePassageFile } from '../markdown/passage.js';
 import { readTime } from '../markdown/time.js';
 
-/**
- * A passage's progress, as its frontmatter keeps it (docs/ARCHITECTURE.md §3):
- * one entry under `progress:` for each chunk, keyed by the chunk's key, holding
- * how far it has faded and, once it has graduated, its schedule.
- *
- * ```yaml
- * progress:
- *   k3fq9ma: { level: 5, due: 2026-10-20, learnt: 2026-10-13, stability: 6.21, difficulty: 4.1, reps: 3, lapses: 0, reviewed: 2026-10-13T14:03:02Z, misses: "0,0,2,0,1" }
- *   p8dz2ve: { level: 3, reviewed: 2026-10-13T14:05:00Z }
- * ```
- *
- * Reading is lenient, because the file is the user's and any tool may have
- * been at it. A field that is not what this app writes is passed over, and the
- * next pass writes it afresh; a field this app does not know, which a newer
- * build may have written, is kept as it was; an entry that is not a mapping at
- * all is no progress this app can read, and is kept too, as it was.
- */
-
 /** The highest fade level: every word hidden, nothing but a line of context (§4). */
 export const MAX_LEVEL = 5;
 
@@ -36,8 +18,8 @@ export interface ChunkProgress {
 	readonly level: number;
 	/** The day the chunk is next due, `YYYY-MM-DD`, once it has graduated. */
 	readonly due?: string;
-	/** The day it was first learnt, `YYYY-MM-DD`: kept through lapses, for how long it has been held. */
-	readonly learnt?: string;
+	/** The day it was first learned, `YYYY-MM-DD`: kept through lapses, for how long it has been held. */
+	readonly learned?: string;
 	/** FSRS stability, in days. */
 	readonly stability?: number;
 	/** FSRS difficulty, 1 to 10. */
@@ -46,7 +28,7 @@ export interface ChunkProgress {
 	readonly reps?: number;
 	/** Reviews it was forgotten at. */
 	readonly lapses?: number;
-	/** When it was last practised, an ISO instant. */
+	/** When it was last practiced, an ISO instant. */
 	readonly reviewed?: string;
 	/** Misses for each of its words, in order. */
 	readonly misses?: readonly number[];
@@ -67,7 +49,6 @@ export const NO_PROGRESS: Progress = { chunks: new Map(), opaque: {} };
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const MISSES = /^\d+(?:,\d+)*$/;
 
-/** A field that is not what this app writes is read as absent. */
 const lenient = <T extends z.ZodType>(schema: T) => schema.optional().catch(undefined);
 
 const aDay = () =>
@@ -90,7 +71,6 @@ const ENTRY = z.looseObject({
 	misses: lenient(z.string().regex(MISSES)),
 });
 
-/** The fields this build knows, in the order an entry is written. */
 const FIELDS = [
 	'level',
 	'due',
@@ -108,23 +88,34 @@ const isField = (key: string): boolean => FIELDS.some((field) => field === key);
 const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
 	typeof value === 'object' && value !== null && !Array.isArray(value);
 
-/** Drop keys whose value is undefined, so an absent field is not written as `null`. */
 const defined = <T extends object>(value: T): T =>
 	Object.fromEntries(Object.entries(value).filter(([, v]) => v !== undefined)) as T;
 
 const readEntry = (raw: Readonly<Record<string, unknown>>): ChunkProgress => {
-	const { level, due, learnt, stability, difficulty, reps, lapses, reviewed, misses } =
-		ENTRY.parse(raw);
+	const {
+		level,
+		due,
+		learnt: learned,
+		stability,
+		difficulty,
+		reps,
+		lapses,
+		reviewed,
+		misses,
+	} = ENTRY.parse(raw);
 	const extra = Object.fromEntries(Object.entries(raw).filter(([key]) => !isField(key)));
 	return {
-		...defined({ due, learnt, stability, difficulty, reps, lapses, reviewed }),
+		...defined({ due, learned, stability, difficulty, reps, lapses, reviewed }),
 		level,
 		...(misses === undefined ? {} : { misses: misses.split(',').map(Number) }),
 		...(Object.keys(extra).length === 0 ? {} : { extra }),
 	};
 };
 
-/** Read the `progress` mapping a passage's frontmatter holds (`readFrontmatter`). */
+/**
+ * Read the `progress` mapping a passage's frontmatter holds (`readFrontmatter`)
+ * (docs/ARCHITECTURE.md#progress-fields).
+ */
 export const readProgress = (block: ProgressBlock | undefined): Progress => {
 	const entries = Object.entries(block ?? {});
 	return {
@@ -135,10 +126,6 @@ export const readProgress = (block: ProgressBlock | undefined): Progress => {
 	};
 };
 
-/**
- * Rounded to two places, and the rounded value is the truth: what the file
- * says is what the next read sees, so nothing depends on digits it dropped.
- */
 const rounded = (value: number | undefined): number | undefined =>
 	value === undefined ? undefined : Math.round(value * 100) / 100;
 
@@ -146,7 +133,7 @@ const entryBlock = (chunk: ChunkProgress): Record<string, unknown> =>
 	defined({
 		level: chunk.level,
 		due: chunk.due,
-		learnt: chunk.learnt,
+		learnt: chunk.learned,
 		stability: rounded(chunk.stability),
 		difficulty: rounded(chunk.difficulty),
 		reps: chunk.reps,
@@ -176,12 +163,7 @@ export const progressBlock = (progress: Progress, order: readonly string[] = [])
 	]);
 };
 
-/** Why a passage's progress could not be written. */
-type ProgressRefusal =
-	/** The frontmatter is YAML the parser had to repair, which the app never rewrites. */
-	| 'unreadable'
-	/** It reads, but the writer would not change it: an anchor or alias holds `progress`. */
-	| 'refused';
+type ProgressRefusal = 'unreadable' | 'refused';
 
 export type ProgressWrite =
 	Readonly<{ ok: true; text: string }> | Readonly<{ ok: false; reason: ProgressRefusal }>;

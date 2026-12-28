@@ -31,12 +31,6 @@ import { readied } from './schedule.js';
 import { writerTables } from './scopes.js';
 import { readSettings, type Settings } from './settings.js';
 
-/**
- * Rewards, worked out afresh from the passages and the activity files each
- * time they change (docs/ARCHITECTURE.md §6): nothing is stored but the day
- * each badge was earned.
- */
-
 export interface Rewards {
 	readonly today: string;
 	readonly streak: Streak;
@@ -101,6 +95,15 @@ export const rewardsFor = (
 	};
 };
 
+/** The rewards as the database holds them now, worked out for the present moment. */
+export const readRewards = async (
+	db: MemoriamDatabase,
+	connectionId: string = LOCAL_CONNECTION_ID
+): Promise<Rewards> => {
+	const rows = await rowsOf(db.notes, connectionId).filter(isLive).toArray();
+	return rewardsFor(rows, await readSettings(db), new Date());
+};
+
 /** The rewards, live. */
 export const useRewards = (
 	now: Date = new Date(),
@@ -108,14 +111,7 @@ export const useRewards = (
 ): Rewards | undefined => {
 	const db = useDb();
 	const day = localDay(now);
-	return useLiveQuery(
-		async () => {
-			const rows = await rowsOf(db.notes, connectionId).filter(isLive).toArray();
-			return rewardsFor(rows, await readSettings(db), new Date());
-		},
-		// The day, so a page left open past midnight counts the new one.
-		[db, connectionId, day]
-	);
+	return useLiveQuery(() => readRewards(db, connectionId), [db, connectionId, day]);
 };
 
 /** Write badges earned into this year's activity file; false where it cannot be read. */

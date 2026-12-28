@@ -1,12 +1,6 @@
 import type { ChunkedPassage, PassageLine, PassageWord } from '@memoriam/core';
 
-/**
- * A passage laid out as the Passage screen shows it: each section under its
- * label, as the chunks it is learnt in, each chunk the lines it is on. A line
- * with no word to type — `* * *`, a line in a script that has none — is shown
- * where it is, with the chunk before it.
- */
-
+// docs/ARCHITECTURE.md#word-heat
 export interface ShownLine {
 	/** The text before its first word here. */
 	readonly lead: string;
@@ -14,7 +8,6 @@ export interface ShownLine {
 }
 
 interface ShownChunk {
-	/** The chunk's key; none for lines ahead of a section's first word. */
 	readonly key?: string;
 	readonly lines: readonly ShownLine[];
 }
@@ -26,10 +19,6 @@ export interface ShownSection {
 
 type Piece = ShownLine & Readonly<{ key?: string }>;
 
-/**
- * A line in pieces, cut where a chunk starts in it. Most lines are one piece;
- * only a line too long for one chunk is cut.
- */
 const piecesOf = (line: PassageLine, starts: ReadonlyMap<number, string>): Piece[] =>
 	line.words.length === 0
 		? [{ lead: line.lead, words: [] }]

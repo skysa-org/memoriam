@@ -1,34 +1,11 @@
 import { randoms } from './random.js';
 
-/**
- * Which of a chunk's words are hidden on a pass, by its level on the fade
- * ladder (docs/ARCHITECTURE.md §4, `docs/research.md` §2.1):
- *
- * | Level | Shown                                                    |
- * |-------|----------------------------------------------------------|
- * | 0     | every word                                               |
- * | 1     | about a quarter hidden, as placeholders of their length  |
- * | 2     | about half hidden                                        |
- * | 3     | about three quarters hidden                              |
- * | 4     | every word hidden, as placeholders                       |
- * | 5     | bare: nothing until it is typed                          |
- *
- * Within a session, words take turns: those hidden least so far are hidden
- * first, so a second pass at level 2 hides mostly the half the first showed,
- * and every word is hidden within a few passes. Among words hidden as often, one missed less
- * over time (`progress.misses`) is likelier to be hidden: what is known loses
- * its cue first. A word missed on a pass is shown on the next and hidden again
- * on the one after. At levels 1 and 2 no more than two, then three, hidden
- * words come in a row, so there is always a word to go on from.
- */
-
 /** How a word is shown on a pass. */
 export type Shown = 'word' | 'placeholder' | 'bare';
 
 /** The share of a chunk's words hidden at each level. */
 export const HIDDEN_SHARE: readonly number[] = [0, 0.25, 0.5, 0.75, 1, 1];
 
-/** The most hidden words in a row, at the levels that keep some shown. */
 const MAX_RUN: Readonly<Record<number, number>> = { 1: 2, 2: 3 };
 
 /** A pass this session, as hiding needs it. */
@@ -48,7 +25,6 @@ export interface HideInput {
 	readonly misses?: readonly number[];
 }
 
-/** How long the run of hidden words through `at` would be, were it hidden. */
 const runThrough = (hidden: readonly boolean[], at: number): number => {
 	const before = hidden
 		.slice(0, at)
@@ -58,10 +34,6 @@ const runThrough = (hidden: readonly boolean[], at: number): number => {
 	return (before === -1 ? at : before) + 1 + (after === -1 ? hidden.length - at - 1 : after);
 };
 
-/**
- * Words hidden at a level that keeps some shown: what is owed first, then the
- * rest in turn, as far as the share goes and the runs allow.
- */
 const someHidden = (
 	count: number,
 	{ level, seed, history, misses = [] }: HideInput,
@@ -78,8 +50,6 @@ const someHidden = (
 		(_, at) => history.filter((pass) => pass.hidden[at] === true).length
 	);
 	const draws = randoms(seed, count);
-	// Weighted at random within a turn (Efraimidis–Spirakis): a key of
-	// `u^(1/w)`, with a word's weight falling as its misses rise.
 	const order = Array.from({ length: count }, (_, at) => at)
 		.filter((at) => !owed[at] && !shownOnce[at])
 		.map((at) => ({
@@ -90,20 +60,18 @@ const someHidden = (
 		.sort((a, b) => a.turn - b.turn || b.key - a.key);
 	const target = Math.min(count, Math.max(1, Math.round((HIDDEN_SHARE[level] ?? 1) * count)));
 	const run = MAX_RUN[level] ?? count;
-	return order.reduce<boolean[]>(
-		(hidden, { at }) => {
-			if (hidden.filter(Boolean).length >= target || runThrough(hidden, at) > run) {
-				return hidden;
-			}
-			return hidden.map((each, n) => each || n === at);
-		},
-		// Owed words are hidden whatever the share: none was missed last pass,
-		// so none is among those shown once.
-		owed
-	);
+	return order.reduce<boolean[]>((hidden, { at }) => {
+		if (hidden.filter(Boolean).length >= target || runThrough(hidden, at) > run) {
+			return hidden;
+		}
+		return hidden.map((each, n) => each || n === at);
+	}, owed);
 };
 
-/** How each of a chunk's `count` words is shown on a pass. */
+/**
+ * How each of a chunk's `count` words is shown on a pass
+ * (docs/ARCHITECTURE.md#hiding-order).
+ */
 export const hideWords = (count: number, input: HideInput): Shown[] => {
 	const { level, history } = input;
 	if (level <= 0) return Array.from({ length: count }, () => 'word');

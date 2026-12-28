@@ -11,7 +11,7 @@ import { dailyCalendar } from '../src/calendar.js';
 const encoder = new TextEncoder();
 
 const sample = (over: Partial<DailyCalendar> = {}): DailyCalendar => ({
-	summary: 'Practise',
+	summary: 'Practice',
 	description: 'Open the app.',
 	url: 'https://memoriam.example/#/',
 	uid: 'memoriam-practice-0800@memoriam',

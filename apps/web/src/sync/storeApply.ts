@@ -44,13 +44,7 @@ import {
 	withoutRemote,
 } from './storeRecords.js';
 
-/**
- * Applying one pull's changes to the library (docs/ARCHITECTURE.md#sync).
- * A change is refused where the row no longer is what the engine decided
- * against, so the batch rolls back with its cursor and a pass is never
- * written over.
- */
-
+// docs/ARCHITECTURE.md#pull-apply
 type ListedFile = NonNullable<SyncStateRecord['unreadable']>[number];
 
 const sameFile = (one: ListedFile, two: ListedFile | undefined): boolean =>
@@ -65,10 +59,8 @@ const listed = (file: UnreadableFile): ListedFile => ({
 	...(file.movedAside === undefined ? {} : { movedAside: [...file.movedAside] }),
 });
 
-/** Every file a pull brings in whole, read before its transaction opens, by its change. */
 type Read = ReadonlyMap<PullChange, ParsedPassageFile>;
 
-/** What a change brings in whole: an upsert's file, or a merge. */
 const broughtIn = (change: PullChange): { path: string; content: string } | undefined =>
 	change.kind === 'upsert-note' || change.kind === 'merge-note' ? change : undefined;
 
@@ -94,7 +86,6 @@ export const readAll = async (changes: readonly PullChange[]): Promise<Read> => 
 	return read;
 };
 
-/** Rewrite the list of files that could not be read, where it changes. */
 const relist = async (
 	scope: Scope,
 	connectionId: string,
@@ -107,7 +98,6 @@ const relist = async (
 	const same =
 		after.length === before.length && after.every((file, at) => sameFile(file, before[at]));
 	if (same) return;
-	// Absent rather than empty, as the row was before it ever had one.
 	await scope.syncState.put(after.length === 0 ? rest : { ...rest, unreadable: after });
 };
 
@@ -117,8 +107,6 @@ export const applyConflict = async (
 	now: () => number
 ): Promise<void> => {
 	const note = await requireNote(scope, resolution.noteId);
-	// The remote takes the path it claims, which need not be where the local
-	// passage was: one can be moved and edited between syncs.
 	await ensureFolderChain(scope, parentPath(resolution.remote.path), now);
 	await scope.notes.put({
 		...pulledRow({
@@ -134,9 +122,6 @@ export const applyConflict = async (
 		syncedHash: resolution.remoteHash,
 	});
 
-	// The edit that lost is in the copy now, and the row holds the remote's
-	// bytes. A queued write would put the old text straight back. A queued
-	// move is the user's rename, and stays, from where the remote has it.
 	const ops = await noteOpsOf(scope, resolution.noteId);
 	await withdraw(
 		scope,
@@ -144,16 +129,9 @@ export const applyConflict = async (
 	);
 	await originIsNow(scope, resolution.noteId, resolution.remote.path);
 
-	// Deleted by the time the conflict lands: the delete wins, and the row is
-	// written back for the queued delete to purge. A copy would be a new
-	// passage holding the text the user just deleted.
 	if (isTombstone(note)) return;
 
-	// The copy is made from the passage as it stands, not as the engine read
-	// it: a pass recorded while the engine was at the network is in it.
 	const copyContent = conflictContent(note.source, resolution.copyId);
-	// A fresh id is the engine's promise. Writing over whatever held it would
-	// be losing a passage to save one.
 	if ((await ownNote(scope, resolution.copyId)) !== undefined) {
 		throw new Error(`The conflict copy's id ${resolution.copyId} is taken`);
 	}
@@ -167,20 +145,11 @@ export const applyConflict = async (
 			existing: undefined,
 			now: now(),
 		}),
-		// The copy is the user's, and exists nowhere else yet.
 		dirty: 1,
 	});
 	await queue(scope, { op: 'write', noteId: resolution.copyId, path: resolution.copyPath }, now);
 };
 
-/**
- * A merge (§10, "Merge before a conflict copy"): the passage takes the text
- * the engine merged from it and the remote's, and is bound to the remote's
- * file. Refused where the passage no longer holds what the merge was made
- * from — a pass recorded while the engine was at the network — so the batch
- * rolls back with its cursor and the next pull merges again from the
- * passage as it is. A pass is never written over.
- */
 const applyMerge = async (
 	scope: Scope,
 	change: Extract<PullChange, { kind: 'merge-note' }>,
@@ -205,7 +174,6 @@ const applyMerge = async (
 		remoteId: change.remote.remoteId,
 		remoteVersion: change.remote.version,
 		syncedHash: change.syncedHash,
-		// What the remote has not got yet is still owed.
 		dirty: change.clean ? 0 : 1,
 	});
 	await rebaseOwnOps(scope, note.id, note.path, change.path);
@@ -236,15 +204,11 @@ const moveFolder = async (
 		}))
 	);
 
-	// Passages move with the collection even when dirty: the move is
-	// metadata and cannot conflict with an edit to the words.
 	const notes = await notesWithin(scope, from);
 	await scope.notes.bulkPut(
 		notes.map((note) => ({ ...note, path: rebasePath(note.path, from, to) }))
 	);
 
-	// And both halves of every op's address, or a queued move stays aimed at
-	// a folder that no longer exists and strands the ordered queue behind it.
 	const ops = await opsOf(scope);
 	await scope.opQueue.bulkPut(
 		ops
@@ -262,7 +226,6 @@ const moveFolder = async (
 			}))
 	);
 
-	// Files, bound and pending: an id-only feed names none of them.
 	const files = (await filesOf(scope)).filter((file) => isWithin(file.path, from));
 	await scope.files.bulkPut(
 		files.map((file) => ({ ...file, path: rebasePath(file.path, from, to) }))
@@ -283,10 +246,7 @@ const deleteFolder = async (
 	was?: string,
 	keepFiles: readonly string[] = []
 ): Promise<void> => {
-	// The app folder is not a collection, and every path is within it.
 	if (normalizePath(path) === ROOT) return;
-	// Before asking whether the folder is one we hold: the unreadable files
-	// under it are gone with it either way.
 	await relist(scope, connectionId, (files) =>
 		files.filter((file) => !isWithin(file.path, path))
 	);
@@ -295,10 +255,6 @@ const deleteFolder = async (
 	const folders = (await foldersOf(scope)).filter((folder) => isWithin(folder.path, path));
 	await scope.folders.bulkDelete(folders.map((folder) => [LIBRARY, folder.path]));
 
-	// A clean passage goes with its collection. A dirty one is the user's
-	// and exists nowhere else, so it stays, cut loose from the file that is
-	// gone. One the engine spared, or whose queued rename says its file is
-	// elsewhere, is left as it is, remote and all.
 	const spared = new Set([
 		...keep,
 		...(await movedOut(scope, 'move', (op) => op.noteId, path, was)),
@@ -309,8 +265,6 @@ const deleteFolder = async (
 	await scope.notes.bulkDelete(inside.filter((note) => !isDirty(note)).map(noteKey));
 	await scope.notes.bulkPut(inside.filter(isDirty).map(withoutRemote));
 
-	// A bound file goes, with its bytes, unless spared the same way. A
-	// pending one stays: it exists nowhere else.
 	const sparedFiles = new Set([
 		...keepFiles,
 		...(await movedOut(scope, 'move-file', (op) => op.fileId, path, was)),
@@ -331,9 +285,6 @@ const upsertFile = async (
 	change: Extract<PullChange, { kind: 'upsert-file' }>,
 	now: () => number
 ): Promise<void> => {
-	// The user's word that it should go, said since the batch was decided:
-	// passed over rather than refused, or a delete stuck at the network would
-	// stop every pull that mentioned it.
 	const ops = await opsOf(scope);
 	const deleting = ops.some(
 		(op) => op.op === 'delete-file' && op.remoteId === change.remote.remoteId
@@ -350,7 +301,6 @@ const upsertFile = async (
 	if (change.adopt !== true && existing !== undefined && existing.remoteId === undefined) {
 		throw new Error(`File ${change.fileId} is pending, and only an adoption binds it`);
 	}
-	// Moved here and not yet there: the row stays where the user put it.
 	const moving = ops.some((op) => op.op === 'move-file' && op.fileId === change.fileId);
 	const path = moving && existing !== undefined ? existing.path : change.path;
 	await ensureFolderChain(scope, parentPath(path), now);
@@ -376,7 +326,6 @@ const applyFileChange = async (
 	now: () => number
 ): Promise<void> => {
 	const file = await ownFile(scope, change.fileId);
-	// An id that is not here is a no-op, as for a passage.
 	if (file === undefined) return;
 	if (change.kind === 'displace-file') {
 		await ensureFolderChain(scope, parentPath(change.path), now);
@@ -385,7 +334,6 @@ const applyFileChange = async (
 		return;
 	}
 	if (file.remoteId === undefined) {
-		// Never the remote's to take: a pending file exists nowhere else.
 		if (change.kind === 'delete-file') {
 			throw new Error(`File ${file.id} is pending, and not the remote's to delete`);
 		}
@@ -396,7 +344,6 @@ const applyFileChange = async (
 		await forgetFile(scope, file.id);
 		return;
 	}
-	// Gone from the remote, and wanted there: sent again from here.
 	const held = await scope.fileBytes.get(fileKey(file.id));
 	await forgetFile(scope, file.id);
 	await scope.files.put({
@@ -418,9 +365,7 @@ const upsertNote = async (
 	read: Read,
 	now: () => number
 ): Promise<void> => {
-	// The engine names the passage; the store never guesses by path.
 	const existing = await ownNote(scope, change.id);
-	// Decided against a clean passage that has been written since.
 	if (existing !== undefined && isDirty(existing)) {
 		throw new Error(`Note ${change.id} changed after its upsert was decided`);
 	}
@@ -439,26 +384,16 @@ const upsertNote = async (
 		remoteVersion: change.remote.version,
 		syncedHash: change.syncedHash,
 	});
-	// The remote has just said where this passage's file is.
 	await originIsNow(scope, change.id, change.path);
 };
 
 const deleteNote = async (scope: Scope, id: string): Promise<void> => {
 	const note = await ownNote(scope, id);
-	// An id that is not here is a no-op: a rejected batch is retried for
-	// ever, because the cursor moves only with it.
 	if (note === undefined) return;
 	if (isDirty(note)) throw new Error(`Note ${id} changed after its delete was decided`);
 	await scope.notes.delete(noteKey(note));
 };
 
-/**
- * A passage the rescan did not return, where the provider said its own copy
- * may be what lost it. Everything the remote gave the row goes, and the
- * write that puts it back is queued here, since a clean passage is owed no
- * op. A tombstone owes its delete and nothing else, and keeps the
- * `remoteId` that delete is addressed by.
- */
 const reuploadNote = async (scope: Scope, id: string, now: () => number): Promise<void> => {
 	const note = await ownNote(scope, id);
 	if (note === undefined || isTombstone(note)) return;
@@ -466,7 +401,6 @@ const reuploadNote = async (scope: Scope, id: string, now: () => number): Promis
 	await queue(scope, { op: 'write', noteId: note.id, path: note.path }, now);
 };
 
-/** The same for a collection, which never cascades: its passages are named too. */
 const reuploadFolder = async (scope: Scope, path: string, now: () => number): Promise<void> => {
 	const folder = await scope.folders.get([LIBRARY, path]);
 	if (folder === undefined) return;
@@ -475,7 +409,6 @@ const reuploadFolder = async (scope: Scope, path: string, now: () => number): Pr
 	await queue(scope, { op: 'mkdir', path }, now);
 };
 
-/** The collection a pulled file needs, made if the library has not got it. */
 const ensureFolder = async (
 	scope: Scope,
 	path: string,
@@ -489,8 +422,6 @@ const ensureFolder = async (
 		connectionId: LIBRARY,
 		path,
 		createdAt: existing?.createdAt ?? now(),
-		// An `ensure-folder` without an id says nothing about the one the row
-		// already has, so it is kept rather than forgotten.
 		...(remoteId === undefined
 			? existing?.remoteId === undefined
 				? {}
@@ -554,7 +485,6 @@ export const applyChange = async (
 		case 'displace-note': {
 			const note = await ownNote(scope, change.id);
 			if (note === undefined) return;
-			// Words and dirty flag untouched: it is only moving out of the way.
 			await ensureFolderChain(scope, parentPath(change.path), now);
 			await scope.notes.put({ ...note, path: change.path });
 			await rebaseOwnOps(scope, note.id, note.path, change.path);
@@ -582,7 +512,6 @@ export const applyChange = async (
 				change.keepFiles
 			);
 			return;
-		// One record per file: a second for the same id is the file renamed.
 		case 'unreadable':
 			await relist(scope, connectionId, (files) => {
 				const { remoteId } = change.file;

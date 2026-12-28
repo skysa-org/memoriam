@@ -52,7 +52,7 @@ describe('PracticeReminder', () => {
 		expect(text).toMatch(/DTSTART:\d{8}T071500\r\n/u);
 		expect(text).not.toMatch(/DTSTART:[^\r\n]*Z/u);
 		expect(text).toContain('RRULE:FREQ=DAILY\r\n');
-		expect(text).toContain('SUMMARY:Practise Memoriam\r\n');
+		expect(text).toContain('SUMMARY:Practice Memoriam\r\n');
 		expect(text).toContain(`URL:${window.location.origin}/#/`);
 		expect(text).toContain('UID:memoriam-practice-0715@memoriam');
 		expect(text).not.toContain('TZID');

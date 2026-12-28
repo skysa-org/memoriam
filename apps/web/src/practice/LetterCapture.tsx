@@ -1,12 +1,13 @@
-import { type RefObject, useRef } from 'react';
+import { useRef } from 'react';
 
+import { useClock } from '../framework/time.js';
 import { typedBetween } from './capture.js';
 
 /**
- * The one input practice is typed into: hidden, and kept focused, so a phone
- * keeps its keyboard up from the first tap on Start to the end of the session
+ * The one input practice is typed into: hidden, focused as practice opens and
+ * kept focused, so a phone keeps its keyboard up to the end of the session
  * (docs/ARCHITECTURE.md §4, "Typing"). Nothing it is given is corrected,
- * capitalised or suggested, and its type is at least 16px, or iOS zooms the
+ * capitalized or suggested, and its type is at least 16px, or iOS zooms the
  * page on focus.
  *
  * Its value is emptied after each read, but not while a keyboard is composing
@@ -18,11 +19,12 @@ export const LetterCapture = ({
 	onKeys,
 	onEnter,
 }: Readonly<{
-	inputRef: RefObject<HTMLInputElement | null>;
+	inputRef: (element: HTMLInputElement | null) => void;
 	label: string;
 	onKeys: (keys: readonly string[], at: number) => void;
 	onEnter: () => void;
 }>) => {
+	const clock = useClock();
 	const seen = useRef('');
 	const composing = useRef(false);
 
@@ -33,7 +35,7 @@ export const LetterCapture = ({
 			input.value = '';
 			seen.current = '';
 		}
-		if (keys.length > 0) onKeys(keys, performance.now());
+		if (keys.length > 0) onKeys(keys, clock.monotonic());
 	};
 
 	return (

@@ -13,7 +13,7 @@ const chunked = (() => {
 	return cut;
 })();
 
-const learnt = (...at: number[]): Progress => ({
+const learned = (...at: number[]): Progress => ({
 	chunks: new Map(
 		at.map((n) => [chunked.chunks[n]?.key ?? '', { level: 5, due: '2026-10-14' }] as const)
 	),
@@ -21,13 +21,13 @@ const learnt = (...at: number[]): Progress => ({
 });
 
 describe('nextToLearn', () => {
-	it('is the first chunk not yet learnt, from where it is asked', () => {
+	it('is the first chunk not yet learned, from where it is asked', () => {
 		expect(chunked.chunks).toHaveLength(3);
 		expect(nextToLearn(chunked, NO_PROGRESS)).toBe(0);
-		expect(nextToLearn(chunked, learnt(0))).toBe(1);
-		expect(nextToLearn(chunked, learnt(1), 1)).toBe(2);
-		expect(nextToLearn(chunked, learnt(1, 2), 1)).toBe(0);
-		expect(nextToLearn(chunked, learnt(0, 1, 2))).toBeUndefined();
+		expect(nextToLearn(chunked, learned(0))).toBe(1);
+		expect(nextToLearn(chunked, learned(1), 1)).toBe(2);
+		expect(nextToLearn(chunked, learned(1, 2), 1)).toBe(0);
+		expect(nextToLearn(chunked, learned(0, 1, 2))).toBeUndefined();
 	});
 });
 

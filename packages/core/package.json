@@ -19,8 +19,8 @@
 		"test": "vitest run"
 	},
 	"dependencies": {
-		"@skysa/storage": "1.1.0",
-		"@skysa/sync": "1.1.0",
+		"@skysa/storage": "1.2.1",
+		"@skysa/sync": "1.2.1",
 		"ts-fsrs": "^5.4.2",
 		"yaml": "^2.9.1",
 		"zod": "catalog:"

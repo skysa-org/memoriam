@@ -9,7 +9,7 @@ import { createAppRouter } from '../src/router.js';
 import { db } from '../src/store/db.js';
 import { createPassage } from '../src/store/passages.js';
 
-/** Practising a passage, through the app's own router, typed as a keyboard types. */
+/** Practicing a passage, through the app's own router, typed as a keyboard types. */
 
 const open = (path: string) => {
 	const router = createAppRouter(createMemoryHistory({ initialEntries: [path] }));
@@ -47,11 +47,11 @@ describe('practice', () => {
 			const status = await screen.findByRole('status');
 			return [...seen, status.textContent];
 		}, Promise.resolve([]));
-		expect(levels.at(-1)).toContain('Learnt.');
-		expect(levels.slice(0, -1).every((text) => !text.includes('Learnt.'))).toBe(true);
+		expect(levels.at(-1)).toContain('Learned.');
+		expect(levels.slice(0, -1).every((text) => !text.includes('Learned.'))).toBe(true);
 
 		await user.keyboard('{Enter}');
-		expect(await screen.findByText(/Every part of this passage is learnt/)).toBeTruthy();
+		expect(await screen.findByText(/Every part of this passage is learned/)).toBeTruthy();
 		// The last pass is written as the screen moves on: wait for it.
 		await waitFor(async () => {
 			const source = (await db.notes.get(['local', passage.id]))?.source ?? '';
@@ -59,6 +59,35 @@ describe('practice', () => {
 			expect(entry?.level).toBe(5);
 			expect(entry?.due).toMatch(/^\d{4}-\d{2}-\d{2}$/);
 		});
+	});
+
+	it('begins the first pass on the first letter typed, without Start', async () => {
+		const user = userEvent.setup();
+		const passage = await add();
+		open(`/practice/${passage.id}`);
+
+		await screen.findByRole('button', { name: 'Start' });
+		const capture = screen.getByRole('textbox', { name: 'Type the first letter of each word' });
+		expect(document.activeElement).toBe(capture);
+
+		await user.keyboard('jw');
+		expect((await screen.findByRole('status')).textContent).toContain(
+			'You recalled 2 of 2 words.'
+		);
+	});
+
+	it('counts a wrong first letter typed before Start as a miss', async () => {
+		const user = userEvent.setup();
+		const passage = await add();
+		open(`/practice/${passage.id}`);
+
+		await screen.findByRole('button', { name: 'Start' });
+		await user.keyboard('x');
+		expect(document.querySelector('.chunk-word.wrong')?.textContent).toBe('Jesus');
+		await user.keyboard('jw');
+		expect((await screen.findByRole('status')).textContent).toContain(
+			'You recalled 1 of 2 words.'
+		);
 	});
 
 	it('shows a word in red on a wrong letter, and counts it missed', async () => {
@@ -78,12 +107,12 @@ describe('practice', () => {
 	it('says so when there is nothing left to learn', async () => {
 		const passage = await add();
 		const key = chunkPassage('Jesus wept.\n', 1)?.chunks[0]?.key ?? '';
-		const learnt = passage.source.replace(
+		const learned = passage.source.replace(
 			'chunker: 1\n',
 			`chunker: 1\nprogress:\n  ${key}: { level: 5, due: ${addDays(localDay(new Date()), 30)} }\n`
 		);
-		await db.notes.put({ ...passage, source: learnt });
+		await db.notes.put({ ...passage, source: learned });
 		open(`/practice/${passage.id}`);
-		expect(await screen.findByText(/Every part of this passage is learnt/)).toBeTruthy();
+		expect(await screen.findByText(/Every part of this passage is learned/)).toBeTruthy();
 	});
 });

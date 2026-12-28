@@ -4,13 +4,6 @@ import { LOCALE } from '../i18n/t.js';
 import type { FolderRecord, NoteRecord } from './db.js';
 import { isLive } from './rowStates.js';
 
-/**
- * The library as the Library screen lists it: the passages in no collection,
- * then each collection with the passages directly in it. The app's own files
- * (`.memoriam/`) are in the same table and in none of this (`isHidden`), and
- * nor is a passage deleted and not yet gone (`isLive`).
- */
-
 export interface CollectionView {
 	readonly path: string;
 	/** As the user named it; a collection inside another reads as both names. */
@@ -42,8 +35,6 @@ export const libraryView = (
 		...folders.map((folder) => folder.path),
 		...passages.map((note) => parentPath(note.path)),
 	].filter((path) => path !== ROOT && !isHidden(path));
-	// One collection however its name is spelled across rows: a provider
-	// takes `Psalms` and `psalms` for one folder.
 	const distinct = [...new Map(paths.map((path) => [foldName(path), path])).values()];
 	const inside = (path: string): NoteRecord[] =>
 		passages.filter((note) => foldName(parentPath(note.path)) === foldName(path)).sort(byTitle);

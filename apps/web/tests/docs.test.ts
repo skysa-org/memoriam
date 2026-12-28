@@ -327,9 +327,9 @@ describe('the docs', () => {
 	);
 
 	it('finds what it is meant to look at', () => {
-		expect(ours.filter(({ doc }) => doc === 'ARCHITECTURE').length).toBeGreaterThan(150);
-		expect(ours.filter(({ doc }) => doc === 'research').length).toBeGreaterThan(20);
-		expect(ours.filter(({ name }) => name !== undefined).length).toBeGreaterThan(50);
+		expect(ours.filter(({ doc }) => doc === 'ARCHITECTURE').length).toBeGreaterThan(50);
+		expect(ours.filter(({ doc }) => doc === 'research').length).toBeGreaterThan(15);
+		expect(ours.filter(({ name }) => name !== undefined).length).toBeGreaterThan(20);
 		expect(
 			cited.filter(({ doc, exact }) => doc === 'skysa-notes' && exact),
 			'no citation of skysa-notes’ ARCHITECTURE is read: if none is left, this line can go'

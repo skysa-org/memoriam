@@ -4,9 +4,9 @@
 	"shortName": "Memoriam",
 	"description": "Learn passages by heart, one word at a time, and keep them.",
 	"colors": {
-		"light": { "brand": "#4338CA", "onBrand": "#FFFFFF", "theme": "#FFFFFF" },
-		"dark": { "brand": "#A5B4FC", "onBrand": "#1E1B4B", "theme": "#111827" },
-		"background": "#FFFFFF"
+		"light": { "brand": "#4338CA", "onBrand": "#FFFFFF", "theme": "#F6F6FA" },
+		"dark": { "brand": "#A5B4FC", "onBrand": "#1E1B4B", "theme": "#0D0F17" },
+		"background": "#F6F6FA"
 	},
 	"icons": "icons"
 }

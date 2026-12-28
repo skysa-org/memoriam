@@ -1,16 +1,5 @@
 import { ancestorPaths, basename, foldName, normalizePath, parentPath, ROOT } from '@skysa/storage';
 
-/**
- * A ZIP archive written by hand, stored and not compressed, as skysa-notes
- * writes its own (docs/ARCHITECTURE.md §3, "Layout"). Passages are small,
- * DEFLATE is a dependency or a few hundred lines, and a stored archive is a
- * header, the bytes, and a table of contents: little enough to get exactly
- * right and to check field by field. Nothing here touches the network.
- *
- * https://pkware.cachefly.net/webdocs/casestudies/APPNOTE.TXT (§4.3.7 local
- * header, §4.3.12 central directory, §4.3.16 end record, §4.4.4 flag bit 11).
- */
-
 /** Bytes over a buffer of their own, which is what a `Blob` will take. */
 export type Bytes = Uint8Array<ArrayBuffer>;
 
@@ -30,20 +19,15 @@ export interface ZipFolder {
 
 export type ZipWrite =
 	| Readonly<{ ok: true; parts: Bytes[] }>
-	/** More entries than the format counts, more bytes than it reaches, or a name too long. */
 	| Readonly<{ ok: false; limit: 'entries' | 'bytes' | 'name' }>;
 
 const LOCAL_HEADER = 0x04034b50;
 const CENTRAL_HEADER = 0x02014b50;
 const END_RECORD = 0x06054b50;
-/** 2.0, the lowest anything asks for. */
 const VERSION = 20;
-/** Bit 11: the name is UTF-8. */
 const UTF8_NAMES = 0x0800;
 const STORED = 0;
-/** The MS-DOS directory attribute, for readers that go by it rather than the slash. */
 const DIRECTORY = 0x10;
-/** Where ZIP64 begins: the all-ones value of each field means "look elsewhere". */
 const ZIP64_ENTRIES = 0xffff;
 const ZIP64_BYTES = 0xffffffff;
 const MAX_NAME_BYTES = 0xffff;
@@ -64,7 +48,7 @@ export const crc32 = (bytes: Uint8Array): number =>
 		0xffffffff) >>>
 	0;
 
-/** MS-DOS time and date: local time in two-second steps, 1980 to 2107. */
+// docs/ARCHITECTURE.md#zip-writing
 const dosStamp = (modifiedAt: number | undefined): Readonly<{ time: number; date: number }> => {
 	const at = new Date(modifiedAt ?? 0);
 	const year = at.getFullYear();
@@ -86,14 +70,9 @@ export const joined = (parts: readonly Uint8Array[]): Bytes => {
 	return out;
 };
 
-/**
- * The name an entry is written under, safe for the least careful tool that
- * unpacks it ("zip slip"): relative, with no empty, `.` or `..` segment, and no
- * backslash, which some Windows tools read as a separator.
- */
+// docs/ARCHITECTURE.md#zip-writing
 const entryName = (path: string): string => normalizePath(path.replace(/\\/g, '_'));
 
-/** `name (2).md`: the extension kept, so the file still opens as what it is. */
 const numbered = (path: string, n: number): string => {
 	const name = basename(path);
 	const dot = name.lastIndexOf('.');
@@ -102,15 +81,9 @@ const numbered = (path: string, n: number): string => {
 	return `${folder === ROOT ? '' : `${folder}/`}${stem} (${String(n)})${extension}`;
 };
 
-/** The first of `name (2)`, `name (3)`… that is not taken. */
 const freeNumber = (path: string, taken: ReadonlySet<string>, n = 2): string =>
 	taken.has(foldName(numbered(path, n))) ? freeNumber(path, taken, n + 1) : numbered(path, n);
 
-/**
- * Every file under a name of its own, compared folded, as the disk most
- * people unpack onto would: a later file at a name taken, by a file or by a
- * folder another file implies, is numbered.
- */
 const apart = (files: readonly ZipFile[], folders: readonly ZipFolder[]) => {
 	const named = files.map((file) => ({ ...file, path: entryName(file.path) }));
 	const filled = new Set(named.flatMap((file) => ancestorPaths(file.path).map(foldName)));
@@ -154,8 +127,6 @@ const entryFor = (
 	if (name.length > MAX_NAME_BYTES) return { limit: 'name' };
 	const data = new TextEncoder().encode(file.content);
 	const { time, date } = dosStamp(file.modifiedAt);
-	// The part both headers share, in the order both have it. Stored, so the
-	// compressed size is the size.
 	const described = [
 		...u16(UTF8_NAMES),
 		...u16(STORED),
@@ -177,7 +148,6 @@ const entryFor = (
 				...u16(VERSION),
 				...u16(VERSION),
 				...described,
-				// No comment, disk 0, no internal attributes.
 				...u16(0),
 				...u16(0),
 				...u16(0),
@@ -191,7 +161,8 @@ const entryFor = (
 
 /**
  * A ZIP archive of `files`, with an entry for each of `folders` no file is in,
- * as the parts a `Blob` is made from. Pure: the same files give the same bytes.
+ * as the parts a `Blob` is made from. Pure: the same files give the same bytes
+ * (docs/ARCHITECTURE.md#zip-writing).
  */
 export const zipParts = (
 	files: readonly ZipFile[],

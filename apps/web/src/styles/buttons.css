@@ -5,12 +5,13 @@
 	align-items: center;
 	justify-content: center;
 	gap: var(--space-xs);
-	min-height: 2.25rem;
+	min-height: var(--control);
 	padding: var(--space-xs) var(--space-l);
 	border: 1px solid var(--border);
-	border-radius: var(--radius-s);
+	border-radius: var(--radius-m);
 	background: var(--surface-raised);
 	color: var(--fg);
+	font-weight: 500;
 	cursor: pointer;
 	text-decoration: none;
 }
@@ -30,6 +31,32 @@
 
 .button.danger {
 	color: var(--bad);
+}
+
+.button.large {
+	min-height: 3rem;
+	padding-inline: var(--space-xl);
+	font-size: var(--text-l);
+}
+
+.button:not(:disabled):active,
+button.icon:not(:disabled):active {
+	scale: 0.97;
+}
+
+/* The key that does the same, shown where there is a keyboard to press it on. */
+.button-key {
+	display: none;
+	margin-inline-start: var(--space-2xs);
+	font: inherit;
+	font-size: var(--text-m);
+	opacity: 0.7;
+}
+
+@media (hover: hover) and (pointer: fine) {
+	.button-key {
+		display: inline;
+	}
 }
 
 .button:disabled {
@@ -52,8 +79,8 @@ button.icon {
 	flex: none;
 	align-items: center;
 	justify-content: center;
-	width: 2rem;
-	height: 2rem;
+	width: var(--control);
+	height: var(--control);
 	padding: 0;
 	border: 1px solid transparent;
 	border-radius: var(--radius-s);
@@ -89,6 +116,7 @@ button.icon:disabled {
 .tab-notice button,
 .error-actions button,
 .install-banner button.install-banner-install {
+	min-height: var(--control);
 	border: 1px solid var(--border);
 	border-radius: var(--radius-s);
 	background: var(--bg);

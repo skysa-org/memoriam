@@ -27,16 +27,7 @@ import {
 	withoutRemote,
 } from './storeRecords.js';
 
-/**
- * What a pushed op achieved, recorded against the row as it stands now
- * (docs/ARCHITECTURE.md#sync). The engine held the op at the network, and
- * a later change of the user's may already have withdrawn it.
- */
-
-/**
- * Every `rmdir` over `path`, sent to the back of the queue, behind the op
- * just queued to take the file out of it.
- */
+// docs/ARCHITECTURE.md#push-settle
 const rmdirsBehind = async (scope: Scope, path: string): Promise<void> => {
 	const ops = await rowsOf(scope.opQueue, LIBRARY).sortBy('seq');
 	const fold = (each: string) => foldName(normalizePath(each));
@@ -51,7 +42,6 @@ const settleUpload = async (
 	now: () => number
 ): Promise<void> => {
 	const file = await ownFile(scope, outcome.fileId);
-	// Deleted while its bytes were on the way: what they made goes too.
 	if (file === undefined) {
 		await queue(
 			scope,
@@ -99,8 +89,6 @@ const settleFileMove = async (
 	const file = await ownFile(scope, outcome.fileId);
 	if (file === undefined) return;
 	await refuseTwin(scope, file.id, outcome.remote.remoteId);
-	// A move leaves the bytes as they were — unless it landed on another file
-	// and took that one for its own, whose bytes nobody here has read.
 	const held = await scope.fileBytes.get(fileKey(file.id));
 	const same = outcome.remote.remoteId === file.remoteId;
 	if (held !== undefined && held.pinned === 0 && !same) {
@@ -179,9 +167,6 @@ export const settle = async (
 			await scope.notes.delete(noteKey(note));
 			return;
 		}
-		// Restored while its delete was on the way. The remote copy is gone,
-		// but the passage is the user's again: kept, cut loose from the file,
-		// and owed a write that makes the file again.
 		const restored: NoteRecord = { ...withoutRemote(note), dirty: 1 };
 		await scope.notes.put(restored);
 		await queueWrite(scope, restored);
@@ -197,36 +182,24 @@ export const settle = async (
 		remoteVersion: outcome.remote.version,
 	};
 	if (outcome.kind === 'moved' && !withdrawn) {
-		// Where it landed, which is not always where it was sent: a name the
-		// remote would not give up puts the rename beside it.
 		await scope.notes.put({ ...note, ...remote, path: outcome.remote.path });
 		return;
 	}
 	if (outcome.kind === 'moved') {
-		// Renamed again while this move was on its way.
 		const moved: NoteRecord = { ...note, ...remote };
 		await scope.notes.put(moved);
 		await queueMove(scope, moved, outcome.remote.path);
 		return;
 	}
-	// Written again while the request was in flight — practised, most
-	// likely: the remote's bytes are not these, so the passage stays dirty
-	// and is owed another write.
 	const same = note.source === outcome.content;
 	const pushed: NoteRecord = {
 		...note,
 		...remote,
-		// The remote holds these bytes whether or not the passage still does.
 		syncedHash: outcome.syncedHash,
 		...(same ? { dirty: 0 as const } : {}),
 	};
 	await scope.notes.put(pushed);
-	// As lazy as the write that is landing: a pass made while it was on its
-	// way waits for the next sync as the pass before it did. An edit has
-	// queued a write that is not lazy already.
 	if (!same) await queueWrite(scope, pushed, seq, op?.lazy === true ? 'lazy' : 'soon');
-	// Renamed while its write was in flight: the file is where the write put
-	// it; the passage stays where the user put it, and moves there.
 	if (note.path !== outcome.remote.path) {
 		await queueMove(scope, pushed, outcome.remote.path);
 	}

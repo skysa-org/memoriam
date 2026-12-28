@@ -30,53 +30,26 @@ export interface PassageFrontmatter {
 	progress?: ProgressBlock;
 }
 
+// docs/ARCHITECTURE.md#frontmatter-times
 export const asString = (value: unknown): string | undefined => {
 	if (typeof value === 'string') return value;
-	// YAML 1.2's core schema has no timestamp type, so `created: 2026-09-14` reads
-	// back as a string. A Date only appears if a file tags one explicitly.
 	if (value instanceof Date) return value.toISOString();
 	if (typeof value === 'number' || typeof value === 'boolean') return String(value);
 	return undefined;
 };
 
-/**
- * `id` is the note's identity, and downstream it is a primary key: `apps/web`
- * stores the row under it, so a wrong id is not a wrong field — it is a second
- * row for a note that already exists, and the first one, with whatever the user
- * had not yet pushed, is left behind where nothing will look for it again.
- *
- * So this is the one field that has to be right or absent, never approximate.
- * Absent costs a fresh UUID and, for a file at a path the app already knows,
- * not even that: the import falls back to matching on the path. Three ways a
- * recovered id can be wrong, and none of them look wrong:
- *
- * - The error is *in the id itself*. An unterminated quote on the id line
- *   recovers the value one character short, so a UUID comes back 35 characters
- *   long and otherwise perfect. Nothing about the string says so; only the
- *   parser knows, so the parser is asked.
- * - The value is prose the parser made a mapping out of. `id: the blue
- *   notebook` is a plausible line to write in a note and an implausible
- *   identity, and two notes written from one template would share it.
- * - The value is not a string at all. YAML reads `id: 0123` as the number 123
- *   and `id: 1e5` as 100000, so two different files collide on one id and the
- *   app writes the changed value back over what the user had.
- */
+// docs/ARCHITECTURE.md#frontmatter-ids
 const idTruncated = (doc: Document): boolean => {
 	const node = doc.get('id', true);
-	// `range` is `Range | null`, and null for a node the parser synthesized
-	// rather than read — nothing to compare an error position against.
 	if (!isScalar(node) || node.range === null || node.range === undefined) return false;
 	const [start, valueEnd] = node.range;
 	return doc.errors.some((error) => error.pos[0] >= start && error.pos[0] <= valueEnd);
 };
 
 const asId = (value: unknown, doc: Document): string | undefined => {
-	// Not `asString`: its coercions are convenient for a title and wrong here.
 	if (typeof value !== 'string') return undefined;
 	if (value.trim() === '') return undefined;
 	if (doc.errors.length === 0) return value;
-	// Only for a block the parser had to repair. A well-formed file saying
-	// `id: my note id` means it, whatever this app would have written.
 	return /\s/u.test(value) || idTruncated(doc) ? undefined : value;
 };
 
@@ -114,7 +87,6 @@ export const asTags = (value: unknown): string[] | undefined => {
 	return tags.length > 0 ? tags : undefined;
 };
 
-/** A chunker is numbered from 1. Anything else names none this app has. */
 const asChunker = (value: unknown): number | undefined =>
 	typeof value === 'number' && Number.isInteger(value) && value >= 1 ? value : undefined;
 
@@ -124,7 +96,6 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 const asProgress = (value: unknown): ProgressBlock | undefined =>
 	isRecord(value) ? value : undefined;
 
-/** Drop keys whose value is undefined, so `toEqual({})` means "nothing read". */
 const defined = <T extends object>(value: T): T =>
 	Object.fromEntries(Object.entries(value).filter(([, v]) => v !== undefined)) as T;
 
@@ -151,13 +122,7 @@ const fieldsOf = ({ record, doc }: Recovered): PassageFrontmatter =>
 		progress: asProgress(record.progress),
 	});
 
-/**
- * Where a note's times are, in the order they are looked for: the app's own
- * key first, then what other tools write. `modified` is OneNote's exporters'
- * and Bear's, `date created` and `date modified` are Obsidian's (its Templater
- * and Front Matter Title plugins), and `lastmod` is Hugo's. Not `date`, which
- * is as often when a post goes out as when it was written.
- */
+// docs/ARCHITECTURE.md#frontmatter-times
 const CREATED_KEYS = ['created', 'date created'] as const;
 const UPDATED_KEYS = ['updated', 'modified', 'date modified', 'lastmod'] as const;
 

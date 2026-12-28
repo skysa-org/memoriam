@@ -21,14 +21,6 @@ import { useDb } from '../store/database.js';
 import type { NoteRecord } from '../store/db.js';
 import { deletePassage, type Edited, passageText, restorePassages } from '../store/passages.js';
 
-/**
- * Passages changed in two places at once (docs/ARCHITECTURE.md §10,
- * "Conflicts"): each version side by side, the lines they differ in marked,
- * and the choice of which to keep — or both, as two passages. A choice of one
- * can be taken back from its notice.
- */
-
-/** One version: its details and its words, marked against the other's. */
 const Version = ({
 	label,
 	note,
@@ -74,7 +66,6 @@ const ConflictView = ({ conflict }: Readonly<{ conflict: Conflict }>) => {
 		when: when === undefined ? copy.path : formatMoment(when),
 	});
 
-	/** Make a choice that loses nothing, and say only what stopped it. */
 	const choose = async (choice: () => Promise<Edited>) => {
 		setBusy(true);
 		const result = await choice().finally(() => {
@@ -87,7 +78,6 @@ const ConflictView = ({ conflict }: Readonly<{ conflict: Conflict }>) => {
 		}
 	};
 
-	/** Keep one version, with the way back offered. */
 	const offered = async (choice: () => Promise<Resolved>) => {
 		setBusy(true);
 		const result = await choice().finally(() => {

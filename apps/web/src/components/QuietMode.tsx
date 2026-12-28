@@ -1,6 +1,7 @@
 import { useId } from 'react';
 
 import { t } from '../i18n/t.js';
+import { earnedBadges } from '../store/badgeKeeping.js';
 import { useDb } from '../store/database.js';
 import { saveSetting, useSettings } from '../store/settings.js';
 
@@ -23,6 +24,7 @@ export const QuietMode = () => {
 					aria-describedby={hint}
 					checked={settings.quiet}
 					onChange={(event) => {
+						if (event.target.checked) earnedBadges.clear();
 						void saveSetting(db, 'quiet', event.target.checked);
 					}}
 				/>

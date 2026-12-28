@@ -9,11 +9,7 @@ import { Session, type Tally } from '../practice/Session.js';
 import { tasksOf } from '../practice/tasks.js';
 import { type DayPlan, useDayPlan } from '../store/schedule.js';
 
-/** The day's practice, as planned when it began (docs/ARCHITECTURE.md §5). */
-
 const Planned = ({ plan }: Readonly<{ plan: DayPlan }>) => {
-	// The plan as it stood at Start: each pass recorded changes it, and the
-	// session itself says what follows.
 	const [tasks] = useState(() => tasksOf(plan.steps));
 	const ending = (tally?: Tally) => (
 		<Finished

@@ -2,4 +2,6 @@
 '@memoriam/web': patch
 ---
 
-Each day of the practice heat map can be read from the keyboard. Focus a day to hear its date and how many words you typed, or that a freeze, a repair or a rest day kept your streak.
+Each day of the practice heat map can be read from the keyboard and by touch. Tab to the map, then
+use the arrow keys to move by a day or a week; the day's date and what was typed, or how the streak
+was kept, is written under the map.

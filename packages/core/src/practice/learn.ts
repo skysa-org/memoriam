@@ -4,20 +4,17 @@ import { fade, type Faded } from './fade.js';
 import { type PassSummary, summarize, tallyMisses } from './pass.js';
 import type { WordResult } from './typing.js';
 
-/**
- * What a pass over a chunk being learnt does to its progress
- * (docs/ARCHITECTURE.md §4): its next level on the fade ladder, when it was
- * practised, and its misses word by word. A chunk learnt — a clean pass at the
- * top — is first due the next day, after sleep (`docs/research.md` §1). One
- * relearnt after a lapse is due when that review said (`schedule/fsrs.ts`).
- */
-
 export interface LearnedPass {
 	readonly progress: ChunkProgress;
 	readonly faded: Faded;
 	readonly summary: PassSummary;
 }
 
+/**
+ * What a pass over a chunk being learned does to its progress. A chunk learned is
+ * first due the next day, after sleep; one relearned after a lapse keeps the day
+ * its review gave it, and the day it was first learned.
+ */
 export const learningPass = (
 	before: ChunkProgress | undefined,
 	results: readonly WordResult[],
@@ -33,10 +30,8 @@ export const learningPass = (
 			level: faded.level,
 			reviewed: instant(now),
 			...(misses === undefined ? {} : { misses }),
-			// Relearnt after a lapse, it keeps the day its review gave it, and
-			// the day it was first learnt.
-			...(faded.learnt && before?.due === undefined
-				? { due: addDays(localDay(now), 1), learnt: localDay(now) }
+			...(faded.learned && before?.due === undefined
+				? { due: addDays(localDay(now), 1), learned: localDay(now) }
 				: {}),
 		},
 		faded,
@@ -44,6 +39,6 @@ export const learningPass = (
 	};
 };
 
-/** Whether a chunk has been learnt, and is the scheduler's now. */
-export const isLearnt = (progress: ChunkProgress | undefined): boolean =>
+/** Whether a chunk has been learned, and is the scheduler's now. */
+export const isLearned = (progress: ChunkProgress | undefined): boolean =>
 	progress?.due !== undefined;

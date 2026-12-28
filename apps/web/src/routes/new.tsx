@@ -8,8 +8,6 @@ import { useDb } from '../store/database.js';
 import { useLibrary } from '../store/hooks.js';
 import { createPassage } from '../store/passages.js';
 
-/** Adding a passage, into the collection the Library's `+` was beside, if any. */
-
 export interface NewSearch {
 	collection?: string;
 }
@@ -23,7 +21,7 @@ const NewPassage = () => {
 	if (library === undefined) return <main className="screen" aria-busy="true" />;
 
 	return (
-		<main className="screen">
+		<main className="screen narrow">
 			<PassageEditor
 				heading={t('passage.editor.newTitle')}
 				initial={{ title: '', reference: '', collection, text: '' }}

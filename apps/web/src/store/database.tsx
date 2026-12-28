@@ -2,13 +2,7 @@ import { createContext, Fragment, type ReactNode, useContext } from 'react';
 
 import { db as appDb, type MemoriamDatabase } from './db.js';
 
-/**
- * The database a component reads and writes: the app's own, unless a provider
- * above it names another — a test's, made for it alone (`freshDatabase`). Not
- * handed down as a prop, which reached a component more than one way and left
- * what it read through its own hooks the app's database whatever it had been
- * handed.
- */
+// docs/ARCHITECTURE.md#local-store-and-the-app
 const DatabaseContext = createContext<MemoriamDatabase>(appDb);
 
 /**

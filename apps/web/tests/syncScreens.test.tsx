@@ -23,13 +23,17 @@ import { act, cleanup, render, screen, waitFor, within } from '@testing-library/
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { SyncKeeper } from '../src/components/SyncKeeper.js';
 import { SyncSettings } from '../src/components/SyncSettings.js';
 import { createAppRouter } from '../src/router.js';
 import { bindLibrary, boundConnection } from '../src/store/connection.js';
 import { db, type MemoriamDatabase, type NoteRecord } from '../src/store/db.js';
 import { createPassage, passageText, rowFor } from '../src/store/passages.js';
-import type { ConnectOutcome, Returned } from '../src/sync/connectReturn.js';
+import {
+	type ConnectOutcome,
+	connectReturn as appConnectReturn,
+	type Returned,
+} from '../src/sync/connectReturn.js';
+import { startSyncKeeping } from '../src/sync/keeping.js';
 import { holdCredential } from './support/connection.js';
 import { over } from './support/database.js';
 import { freshDatabase } from './support/db.js';
@@ -136,18 +140,16 @@ const schedulerSaying = (first: Partial<SchedulerStatus>) => {
 	};
 };
 
-const holding = (outcome?: ConnectOutcome, code?: EntitlementCode) => {
-	const held = new Map<'outcome', Returned>(
+const holding = (outcome?: ConnectOutcome, code?: EntitlementCode, aboutCode?: true) => {
+	const returned: Returned | undefined =
 		outcome === undefined
-			? []
-			: [['outcome', code === undefined ? { outcome } : { outcome, code }]]
-	);
-	return {
-		peek: () => held.get('outcome'),
-		forget: vi.fn(() => {
-			held.delete('outcome');
-		}),
-	};
+			? undefined
+			: {
+					outcome,
+					...(code === undefined ? {} : { code }),
+					...(aboutCode === undefined ? {} : { aboutCode }),
+				};
+	return { peek: () => returned };
 };
 
 let database: MemoriamDatabase;
@@ -170,6 +172,7 @@ const showSettings = (props: Parameters<typeof SyncSettings>[0]) => {
 		history: createMemoryHistory({ initialEntries: ['/'] }),
 	});
 	render(<RouterProvider router={router} />, over(database));
+	return router;
 };
 
 const bound = async () => {
@@ -229,20 +232,36 @@ describe('connecting', () => {
 		);
 	});
 
-	it('says how connecting went, once', async () => {
+	it('says how connecting went, for as long as the screen is shown', async () => {
 		const { client } = fakes();
-		const held = holding('denied');
-		showSettings({ client, scheduler: schedulerShowing(), connectReturn: held });
+		const props = { client, scheduler: schedulerShowing(), connectReturn: holding('denied') };
+		const router = showSettings(props);
+		const words = 'Nothing was connected: the storage provider was not given access.';
 
-		expect(
-			await screen.findByText(
-				'Nothing was connected: the storage provider was not given access.'
-			)
-		).toBeTruthy();
-		await waitFor(() => {
-			expect(held.forget).toHaveBeenCalled();
-		});
-		expect(held.peek()).toBeUndefined();
+		expect(await screen.findByText(words)).toBeTruthy();
+		await act(() => router.invalidate());
+		expect(screen.getByText(words)).toBeTruthy();
+	});
+
+	it('says how connecting went once, not again after leaving Settings and coming back', async () => {
+		appConnectReturn.take(
+			{ href: 'https://app.example/?connect=denied' },
+			{ replaceState: vi.fn() }
+		);
+		const words = 'Nothing was connected: the storage provider was not given access.';
+		try {
+			const router = createAppRouter(createMemoryHistory({ initialEntries: ['/settings'] }));
+			render(<RouterProvider router={router} />);
+
+			expect(await screen.findByText(words)).toBeTruthy();
+			await act(() => router.navigate({ to: '/library' }));
+			expect(appConnectReturn.peek()).toBeUndefined();
+			await act(() => router.navigate({ to: '/settings' }));
+			expect(await screen.findByRole('heading', { name: 'Sync' })).toBeTruthy();
+			expect(screen.queryByText(words)).toBeNull();
+		} finally {
+			appConnectReturn.forget();
+		}
 	});
 
 	it('says why the server’s policy refused a connect, by the kind of no it gave', async () => {
@@ -468,19 +487,21 @@ describe('the operator’s gate', () => {
 		expect(heldConnectCode()).toBeUndefined();
 	});
 
-	it('says a refused connect made with a typed code was about the code, and lets it go', async () => {
-		holdConnectCode('INVITE-7', 600);
+	it('says a refused connect made with a typed code was about the code, with the field empty', async () => {
 		const { client } = gated({ connectCode: { label: 'Invite code', required: true } });
 		showSettings({
 			client,
 			scheduler: schedulerShowing(),
-			connectReturn: holding('refused', 'not_allowed'),
+			connectReturn: holding('refused', 'not_allowed', true),
 		});
 
 		expect(
 			await screen.findByText('Nothing was connected: the code you entered was not accepted.')
 		).toBeTruthy();
-		expect(await screen.findByRole('textbox', { name: 'Invite code' })).toBeTruthy();
+		expect(await screen.findByRole('textbox', { name: 'Invite code' })).toHaveProperty(
+			'value',
+			''
+		);
 		expect(heldConnectCode()).toBeUndefined();
 	});
 
@@ -655,7 +676,7 @@ describe('connected', () => {
 		const said = await screen.findByText(
 			'Dropbox needs to be connected again before your library can sync.'
 		);
-		// In the colour of an error: sync has stopped until it is.
+		// In the color of an error: sync has stopped until it is.
 		expect(said.classList.contains('sync-problem')).toBe(true);
 		await user.click(screen.getByRole('button', { name: 'Connect again' }));
 		await waitFor(() => {
@@ -779,7 +800,7 @@ describe('connected', () => {
 		act(() => {
 			scheduler.say({ phase: 'syncing' });
 		});
-		// Said as it is, and not in the colour of an error.
+		// Said as it is, and not in the color of an error.
 		expect(screen.getByText('Syncing…').classList.contains('sync-problem')).toBe(false);
 		expect(screen.getByRole('textbox', { name: 'Invite code' })).toHaveProperty(
 			'value',
@@ -832,6 +853,7 @@ describe('connected', () => {
 		});
 
 		const another = await screen.findByRole('button', { name: 'Use another Invite code' });
+		await act(() => Promise.resolve());
 		another.focus();
 		// Let go of in another tab, or by the clock.
 		act(() => {
@@ -1163,12 +1185,13 @@ describe('keeping the binding in step', () => {
 	it('takes up the connection a flow just consented to', async () => {
 		await beginConnect(database, 'dropbox');
 		const { client } = fakes();
-		render(<SyncKeeper client={client} scheduler={schedulerShowing()} />, over(database));
+		const stop = startSyncKeeping({ db: database, client, scheduler: schedulerShowing() });
 
 		await waitFor(async () => {
 			expect((await boundConnection(database))?.connectionId).toBe('c1');
 		});
 		expect(await pendingCredential(database)).toBeUndefined();
+		stop();
 	});
 
 	it('lets the library go when its credential reaches nothing, keeping every passage', async () => {
@@ -1180,18 +1203,17 @@ describe('keeping the binding in step', () => {
 			text: 'The Lord is my shepherd.\n',
 		});
 		const { client } = fakes({ ok: false, refusal: 'credential_revoked' });
-		render(
-			<SyncKeeper
-				client={client}
-				scheduler={schedulerShowing({ phase: 'attention', refusal: 'credential_revoked' })}
-			/>,
-			over(database)
-		);
+		const stop = startSyncKeeping({
+			db: database,
+			client,
+			scheduler: schedulerShowing({ phase: 'attention', refusal: 'credential_revoked' }),
+		});
 
 		await waitFor(async () => {
 			expect(await boundConnection(database)).toBeUndefined();
 		});
 		expect(await database.notes.count()).toBe(1);
+		stop();
 	});
 
 	it('keeps the binding when the server cannot be reached', async () => {
@@ -1201,10 +1223,15 @@ describe('keeping the binding in step', () => {
 			...client,
 			withCredential: () => ({ ...client, connection: unused }),
 		};
-		render(<SyncKeeper client={unreachable} scheduler={schedulerShowing()} />, over(database));
+		const stop = startSyncKeeping({
+			db: database,
+			client: unreachable,
+			scheduler: schedulerShowing(),
+		});
 
 		await new Promise((settle) => setTimeout(settle, 20));
 		expect(await boundConnection(database)).toBeDefined();
+		stop();
 	});
 });
 

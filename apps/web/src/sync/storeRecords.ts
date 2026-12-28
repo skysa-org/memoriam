@@ -12,12 +12,7 @@ import {
 } from '../store/db.js';
 import { isLive } from '../store/rowStates.js';
 
-/**
- * Dexie rows as the sync engine's notes, folders, files and ops
- * (docs/ARCHITECTURE.md#sync). A row the schema cannot read is a `malformed`
- * op: kept, so the rest of the queue still reads and the push stops on it.
- */
-
+// docs/ARCHITECTURE.md#sync
 export type Scope = Pick<
 	MemoriamDatabase,
 	'notes' | 'folders' | 'opQueue' | 'syncState' | 'files' | 'fileBytes'
@@ -51,14 +46,6 @@ export const toSyncFolder = (folder: FolderRecord): SyncFolder => ({
 	...(folder.remoteId === undefined ? {} : { remoteId: folder.remoteId }),
 });
 
-/**
- * A queued row as the op it is, by its kind (#447): each kind with what it
- * cannot be sent without. Every version of the app has queued each kind
- * with these, so a row that fits none is one a store lost a column of, or one of a
- * kind a later version queued — read as `malformed` rather than thrown on,
- * so the rest of the queue still reads, and kept: the engine fails it until
- * the push stops on it and says why.
- */
 const queued = { seq: z.number(), path: z.string(), attempts: z.number() };
 const opSchema = z.discriminatedUnion('op', [
 	z.object({ ...queued, op: z.literal('write'), noteId: z.string() }),
@@ -90,8 +77,6 @@ export const toSyncOp = (record: OpQueueRecord): SyncOp => {
 				op: 'malformed',
 				seq: record.seq,
 				path: String(record.path),
-				// A row that lost its count too starts again from none, so
-				// that failing it counts up to the limit rather than to NaN.
 				attempts: Number.isFinite(record.attempts) ? record.attempts : 0,
 				problem: `${String(record.op)} ${z.prettifyError(read.error)}`,
 			};

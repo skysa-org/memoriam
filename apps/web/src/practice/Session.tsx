@@ -11,76 +11,64 @@ import {
 	learningPass,
 	localDay,
 	MAX_LEVEL,
+	nextHintAt,
 	QWERTY,
 	reviewed,
-	startTyping,
 	summarize,
 	type Typing,
-	typing,
-	type TypingEvent,
+	type WordResult,
 } from '@memoriam/core';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { type PointerEvent, type ReactNode, useEffect, useReducer, useRef, useState } from 'react';
+import { type PointerEvent, type ReactNode, useState, useSyncExternalStore } from 'react';
 
 import { Icon } from '../components/Icon.js';
-import { useNotices } from '../components/Notices.js';
+import { type Notices, useNotices } from '../components/Notices.js';
 import { COARSE_POINTER, useMediaQuery } from '../components/ui/layout.js';
+import { useFocusable } from '../framework/focus.js';
+import { useAlarm, useClock } from '../framework/time.js';
 import { t } from '../i18n/t.js';
 import { useDb } from '../store/database.js';
+import type { MemoriamDatabase } from '../store/db.js';
 import { deviceId } from '../store/device.js';
 import { recordPass, recordPractice, usualPace } from '../store/practice.js';
 import type { Readied } from '../store/schedule.js';
 import type { Settings } from '../store/settings.js';
-import { announcementOf, ChunkView } from './ChunkView.js';
+import { ChunkView } from './ChunkView.js';
 import { LetterCapture } from './LetterCapture.js';
 import { chunkLines, contextBefore } from './plan.js';
 import { linkAfter, type Pass, passAt, runsAfter, type Task, withRelearning } from './tasks.js';
+import { createTypingSession, type SendContext } from './typingSession.js';
 
-/**
- * A session of practice, pass after pass as its tasks say (docs/ARCHITECTURE.md
- * §4, §5): a chunk learnt goes up the ladder until a clean pass at the top, and
- * is joined to the one before; a chunk reviewed is graded, and relearnt if it
- * was forgotten; and each section learnt in is run through at the end. One
- * input keeps the focus throughout, so a phone's keyboard stays up from Start
- * to the end. Each pass is recorded as it ends.
- */
-
-type Learnt = Readonly<{ id: string; chunk: number }>;
+type Learned = Readonly<{ id: string; chunk: number }>;
 
 interface Run {
 	readonly pass: Pass | undefined;
 	readonly queue: readonly Task[];
-	/** New chunks learnt this session, for the runs at its end. */
-	readonly learnt: readonly Learnt[];
+	readonly learned: readonly Learned[];
 	readonly ranRuns: boolean;
 	readonly reviewed: number;
-	/** Runs through a section, and of those, runs without a miss. */
 	readonly runs: number;
 	readonly cleanRuns: number;
-	/** Counts passes, so each is recorded once. */
 	readonly count: number;
+	readonly passed: number;
 }
 
 export type Tally = Readonly<{
-	learnt: number;
+	learned: number;
 	reviewed: number;
 	runs: number;
 	cleanRuns: number;
 }>;
 
 const tallyOf = (run: Run): Tally => ({
-	learnt: run.learnt.length,
+	learned: run.learned.length,
 	reviewed: run.reviewed,
 	runs: run.runs,
 	cleanRuns: run.cleanRuns,
 });
 
-type Action = readonly TypingEvent[] | Readonly<{ keys: readonly string[]; startAt: number }>;
-type Capture = readonly [typed: Typing, message: string];
-
 type Found = Readonly<{ pass: Pass; rest: readonly Task[] }>;
 
-/** The first task in `queue` there is a pass for, and those after it. */
 const firstPass = (
 	queue: readonly Task[],
 	passages: ReadonlyMap<string, Readied>,
@@ -95,23 +83,21 @@ const firstPass = (
 		: { pass, rest: queue.slice(from + 1) };
 };
 
-/** What comes of a learning pass. */
 const nextStep = (
 	faded: Faded,
 	level: number,
 	relearning: boolean
 ):
-	| 'practice.learnt'
-	| 'session.relearnt'
+	| 'practice.learned'
+	| 'session.relearned'
 	| 'practice.harder'
 	| 'practice.easier'
 	| 'practice.again' => {
-	if (faded.learnt) return relearning ? 'session.relearnt' : 'practice.learnt';
+	if (faded.learned) return relearning ? 'session.relearned' : 'practice.learned';
 	if (faded.level === level) return 'practice.again';
 	return `practice.${faded.level > level ? 'harder' : 'easier'}`;
 };
 
-/** What follows a pass: the same task again, or on with the queue. */
 type After = Readonly<{ queue: readonly Task[]; again?: Pass; more?: Partial<Run> }>;
 
 const after = (
@@ -126,8 +112,6 @@ const after = (
 ): After | undefined => {
 	const { task } = pass;
 	if (task.kind === 'review') {
-		// Forgotten: learnt again once the reviews still to come are done,
-		// from where a lapse leaves it.
 		const queue =
 			ended.graded === 'again'
 				? withRelearning(run.queue, {
@@ -149,7 +133,7 @@ const after = (
 	if ('span' in task) return { queue: run.queue };
 	const { faded } = ended;
 	if (faded === undefined) return undefined;
-	if (!faded.learnt) {
+	if (!faded.learned) {
 		const history = [
 			...pass.history,
 			{ hidden: pass.shown.map((each) => each !== 'word'), missed: ended.missed },
@@ -161,11 +145,10 @@ const after = (
 	const link = linkAfter(task.id, passage.chunked, passage.progress, task.chunk);
 	return {
 		queue: link === undefined ? run.queue : [link, ...run.queue],
-		more: { learnt: [...run.learnt, { id: task.id, chunk: task.chunk }] },
+		more: { learned: [...run.learned, { id: task.id, chunk: task.chunk }] },
 	};
 };
 
-/** What the pass is, and how far the chunk has faded, if it is being learnt. */
 const where = (pass: Pass, parts: number) => {
 	const { task } = pass;
 	return (
@@ -190,7 +173,44 @@ const where = (pass: Pass, parts: number) => {
 	);
 };
 
-/** Keep the typing input focused when a practice control is pressed. */
+const PassHeader = ({
+	stop,
+	pass,
+	passage,
+	passed,
+	left,
+	typed,
+}: Readonly<{
+	stop: ReactNode;
+	pass: Pass;
+	passage: Readied;
+	passed: number;
+	left: number;
+	typed: boolean;
+}>) => {
+	const { chunked, title } = passage;
+	const cue = contextBefore(chunked, pass.span.start, title);
+	return (
+		<>
+			<header>
+				<div className="practice-bar">
+					{stop}
+					<progress
+						className="practice-progress"
+						max={passed + left}
+						value={passed + (typed ? 0.5 : 0)}
+						aria-label={t('session.progress')}
+					/>
+					<span className="practice-left">{t('session.left', { count: left })}</span>
+				</div>
+				<h1 className="practice-title">{title}</h1>
+			</header>
+			{where(pass, chunked.chunks.length)}
+			{cue !== title && <p className="practice-context">{cue}</p>}
+		</>
+	);
+};
+
 const keepFocus = (event: PointerEvent) => {
 	event.preventDefault();
 };
@@ -201,16 +221,20 @@ const PracticeButton = ({
 }: Readonly<{ action: 'start' | 'hint' | 'continue'; onClick: () => void }>) => (
 	<button
 		type="button"
-		className={action === 'hint' ? 'button' : 'button primary'}
+		className={action === 'hint' ? 'button' : 'button primary large'}
 		onPointerDown={action === 'start' ? undefined : keepFocus}
 		onClick={onClick}
 	>
 		{action === 'hint' && <Icon name="hint" />}
 		{t(`practice.${action}`)}
+		{action !== 'hint' && (
+			<kbd className="button-key" aria-hidden="true">
+				↵
+			</kbd>
+		)}
 	</button>
 );
 
-/** The next step after a learning pass or review. */
 const passFeedback = (
 	pass: Pass,
 	faded: Faded | undefined,
@@ -226,11 +250,90 @@ const passFeedback = (
 	}
 	if (faded === undefined || (kind !== 'learn' && kind !== 'relearn')) return null;
 	return (
-		<p className={faded.learnt ? 'practice-learnt' : undefined}>
-			{faded.learnt && <Icon name="check" />}
+		<p className={faded.learned ? 'practice-learned' : undefined}>
+			{faded.learned && <Icon name="check" />}
 			{t(nextStep(faded, pass.level, kind === 'relearn'))}
 		</p>
 	);
+};
+
+const contextOf = (
+	options: SendContext['options'],
+	pass: Pass | undefined,
+	passage: Readied | undefined
+): SendContext => ({
+	options,
+	spanStart: pass?.span.start ?? 0,
+	words: passage?.chunked.words,
+});
+
+const hintDueAt = (state: Typing, running: boolean): number | undefined =>
+	running ? nextHintAt(state) : undefined;
+
+const gradeOf = (summary: ReturnType<typeof summarize>, pace: number | undefined) =>
+	grade(summary, { review: true, ...(pace === undefined ? {} : { usualMs: pace }) });
+
+const recordFinishedPass = async ({
+	db,
+	pass,
+	passage,
+	count,
+	results,
+	usualMs,
+	settings,
+	notices,
+	onSaved,
+}: Readonly<{
+	db: MemoriamDatabase;
+	pass: Pass;
+	passage: Readied;
+	count: number;
+	results: readonly WordResult[];
+	usualMs: number | undefined;
+	settings: Settings;
+	notices: Notices;
+	onSaved: (saved: Readonly<{ count: number; progress: ChunkProgress }>) => void;
+}>) => {
+	const summary = summarize(results);
+	const graded = gradeOf(summary, usualMs);
+	const now = new Date();
+	const { task } = pass;
+	const activity = {
+		words: results.length,
+		passes: 1,
+		reviews: task.kind === 'review' ? 1 : 0,
+		ms: results.reduce((sum, each) => sum + each.ms, 0),
+	};
+	const device = await deviceId(db);
+	if ('span' in task) {
+		if (!(await recordPractice(db, { activity, device }, {}, now))) {
+			notices.tell(t('practice.noActivity'));
+		}
+		return;
+	}
+	const pace = summary.missed === 0 ? summary.medianMs : undefined;
+	const result = await recordPass(
+		db,
+		{
+			id: passage.id,
+			key: passage.chunked.chunks[task.chunk]?.key ?? '',
+			update: (before) =>
+				task.kind === 'review' && before !== undefined
+					? reviewed(before, graded, now, settings)
+					: learningPass(before, results, now).progress,
+			activity,
+			device,
+			...(pace === undefined ? {} : { pace }),
+		},
+		{},
+		now
+	);
+	if (!result.ok) {
+		notices.tell(t(`practice.unsaved.${result.reason}`));
+		return;
+	}
+	onSaved({ count, progress: result.progress });
+	if (!result.activity) notices.tell(t('practice.noActivity'));
 };
 
 export const Session = ({
@@ -241,16 +344,11 @@ export const Session = ({
 	finished,
 	onFinish,
 }: Readonly<{
-	/** What the session was given to do; read once, as it starts. */
 	tasks: readonly Task[];
-	/** Every passage a task may be in, live. */
 	passages: ReadonlyMap<string, Readied>;
 	settings: Settings;
-	/** The way out, at the top of the screen. */
 	stop: ReactNode;
-	/** What is shown once every task is done. */
 	finished: (tally: Tally) => ReactNode;
-	/** Told once, as the last task is done. */
 	onFinish?: (tally: Tally) => void;
 }>) => {
 	const db = useDb();
@@ -259,12 +357,13 @@ export const Session = ({
 		return {
 			pass: opening?.pass,
 			queue: opening?.rest ?? [],
-			learnt: [],
+			learned: [],
 			ranRuns: false,
 			reviewed: 0,
 			runs: 0,
 			cleanRuns: 0,
 			count: 0,
+			passed: 0,
 		};
 	});
 	const { count, pass, queue } = run;
@@ -273,29 +372,14 @@ export const Session = ({
 	const touch = useMediaQuery(COARSE_POINTER);
 	const options = {
 		hesitationMs: hesitationThreshold(pace),
-		...(touch && settings.slips ? { neighbours: QWERTY } : {}),
+		...(touch && settings.slips ? { neighbors: QWERTY } : {}),
 	};
-	const [[state, message], dispatch] = useReducer(
-		([before, previousMessage]: Capture, action: Action): Capture => {
-			if ('startAt' in action) return [startTyping(action.keys, action.startAt), ''];
-			// An input event can reveal a missed word and advance past it before React renders.
-			const [typed, announced] = action.reduce<Capture>(
-				([current, message], event) => {
-					const typed = typing(current, event, options);
-					const at = (pass?.span.start ?? 0) + typed.results.length;
-					const word = passage?.chunked.words[at]?.text;
-					return [typed, announcementOf(typed, word) || message];
-				},
-				[before, '']
-			);
-			// A tick can clear the effect while the same word is still being typed.
-			return [typed, announced || (typed.results === before.results ? previousMessage : '')];
-		},
-		[startTyping([], 0), '']
-	);
+	const [session] = useState(createTypingSession);
+	const { typing: state, message } = useSyncExternalStore(session.subscribe, session.get);
+	const context = contextOf(options, pass, passage);
 	const [saved, setSaved] = useState<Readonly<{ count: number; progress: ChunkProgress }>>();
-	const input = useRef<HTMLInputElement>(null);
-	const recorded = useRef(-1);
+	const input = useFocusable<HTMLInputElement>({ onMount: 'focus' });
+	const clock = useClock();
 	const notices = useNotices();
 
 	const { results } = state;
@@ -304,90 +388,62 @@ export const Session = ({
 	const summary = done ? summarize(results) : undefined;
 	const faded =
 		summary === undefined || pass === undefined ? undefined : fade(pass.level, summary);
-	const graded =
-		summary === undefined
-			? undefined
-			: grade(summary, { review: true, ...(pace === undefined ? {} : { usualMs: pace }) });
+	const graded = summary === undefined ? undefined : gradeOf(summary, pace);
 
-	// The clock, for hints.
-	useEffect(() => {
-		if (!started || done) return undefined;
-		const timer = window.setInterval(() => {
-			dispatch([{ type: 'tick', at: performance.now() }]);
-		}, 250);
-		return () => {
-			window.clearInterval(timer);
-		};
-	}, [started, done]);
-
-	// Each pass recorded as it ends, once.
-	useEffect(() => {
-		if (pass === undefined || passage === undefined || summary === undefined) return;
-		if (recorded.current === count) return;
-		recorded.current = count;
-		const save = async () => {
-			const now = new Date();
-			const { task } = pass;
-			const activity = {
-				words: results.length,
-				passes: 1,
-				reviews: task.kind === 'review' ? 1 : 0,
-				ms: results.reduce((sum, each) => sum + each.ms, 0),
-			};
-			const device = await deviceId(db);
-			if ('span' in task) {
-				if (!(await recordPractice(db, { activity, device }, {}, now))) {
-					notices.tell(t('practice.noActivity'));
-				}
-				return;
-			}
-			const pace = summary.missed === 0 ? summary.medianMs : undefined;
-			const result = await recordPass(
-				db,
-				{
-					id: passage.id,
-					key: passage.chunked.chunks[task.chunk]?.key ?? '',
-					update: (before) =>
-						task.kind === 'review' && before !== undefined
-							? reviewed(before, graded ?? 'again', now, settings)
-							: learningPass(before, results, now).progress,
-					activity,
-					device,
-					...(pace === undefined ? {} : { pace }),
-				},
-				{},
-				now
-			);
-			if (!result.ok) {
-				notices.tell(t(`practice.unsaved.${result.reason}`));
-				return;
-			}
-			setSaved({ count, progress: result.progress });
-			if (!result.activity) notices.tell(t('practice.noActivity'));
-		};
-		void save();
-	}, [db, pass, passage, summary, count, results, graded, settings, notices]);
+	useAlarm(
+		hintDueAt(state, started && !done),
+		(now) => {
+			session.send([{ type: 'tick', at: now }], context);
+		},
+		'monotonic'
+	);
 
 	const focus = () => {
-		input.current?.focus();
+		input.focus();
 	};
 
-	/** Start a pass: the input keeps the focus, and the clock starts. */
-	const begin = (next: Pass, queue: readonly Task[], more: Partial<Run> = {}) => {
+	const begin = (
+		next: Pass,
+		queue: readonly Task[],
+		more: Partial<Run> = {},
+		startAt?: number
+	) => {
 		focus();
+		const nextCount = session.get().count + 1;
 		setRun((current) => ({
 			...current,
 			...more,
 			pass: next,
 			queue,
-			count: current.count + 1,
+			count: nextCount,
 		}));
 		const words = passages.get(next.task.id)?.chunked.words;
 		const keys = words?.slice(next.span.start, next.span.end).map((word) => word.key) ?? [];
-		dispatch({ keys, startAt: performance.now() });
+		session.start(next, nextCount, keys, startAt ?? clock.monotonic());
 	};
 
-	/** On to the next pass; when the queue is spent, try the section runs. */
+	const press = (pressed: readonly string[], at: number) => {
+		const { before, after } = session.send(
+			pressed.map((key) => ({ type: 'key', key, at })),
+			context
+		);
+		if (isTyped(before) || !isTyped(after) || after.keys.length === 0) return;
+		const typed = session.get();
+		const owner = typed.pass && passages.get(typed.pass.task.id);
+		if (typed.pass === undefined || owner === undefined) return;
+		void recordFinishedPass({
+			db,
+			pass: typed.pass,
+			passage: owner,
+			count: typed.count,
+			results: after.results,
+			usualMs: pace,
+			settings,
+			notices,
+			onSaved: setSaved,
+		});
+	};
+
 	const proceed = () => {
 		if (pass === undefined || passage === undefined || summary === undefined) return;
 		const missed = results.map((result) => result.missed);
@@ -404,12 +460,16 @@ export const Session = ({
 				? undefined
 				: firstPass(
 						runsAfter(
-							next.more?.learnt ?? run.learnt,
+							next.more?.learned ?? run.learned,
 							(id) => passages.get(id)?.chunked
 						),
 						passages
 					));
-		const changes = { ...next.more, ranRuns: run.ranRuns || fromQueue === undefined };
+		const changes = {
+			...next.more,
+			passed: run.passed + 1,
+			ranRuns: run.ranRuns || fromQueue === undefined,
+		};
 		if (found === undefined) {
 			const ended = { ...run, ...changes, pass: undefined, queue: [] };
 			setRun(ended);
@@ -440,7 +500,7 @@ export const Session = ({
 			onClick={
 				action === 'hint'
 					? () => {
-							dispatch([{ type: 'hint', at: performance.now() }]);
+							session.send([{ type: 'hint', at: clock.monotonic() }], context);
 						}
 					: onEnter
 			}
@@ -449,22 +509,22 @@ export const Session = ({
 
 	return (
 		<main className="screen practice">
-			<header className="screen-header">
-				{stop}
-				<h1>{passage.title}</h1>
-				<span className="practice-left">
-					{t('session.left', { count: queue.length + 1 })}
-				</span>
-			</header>
-			{where(pass, chunked.chunks.length)}
-			<p className="practice-context">{contextBefore(chunked, start, passage.title)}</p>
+			<PassHeader
+				stop={stop}
+				pass={pass}
+				passage={passage}
+				passed={run.passed}
+				left={queue.length + 1}
+				typed={done}
+			/>
 			<div className="practice-stage">
 				<LetterCapture
-					inputRef={input}
+					inputRef={input.ref}
 					label={t('practice.capture')}
 					onKeys={(pressed, at) => {
-						if (!started || done) return;
-						dispatch(pressed.map((key) => ({ type: 'key', key, at })));
+						if (done) return;
+						if (!started) begin(pass, queue, {}, at);
+						press(pressed, at);
 					}}
 					onEnter={onEnter}
 				/>

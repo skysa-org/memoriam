@@ -39,7 +39,7 @@ const progressOf = (entries: Readonly<Record<number, ChunkProgress>>): Progress 
 	opaque: {},
 });
 
-const LEARNT: ChunkProgress = { level: MAX_LEVEL, due: '2026-10-14' };
+const LEARNED: ChunkProgress = { level: MAX_LEVEL, due: '2026-10-14' };
 
 describe('the passage the tests use', () => {
 	it('has sections of several chunks', () => {
@@ -84,23 +84,23 @@ describe('withRelearning', () => {
 });
 
 describe('linkAfter', () => {
-	it('joins a chunk to the one before, when that one is learnt', () => {
-		const task = linkAfter('a', PSALM, progressOf({ 0: LEARNT }), 1);
+	it('joins a chunk to the one before, when that one is learned', () => {
+		const task = linkAfter('a', PSALM, progressOf({ 0: LEARNED }), 1);
 		expect(task?.kind).toBe('link');
 		expect(task !== undefined && 'span' in task ? task.span.end : 0).toBe(PSALM.chunks[1]?.end);
 	});
 
-	it('is none when the one before is not learnt, or there is none in the section', () => {
+	it('is none when the one before is not learned, or there is none in the section', () => {
 		expect(linkAfter('a', PSALM, progressOf({ 0: { level: 3 } }), 1)).toBeUndefined();
 		expect(linkAfter('a', PSALM, progressOf({}), 0)).toBeUndefined();
-		expect(linkAfter('a', PSALM, progressOf({ 0: LEARNT }), FIRST_SECTION)).toBeUndefined();
+		expect(linkAfter('a', PSALM, progressOf({ 0: LEARNED }), FIRST_SECTION)).toBeUndefined();
 	});
 });
 
 describe('runsAfter', () => {
 	const chunkedOf = (id: string) => (id === 'a' ? PSALM : undefined);
 
-	it('runs through each section learnt in, to the last chunk learnt there', () => {
+	it('runs through each section learned in, to the last chunk learned there', () => {
 		const runs = runsAfter(
 			[
 				{ id: 'a', chunk: 1 },
@@ -152,7 +152,7 @@ describe('passAt', () => {
 		const relearn = passAt(
 			{ kind: 'relearn', id: 'a', chunk: 1, level: 3 },
 			PSALM,
-			progressOf({ 1: LEARNT })
+			progressOf({ 1: LEARNED })
 		);
 		expect(relearn?.level).toBe(3);
 		expect(relearn?.shown.filter((shown) => shown === 'placeholder').length).toBeGreaterThan(0);
@@ -162,7 +162,7 @@ describe('passAt', () => {
 		const review = passAt(
 			{ kind: 'review', id: 'a', chunk: 0 },
 			PSALM,
-			progressOf({ 0: LEARNT })
+			progressOf({ 0: LEARNED })
 		);
 		expect(review?.level).toBe(MAX_LEVEL);
 		expect(review?.shown.every((shown) => shown === 'bare')).toBe(true);

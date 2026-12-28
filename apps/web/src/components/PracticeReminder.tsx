@@ -1,19 +1,12 @@
 import { dailyCalendar, localDay } from '@memoriam/core';
 import { useId, useState } from 'react';
 
+import { saveFile } from '../framework/download.js';
 import { t } from '../i18n/t.js';
 import { Icon } from './Icon.js';
 
-/**
- * A daily practice reminder as a calendar file the user keeps
- * (docs/ARCHITECTURE.md#practice-reminder). The time is chosen here and the
- * file is built in the browser.
- */
-
+// docs/ARCHITECTURE.md#practice-reminder
 const FILENAME = 'memoriam-practice.ics';
-
-/** How long the file's address is kept for the browser to start reading it. */
-const DOWNLOAD_GRACE_MS = 60_000;
 
 const CLOCK = /^([01]\d|2[0-3]):([0-5]\d)(?::[0-5]\d)?$/u;
 
@@ -21,23 +14,6 @@ const clockOf = (value: string): Readonly<{ hour: number; minute: number }> | un
 	const match = CLOCK.exec(value);
 	if (match === null) return undefined;
 	return { hour: Number(match[1]), minute: Number(match[2]) };
-};
-
-const download = (text: string, filename: string): void => {
-	const url = URL.createObjectURL(new Blob([text], { type: 'text/calendar;charset=utf-8' }));
-	const link = document.createElement('a');
-	try {
-		link.setAttribute('href', url);
-		link.setAttribute('download', filename);
-		link.setAttribute('hidden', '');
-		document.body.append(link);
-		link.click();
-	} finally {
-		link.remove();
-		setTimeout(() => {
-			URL.revokeObjectURL(url);
-		}, DOWNLOAD_GRACE_MS);
-	}
 };
 
 export const PracticeReminder = () => {
@@ -71,7 +47,7 @@ export const PracticeReminder = () => {
 			setSaid(t('settings.reminder.invalid'));
 			return;
 		}
-		download(text, FILENAME);
+		saveFile(new Blob([text], { type: 'text/calendar;charset=utf-8' }), FILENAME);
 		setSaid(t('settings.reminder.downloaded', { name: FILENAME }));
 	};
 

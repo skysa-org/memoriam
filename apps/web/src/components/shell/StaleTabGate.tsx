@@ -1,5 +1,6 @@
-import { type ReactNode, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { type ReactNode, useState, useSyncExternalStore } from 'react';
 
+import { focusOnMount } from '../../framework/focus.js';
 import { t } from '../../i18n/t.js';
 import { subscribeTabState, tabState } from '../../store/staleTab.js';
 
@@ -27,16 +28,11 @@ export const StaleTabGate = ({
 	},
 }: {
 	children: ReactNode;
-	/** Injected for tests: jsdom has no navigation. */
 	reload?: () => void;
 }) => {
 	const state = useSyncExternalStore(subscribeTabState, tabState);
 	const [copying, setCopying] = useState(false);
 	const blocked = state === 'stale' && !copying;
-	const button = useRef<HTMLButtonElement>(null);
-	useEffect(() => {
-		if (blocked) button.current?.focus();
-	}, [blocked]);
 
 	return (
 		<>
@@ -63,7 +59,7 @@ export const StaleTabGate = ({
 						<h2 id="tab-notice-title">{t('shell.staleTab.title')}</h2>
 						<p id="tab-notice-text">{t('shell.staleTab.text')}</p>
 						<div className="tab-notice-actions">
-							<button ref={button} type="button" onClick={reload}>
+							<button ref={focusOnMount} type="button" onClick={reload}>
 								{t('common.reload')}
 							</button>
 							<button

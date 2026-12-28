@@ -10,7 +10,7 @@ import {
 } from '@skysa/client';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { askAgain, codeWasRefused } from '../src/sync/connectCode.js';
+import { askAgain, codeWasRefused, dropRefusedCode } from '../src/sync/connectCode.js';
 
 /**
  * The code an operator's gate asks for: what the app asks the policy about it
@@ -154,5 +154,17 @@ describe('a refused connect', () => {
 		expect(codeWasRefused(undefined)).toBe(false);
 		passFrom(0);
 		expect(codeWasRefused('not_allowed')).toBe(false);
+	});
+
+	it('lets the held code go when the refusal was about it, and keeps it otherwise', () => {
+		holdConnectCode('INVITE-7', 600);
+
+		dropRefusedCode(undefined);
+		dropRefusedCode({ outcome: 'refused', code: 'limit_reached' });
+		dropRefusedCode({ outcome: 'ok' });
+		expect(heldConnectCode()).toBe('INVITE-7');
+
+		dropRefusedCode({ outcome: 'refused', code: 'not_allowed', aboutCode: true });
+		expect(heldConnectCode()).toBeUndefined();
 	});
 });

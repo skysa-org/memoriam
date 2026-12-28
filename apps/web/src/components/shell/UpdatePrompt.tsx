@@ -1,11 +1,12 @@
 import { makeWay, updateChannel } from '@skysa/client';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useRegisterSW } from 'virtual:pwa-register/react';
 
+import { useTimeout } from '../../framework/time.js';
 import { t } from '../../i18n/t.js';
 import { syncScheduler } from '../../sync/runtime.js';
 
-/** How long Reload may go unanswered before the prompt says what else to do. */
+// docs/ARCHITECTURE.md#update-waits
 const SLOW_MS = 10_000;
 
 /**
@@ -21,7 +22,6 @@ export const UpdatePrompt = ({
 	beforeUpdate = () => makeWay(syncScheduler, updateChannel()),
 	slowAfter = SLOW_MS,
 }: Readonly<{
-	/** Injected: a test has no sync to pause and no other tab to tell. */
 	beforeUpdate?: () => Promise<void>;
 	slowAfter?: number;
 }>) => {
@@ -31,15 +31,9 @@ export const UpdatePrompt = ({
 	} = useRegisterSW();
 	const [updating, setUpdating] = useState<'no' | 'asked' | 'slow'>('no');
 
-	useEffect(() => {
-		if (updating !== 'asked') return undefined;
-		const timer = setTimeout(() => {
-			setUpdating('slow');
-		}, slowAfter);
-		return () => {
-			clearTimeout(timer);
-		};
-	}, [updating, slowAfter]);
+	useTimeout(updating === 'asked' ? slowAfter : undefined, () => {
+		setUpdating('slow');
+	});
 
 	if (!needRefresh) return null;
 

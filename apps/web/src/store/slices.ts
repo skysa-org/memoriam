@@ -1,45 +1,10 @@
 import { cell } from '@skysa/storage';
 
-/**
- * Work over a whole library, done on the main thread a slice at a time (#275):
- * search's index, and every file of an import or a pull read before the
- * transaction that writes them. Done in one piece, it was a second, or ten,
- * on a phone, in which nothing the user did was answered.
- */
+import { yieldToMain } from '../framework/clock.js';
 
-/**
- * How long a slice holds the thread, in milliseconds. A key pressed meanwhile
- * waits for at most one slice, where it waited for the whole of the work when
- * that was one piece.
- */
+// docs/ARCHITECTURE.md#work-in-slices
 const SLICE_MS = 8;
 
-/**
- * The thread handed back for a turn, so whatever is waiting — a key, a frame —
- * goes before the next slice. A message rather than `setTimeout(0)`, which
- * browsers hold back to 4 ms once timeouts have nested five deep: work of a
- * hundred slices would spend half as long again doing nothing.
- */
-const handBack = (): Promise<void> =>
-	new Promise((resolve) => {
-		const { port1, port2 } = new MessageChannel();
-		port1.addEventListener(
-			'message',
-			() => {
-				port1.close();
-				resolve();
-			},
-			{ once: true }
-		);
-		port1.start();
-		port2.postMessage(null);
-	});
-
-/**
- * The most items a slice takes, however fast they go: each slice copies the
- * items it may take, and copying all of those left, slice after slice, is
- * work that grows with the square of them.
- */
 const SLICE_ITEMS = 256;
 
 /**
@@ -60,6 +25,6 @@ export const eachInSlices = async <T>(
 		return performance.now() >= until;
 	});
 	if (next.current >= items.length) return;
-	await handBack();
+	await yieldToMain();
 	await eachInSlices(items, work, next.current);
 };

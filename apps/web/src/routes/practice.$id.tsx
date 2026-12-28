@@ -1,4 +1,4 @@
-import { isLearnt, localDay, planDay } from '@memoriam/core';
+import { isLearned, localDay, planDay } from '@memoriam/core';
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { useMemo, useState } from 'react';
 
@@ -15,13 +15,6 @@ import { recordBadges } from '../store/rewards.js';
 import { type Readied, readied } from '../store/schedule.js';
 import { type Settings, useSettings } from '../store/settings.js';
 
-/**
- * Practising one passage: what is due in it, then every part not yet learnt,
- * whatever the day's cap on new words (docs/ARCHITECTURE.md §5). Once it is
- * all learnt, it can be run through whole.
- */
-
-/** Its tasks, as the passage was when practice began. */
 const planned = (passage: Readied | undefined): Task[] => {
 	if (passage === undefined) return [];
 	const now = new Date();
@@ -30,7 +23,7 @@ const planned = (passage: Readied | undefined): Task[] => {
 	);
 };
 
-const Practise = ({
+const PassagePractice = ({
 	id,
 	title,
 	passage,
@@ -38,19 +31,17 @@ const Practise = ({
 }: Readonly<{ id: string; title: string; passage: Readied | undefined; settings: Settings }>) => {
 	const db = useDb();
 	const [tasks, setTasks] = useState<readonly Task[]>(() => planned(passage));
-	// A fresh session for each run through.
 	const [round, setRound] = useState(0);
 	const through = round > 0;
-	/** Every run of a run through the passage, and none with a miss. */
 	const perfect = (tally: Tally): boolean =>
 		through && tally.runs === tasks.length && tally.cleanRuns === tally.runs;
 	const chunks = passage?.chunked.chunks ?? [];
-	const allLearnt =
+	const allLearned =
 		passage !== undefined &&
 		chunks.length > 0 &&
-		chunks.every((chunk) => isLearnt(passage.progress.chunks.get(chunk.key)));
+		chunks.every((chunk) => isLearned(passage.progress.chunks.get(chunk.key)));
 	const message = (() => {
-		if (allLearnt) return t('practice.allLearnt');
+		if (allLearned) return t('practice.allLearned');
 		return chunks.length === 0 ? t('practice.nothing') : t('session.done');
 	})();
 
@@ -63,14 +54,14 @@ const Practise = ({
 				tally !== undefined &&
 				perfect(tally) &&
 				!settings.quiet && (
-					<p className="practice-learnt">
+					<p className="practice-learned">
 						<Icon name="check" />
 						{t('session.perfect')}
 					</p>
 				)
 			}
 		>
-			{allLearnt && (
+			{allLearned && (
 				<button
 					type="button"
 					className="button primary"
@@ -85,7 +76,7 @@ const Practise = ({
 			<Link
 				to="/passage/$id"
 				params={{ id }}
-				className={allLearnt ? 'button' : 'button primary'}
+				className={allLearned ? 'button' : 'button primary'}
 			>
 				{t('practice.back')}
 			</Link>
@@ -129,9 +120,8 @@ const Practice = () => {
 		return <main className="screen" aria-busy="true" />;
 	}
 	if (row === null) return <MissingPassage />;
-	// Keyed by passage, so going from one to another starts afresh.
 	return (
-		<Practise
+		<PassagePractice
 			key={row.id}
 			id={row.id}
 			title={row.title}

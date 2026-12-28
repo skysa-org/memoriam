@@ -8,31 +8,9 @@ import {
 import { type Chunk, type ChunkedPassage, chunkPassage, keyText } from './chunk.js';
 import type { PassageWord } from './text.js';
 
-/**
- * Progress carried across a change to a passage's words (docs/ARCHITECTURE.md
- * §3, "Writes").
- *
- * A chunk whose words are unchanged keeps its key, and so its progress, with
- * nothing to do. These are for the chunks whose words did change:
- *
- * - **An edit in the app** (`remapProgress`) has the old words to hand. A new
- *   chunk takes an old one's progress when it stands where that one stood —
- *   between the same unchanged chunks, in the same order — and shares at least
- *   60% of its words. Its misses go with the words they were for.
- * - **An edit elsewhere** (`fillGaps`) leaves only keys behind: a text editor,
- *   or a provider's web page, changed the words and not the frontmatter. Keys
- *   that match no chunk are paired with chunks that have no progress, in
- *   order, between the same unchanged chunks — but only where there are as
- *   many of one as of the other, so nothing is guessed.
- *
- * Whatever is not carried starts again, and its old entry is dropped on the
- * next write.
- */
-
-/** How much of a chunk's words must survive an edit for its progress to. */
+// docs/ARCHITECTURE.md#remap-pairing
 const KEEPS_PROGRESS = 0.6;
 
-/** Lowercase words, as a chunk's key reads them. */
 const wordsOf = (words: readonly Pick<PassageWord, 'text'>[]): string[] =>
 	words.map((word) => keyText([word]));
 
@@ -44,7 +22,6 @@ export const commonWords = (
 	a: readonly string[],
 	b: readonly string[]
 ): readonly (readonly [number, number])[] => {
-	// `table[i][j]` is how many words `a[i..]` and `b[j..]` share in order.
 	const table = Array.from({ length: a.length + 1 }, () =>
 		Array.from({ length: b.length + 1 }, () => 0)
 	);
@@ -53,8 +30,7 @@ export const commonWords = (
 		[...b.keys()].reverse().forEach((j) => {
 			const row = table[i];
 			if (row === undefined) return;
-			// A table this function made and fills, never handed out.
-			// eslint-disable-next-line functional/immutable-data -- see above
+			// eslint-disable-next-line functional/immutable-data -- a table this function made and fills, never handed out
 			row[j] =
 				a[i] === b[j]
 					? length(i + 1, j + 1) + 1
@@ -69,24 +45,14 @@ export const commonWords = (
 	return walk(0, 0);
 };
 
-/** What share of the longer of two lists of words they have in common. */
 const overlap = (shared: number, a: number, b: number): number =>
 	Math.max(a, b) === 0 ? 0 : shared / Math.max(a, b);
 
-/**
- * Old and new chunks parted by the chunks both have (their keys are the same),
- * as the runs between those: the chunks that changed, with where they stood.
- */
 interface Gap<Old, New> {
 	readonly before: readonly Old[];
 	readonly after: readonly New[];
 }
 
-/**
- * The gaps between the keys both lists have, in order. A key is an anchor only
- * where it stands in the same order in both: one moved across another is a
- * change, as anything else is.
- */
 const gapsBetween = <Old, New>(
 	old: readonly Old[],
 	now: readonly New[],
@@ -113,11 +79,6 @@ export interface NewChunk {
 	readonly words: readonly Pick<PassageWord, 'text'>[];
 }
 
-/**
- * Within one gap, the old chunk each new one takes its progress from, as many
- * as can be paired in order with enough words in common: the most pairs, and
- * of those the most words kept.
- */
 const pairInGap = (
 	gap: Gap<OldChunk, NewChunk>
 ): readonly (readonly [OldChunk, NewChunk, readonly (readonly [number, number])[]])[] => {
@@ -129,7 +90,6 @@ const pairInGap = (
 			return share >= KEEPS_PROGRESS ? { common, score: 1 + share } : undefined;
 		})
 	);
-	// The same order-keeping table as `commonWords`, over chunks this time.
 	const memo = new Map<string, number>();
 	const value = (i: number, j: number): number => {
 		if (i >= before.length || j >= after.length) return 0;
@@ -165,7 +125,6 @@ const pairInGap = (
 	return walk(0, 0);
 };
 
-/** Misses moved from the old words to the new: each with the word it was for. */
 const carriedMisses = (
 	misses: readonly number[] | undefined,
 	common: readonly (readonly [number, number])[],
@@ -185,7 +144,6 @@ const withMisses = (
 	return misses === undefined ? rest : { ...rest, misses };
 };
 
-/** Only what the chunks of `now` have, keyed by their keys; entries no chunk could read are kept. */
 const keptFor = (
 	now: readonly NewChunk[],
 	progress: Progress,
@@ -278,9 +236,7 @@ export const chunksWithWords = (passage: ChunkedPassage): NewChunk[] =>
 
 /** What an edit to a passage's words does to its `progress` block. */
 export type EditedProgress =
-	| Readonly<{ changed: false }>
-	/** `block` is `undefined` where nothing is left, and the key goes. */
-	| Readonly<{ changed: true; block: ProgressBlock | undefined }>;
+	Readonly<{ changed: false }> | Readonly<{ changed: true; block: ProgressBlock | undefined }>;
 
 /**
  * The `progress` block of a passage whose body was edited in the app from

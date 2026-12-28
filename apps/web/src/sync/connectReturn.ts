@@ -1,36 +1,22 @@
 import { ENTITLEMENT_CODES, type EntitlementCode } from '@skysa/protocol';
 import { cell } from '@skysa/storage';
 
-/**
- * The way back from connecting a storage account (docs/ARCHITECTURE.md §10,
- * "Connecting"). The server's callback sends the browser to the path the app
- * started from with the outcome in its query — `/?connect=ok` — and nothing in
- * the hash, which it never sees (`safeReturnTo` in the kit's server). Where the app
- * is lives in the hash, so the outcome is read out of the real query before the
- * router reads the address, the query is put back as it was without it, and the
- * app opens at Settings, where connecting began and where the outcome is shown.
- *
- * Read once and taken out, so a reload, or the back button, does not say it
- * again. It is held here until Settings has shown it.
- */
-
-/**
- * What the callback can redirect with: `Outcome` in the kit's server
- * (`@skysa/server`). `refused` is an operator's entitlement policy saying no,
- * with the kind of no it gave in `&code=` (`EntitlementCode`); a URL carries
- * no free text, so the policy's own reason is not among it.
- */
+// docs/ARCHITECTURE.md#connect-return
 const CONNECT_OUTCOMES = ['ok', 'denied', 'failed', 'partial', 'refused', 'expired'] as const;
 
 export type ConnectOutcome = (typeof CONNECT_OUTCOMES)[number];
 
 /** How a connect went, and for a refusal, the kind of no where the policy gave one. */
-export type Returned = Readonly<{ outcome: ConnectOutcome; code?: EntitlementCode }>;
+export type Returned = Readonly<{
+	outcome: ConnectOutcome;
+	code?: EntitlementCode;
+	/** A refusal decided, as the app loaded, to be about the code typed into the gate. */
+	aboutCode?: true;
+}>;
 
 const PARAM = 'connect';
 const CODE = 'code';
 
-/** Where the app opens once it has come back. */
 const SETTINGS_HASH = '#/settings';
 
 /**
@@ -67,7 +53,8 @@ export interface ConnectReturn {
 	 */
 	readonly take: (
 		location: Pick<Location, 'href'>,
-		history: Pick<History, 'replaceState'>
+		history: Pick<History, 'replaceState'>,
+		aboutCode?: (code: EntitlementCode | undefined) => boolean
 	) => void;
 	/** The outcome waiting to be shown, if any. */
 	readonly peek: () => Returned | undefined;
@@ -78,11 +65,16 @@ export interface ConnectReturn {
 export const createConnectReturn = (): ConnectReturn => {
 	const held = cell<Returned | undefined>(undefined);
 	return {
-		take: (location, history) => {
+		take: (location, history, aboutCode = () => false) => {
 			const read = readConnectReturn(location.href);
 			if (read === undefined) return;
 			history.replaceState(null, '', read.href);
-			if (read.returned !== undefined) held.current = read.returned;
+			const { returned } = read;
+			if (returned === undefined) return;
+			held.current =
+				returned.outcome === 'refused' && aboutCode(returned.code)
+					? { ...returned, aboutCode: true }
+					: returned;
 		},
 		peek: () => held.current,
 		forget: () => {

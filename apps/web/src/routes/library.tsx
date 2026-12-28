@@ -9,6 +9,7 @@ import { useNotices } from '../components/Notices.js';
 import { ErrorScreen } from '../components/shell/ErrorScreen.js';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog.js';
 import { NameDialog } from '../components/ui/NameDialog.js';
+import { WordShapes } from '../components/WordShapes.js';
 import { t } from '../i18n/t.js';
 import { SampleOffer } from '../sample/SampleOffer.js';
 import {
@@ -22,8 +23,6 @@ import type { NoteRecord } from '../store/db.js';
 import { useLibrary } from '../store/hooks.js';
 import { collectionName, type CollectionView } from '../store/library.js';
 import { useRewards } from '../store/rewards.js';
-
-/** Every passage, in its collection (docs/ARCHITECTURE.md §2). */
 
 const PassageList = ({
 	passages,
@@ -49,7 +48,6 @@ const PassageList = ({
 	</ul>
 );
 
-/** The dialog open over the list, if one is. */
 type Asking =
 	| Readonly<{ kind: 'create'; problem?: string }>
 	| Readonly<{ kind: 'rename'; collection: CollectionView; problem?: string }>
@@ -89,13 +87,11 @@ const Library = () => {
 			<ConflictsBanner />
 
 			{library.count === 0 && library.collections.length === 0 && (
-				<>
+				<div className="empty-state">
+					<WordShapes />
 					<p className="empty">{t('library.empty')}</p>
-					{/* `practice-actions` already stacks a button; the size budget has no room for a new rule. */}
-					<div className="practice-actions">
-						<SampleOffer screen="library" />
-					</div>
-				</>
+					<SampleOffer screen="library" />
+				</div>
 			)}
 
 			{library.unfiled.length > 0 && (

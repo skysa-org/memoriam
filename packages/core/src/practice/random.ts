@@ -1,10 +1,3 @@
-/**
- * Seeded random numbers (mulberry32), so a pass that hides words at random
- * hides the same ones again from the same seed: a pass can be replayed
- * exactly, and a test can say what it expects (docs/ARCHITECTURE.md §4).
- */
-
-/** One step: a number in [0, 1), and the state after it. */
 const step = (state: number): readonly [number, number] => {
 	const next = (state + 0x6d2b79f5) | 0;
 	const a = Math.imul(next ^ (next >>> 15), 1 | next);

@@ -9,8 +9,8 @@ a.icon-link {
 	flex: none;
 	align-items: center;
 	justify-content: center;
-	width: 2rem;
-	height: 2rem;
+	width: var(--control);
+	height: var(--control);
 	border-radius: var(--radius-s);
 	color: var(--muted);
 }
@@ -22,13 +22,18 @@ a.icon-link {
 	}
 }
 
+/* An arrow or a cross at the start of a line sits on its edge. */
+.screen-header > a.icon-link:first-child,
+.practice-bar > a.icon-link {
+	margin-inline-start: calc(-1 * var(--space-m));
+}
+
 .new-collection {
-	margin-block-start: var(--space-l);
-	padding-inline: var(--space-s);
+	margin-block-start: var(--space-xl);
 }
 
 .collection + .collection {
-	margin-block-start: var(--space-xl);
+	margin-block-start: var(--space-2xl);
 }
 
 .collection-header {
@@ -40,7 +45,7 @@ a.icon-link {
 
 .collection-name {
 	margin: 0;
-	font-size: var(--text-body);
+	font-size: var(--text-l);
 	font-weight: 600;
 }
 
@@ -53,14 +58,17 @@ a.icon-link {
 
 .collection-count {
 	flex: 1;
+	min-width: 0;
 	margin-inline-start: var(--space-xs);
+	overflow: hidden;
+	text-overflow: ellipsis;
 	color: var(--muted);
 	font-size: var(--text-m);
 	white-space: nowrap;
 }
 
 .collection > .collection-name {
-	margin-block-end: var(--space-xs);
+	margin-block-end: var(--space-m);
 }
 
 .collection .empty {
@@ -69,40 +77,52 @@ a.icon-link {
 	font-size: var(--text-m);
 }
 
+/* A card a passage, as many across as fit. */
 .passage-list {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+	gap: var(--space-m);
 	margin: 0;
 	padding: 0;
 	list-style: none;
-	border: 1px solid var(--border);
-	border-radius: var(--radius-m);
-	background: var(--surface-raised);
-	overflow: hidden;
-}
-
-.passage-list li + li {
-	border-block-start: 1px solid var(--border);
 }
 
 .passage-row {
 	display: flex;
 	flex-direction: column;
-	gap: var(--space-3xs);
-	padding: var(--space-m) var(--space-l);
+	gap: var(--space-2xs);
+	height: 100%;
+	padding: var(--space-l);
+	border: 1px solid var(--border);
+	border-radius: var(--radius-l);
+	background: var(--surface-raised);
+	box-shadow: var(--shadow-s);
 	color: var(--fg);
 	text-decoration: none;
 }
 
 @media (hover: hover) {
 	.passage-row:hover {
-		background: var(--hover-bg);
+		border-color: color-mix(in srgb, var(--brand) 45%, var(--border));
+		box-shadow: var(--shadow-l);
 	}
 }
 
 .passage-row-title {
-	font-weight: 500;
+	font-family: var(--font-text);
+	font-size: var(--text-xl);
+	font-weight: 600;
+	line-height: 1.3;
+	overflow-wrap: break-word;
 }
 
 .passage-row-reference {
 	color: var(--muted);
 	font-size: var(--text-m);
+}
+
+.passage-row .mastery {
+	max-width: none;
+	margin-block-start: auto;
+	padding-block-start: var(--space-m);
 }

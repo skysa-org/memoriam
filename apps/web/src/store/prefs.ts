@@ -1,11 +1,5 @@
 import type { MemoriamDatabase } from './db.js';
 
-/**
- * This device's settings. Small enough that a key/value table is the whole
- * story; every read returns a usable default so a fresh install needs no
- * seeding.
- */
-
 export const getPreference = async (
 	db: MemoriamDatabase,
 	key: string

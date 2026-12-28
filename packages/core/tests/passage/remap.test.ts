@@ -32,7 +32,7 @@ const body = (stanzas: readonly string[]): string => `${stanzas.join('\n\n')}\n`
 describe('remapProgress', () => {
 	const before = cut(body(STANZAS));
 	const keys = before.chunks.map((chunk) => chunk.key);
-	const learnt = progressOf(
+	const learned = progressOf(
 		keys.map((key, at) => [
 			key,
 			{ level: 5, reps: at + 1, misses: [0, 0, 1, 0, 0, 0, 0, 0, 0, 2] },
@@ -40,14 +40,14 @@ describe('remapProgress', () => {
 	);
 
 	it('keeps everything when the words did not change', () => {
-		expect(remapProgress(withWords(before), withWords(before), learnt)).toEqual(learnt);
+		expect(remapProgress(withWords(before), withWords(before), learned)).toEqual(learned);
 	});
 
 	it('carries a chunk’s progress across a word changed in it, misses with their words', () => {
 		const edited = cut(
 			body([STANZAS[0] ?? '', STANZAS[1]?.replace('darling', 'dear') ?? '', STANZAS[2] ?? ''])
 		);
-		const remapped = remapProgress(withWords(before), withWords(edited), learnt);
+		const remapped = remapProgress(withWords(before), withWords(edited), learned);
 		const changed = edited.chunks[1]?.key ?? '';
 		expect(changed).not.toBe(keys[1]);
 		expect([...remapped.chunks.keys()]).toEqual([keys[0], changed, keys[2]]);
@@ -67,7 +67,7 @@ describe('remapProgress', () => {
 				STANZAS[2] ?? '',
 			])
 		);
-		const remapped = remapProgress(withWords(before), withWords(edited), learnt);
+		const remapped = remapProgress(withWords(before), withWords(edited), learned);
 		expect([...remapped.chunks.keys()]).toEqual([keys[0], keys[2]]);
 	});
 
@@ -75,21 +75,21 @@ describe('remapProgress', () => {
 		const added = cut(
 			body([STANZAS[0] ?? '', 'A new stanza goes here.', STANZAS[1] ?? '', STANZAS[2] ?? ''])
 		);
-		const remapped = remapProgress(withWords(before), withWords(added), learnt);
+		const remapped = remapProgress(withWords(before), withWords(added), learned);
 		expect([...remapped.chunks.keys()]).toEqual(keys);
 		expect(remapped.chunks.get(keys[1] ?? '')?.reps).toBe(2);
 	});
 
-	it('pairs in order, so a chunk does not take a neighbour’s progress', () => {
+	it('pairs in order, so a chunk does not take a neighbor’s progress', () => {
 		const swapped = cut(body([STANZAS[1] ?? '', STANZAS[0] ?? '', STANZAS[2] ?? '']));
-		const remapped = remapProgress(withWords(before), withWords(swapped), learnt);
+		const remapped = remapProgress(withWords(before), withWords(swapped), learned);
 		// Both moved stanzas keep their own words, and so their own keys.
 		expect(remapped.chunks.get(keys[0] ?? '')?.reps).toBe(1);
 		expect(remapped.chunks.get(keys[1] ?? '')?.reps).toBe(2);
 	});
 
 	it('keeps entries no chunk could read', () => {
-		const odd: Progress = { ...learnt, opaque: { x: 'kept' } };
+		const odd: Progress = { ...learned, opaque: { x: 'kept' } };
 		expect(remapProgress(withWords(before), withWords(before), odd).opaque).toEqual({
 			x: 'kept',
 		});
@@ -103,7 +103,7 @@ describe('fillGaps', () => {
 	}));
 	const [a, b, c] = now.map((chunk) => chunk.key);
 
-	it('pairs a key no chunk has with the one chunk between the same neighbours', () => {
+	it('pairs a key no chunk has with the one chunk between the same neighbors', () => {
 		const progress = progressOf([
 			[a ?? '', { level: 5 }],
 			['stale01', { level: 3, misses: Array.from({ length: now[1]?.words ?? 0 }, () => 1) }],

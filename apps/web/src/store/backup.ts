@@ -10,21 +10,15 @@ import { rowsOf } from './rows.js';
 import { isLive } from './rowStates.js';
 
 /**
- * When to remind the user to export a backup (docs/ARCHITECTURE.md §8,
- * "Keeping data"). Unless it syncs, the library is only in this browser, which
- * may lose it: so once a week, if anything has changed since the last backup,
- * Today says so. "Not now" puts it off for a few days. A library that syncs is
- * kept in the user's own storage as well, and is not reminded.
+ * When the library was last exported from this device, in epoch milliseconds
+ * (docs/ARCHITECTURE.md#pwa).
  */
-
-/** When the library was last exported from this device, in epoch milliseconds. */
 export const EXPORTED_KEY = 'backup.exported';
 /** Until when the reminder is put off, in epoch milliseconds. */
 export const SNOOZED_KEY = 'backup.snoozed';
 
 /** How old the last backup may be before the user is reminded. */
 export const BACKUP_DAYS = 7;
-/** How long "Not now" puts the reminder off for. */
 const SNOOZE_DAYS = 3;
 
 const DAY_MS = 86_400_000;
@@ -41,10 +35,7 @@ export interface BackupState {
 }
 
 export type BackupReminder =
-	/** No backup has been made here. */
-	| Readonly<{ kind: 'never' }>
-	/** The last was this many days ago, and the library has changed since. */
-	| Readonly<{ kind: 'since'; days: number }>;
+	Readonly<{ kind: 'never' }> | Readonly<{ kind: 'since'; days: number }>;
 
 /** Whether to remind the user to back up, and how to say it; none if not. */
 export const backupReminder = (state: BackupState, now: number): BackupReminder | undefined => {
@@ -95,7 +86,6 @@ export const useBackupReminder = (now: Date = new Date()): BackupReminder | unde
 	const day = localDay(now);
 	const reminder = useLiveQuery(
 		async () => backupReminder(await backupState(db), Date.now()) ?? null,
-		// The day, so a page left open past midnight looks again.
 		[db, day]
 	);
 	return reminder;

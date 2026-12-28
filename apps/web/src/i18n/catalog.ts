@@ -1,27 +1,4 @@
-/**
- * What a catalog of the app's words is made of (docs/ARCHITECTURE.md §7,
- * "The app's words").
- *
- * Plain data, the shape a translation platform reads as JSON: a message is a
- * string, or one string per plural category when it counts something, and
- * messages are grouped in namespaces by the part of the app that says them. No
- * functions, so a translator never has to write code, and nothing compiled at
- * runtime, which the Content-Security-Policy would refuse (§9).
- *
- * - **Placeholders** are `{name}`, filled from the call's params: a number is
- *   written in the catalog's locale, a string as it is.
- * - **Plurals** are `{ one, other }`, or whichever of the CLDR categories the
- *   language has (https://cldr.unicode.org/index/cldr-spec/plural-rules),
- *   picked by `Intl.PluralRules` from the `count` param. `other` is always
- *   there. Each one is a whole sentence: English's "it" and "them", "was" and
- *   "were", are the translator's to choose, never the code's.
- * - **Rich text** is `<name>…</name>` around the words a tag wraps, rendered by
- *   `rich()` with a function per tag. Not nested.
- *
- * A namespace may not have a key named after a plural category, since an object
- * with `other` in it is a plural.
- */
-
+// docs/ARCHITECTURE.md#catalog-shape
 export const PLURAL_CATEGORIES = ['zero', 'one', 'two', 'few', 'many', 'other'] as const;
 
 export interface Plural {
@@ -72,7 +49,6 @@ export type Tags<S> = S extends `${string}<${infer Name}>${infer Rest}`
 
 export type ParamValue = string | number;
 
-/** What a message has to be given: its placeholders, and `count` for a plural. */
 type Params<M> = (M extends Plural ? Readonly<{ count: number }> : unknown) & {
 	readonly [N in Placeholders<Texts<M>>]: N extends 'count' ? number : ParamValue;
 };

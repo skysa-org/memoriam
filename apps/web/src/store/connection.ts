@@ -14,21 +14,9 @@ import { isLive } from './rowStates.js';
 import { connectionTables, writerTables } from './scopes.js';
 
 /**
- * Binding the library to a connection, and letting it go (docs/ARCHITECTURE.md
- * §10, "The web store").
- *
- * skysa-notes connects sources: each is a silo of its own, the device's own
- * pile is copied into the first, and one let go keeps only what it never sent.
- * Memoriam has one library, so a connection is where that library syncs to:
- * binding queues the whole of it for the remote, and unbinding cuts it loose,
- * every passage kept. Neither touches a passage's file.
- *
- * Each is one transaction over every table a writer uses, so a write is queued
- * wholly before or wholly after, and a store made for the connection (sync's)
- * checks the binding in its own transactions.
+ * The library is bound to a connection already: let that one go first
+ * (docs/ARCHITECTURE.md#sync).
  */
-
-/** The library is bound to a connection already: let that one go first. */
 export class AlreadyBoundError extends Error {
 	override readonly name = 'AlreadyBoundError';
 
@@ -50,14 +38,6 @@ export const boundConnection = async (
 	db: Pick<MemoriamDatabase, 'syncState'>
 ): Promise<SyncStateRecord | undefined> => (await db.syncState.toArray())[0];
 
-/**
- * How many times the library has been bound or let go, here. A sync or a
- * question to the server that began before the count moved is about a binding
- * that has gone, whatever connection is bound now — the same one again
- * included — and its answer is not acted on (the kit's scheduler, through
- * `bindings` in `sync/dexiePorts.ts`, and `sync/account.ts`). As skysa-notes
- * counts them.
- */
 const BINDINGS_KEY = 'sync.bindings';
 
 export const bindingCount = (db: Pick<MemoriamDatabase, 'prefs'>): PromiseExtended<number> =>
@@ -110,7 +90,6 @@ export const rememberAccount = (
 		return true;
 	});
 
-/** Cut loose from the remote: nothing it says about a file is true once the binding has gone. */
 const loose = ({
 	remoteId: _remoteId,
 	remoteVersion: _remoteVersion,
@@ -146,8 +125,6 @@ export const bindLibrary = (
 		await db.syncState.add(state);
 		await countBinding(db);
 
-		// Unbound, nothing was queued and nothing was buried (`store/queue.ts`):
-		// every row is a live one the remote has never seen, and owed.
 		const notes = (await rowsOf(db.notes, LOCAL_CONNECTION_ID).toArray()).filter(isLive);
 		const owed = notes.map((note) => ({ ...loose(note), dirty: 1 as const }));
 		await db.notes.bulkPut(owed);
