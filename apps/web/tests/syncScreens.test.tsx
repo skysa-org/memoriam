@@ -149,8 +149,11 @@ const holding = (outcome?: ConnectOutcome, code?: EntitlementCode, aboutCode?: t
 					...(code === undefined ? {} : { code }),
 					...(aboutCode === undefined ? {} : { aboutCode }),
 				};
-	return { peek: () => returned };
+	return { peek: () => returned, entering: () => false };
 };
+
+/** Sent back by the operator's page with a code to type (`?enter=code`). */
+const entering = () => ({ peek: () => undefined, entering: () => true });
 
 let database: MemoriamDatabase;
 
@@ -413,6 +416,36 @@ describe('the operator’s gate', () => {
 		expect(screen.getByRole('textbox', { name: 'Invite code' })).toBeTruthy();
 		expect(screen.queryByRole('button', { name: 'Connect Dropbox' })).toBeNull();
 		expect(screen.queryByRole('button', { name: 'Already have access?' })).toBeNull();
+		expect(screen.getByRole('button', { name: 'Cancel' })).toBeTruthy();
+	});
+
+	it('opens at the code’s field, focused, when the operator’s page sends the user back with a code', async () => {
+		const { client } = gated({ connectCode: { label: 'Invite code', required: true } });
+		showSettings({ client, scheduler: schedulerShowing(), connectReturn: entering() });
+
+		const field = await screen.findByRole('textbox', { name: 'Invite code' });
+		await waitFor(() => {
+			expect(document.activeElement).toBe(field);
+		});
+	});
+
+	it('opens the field for another code, focused, where one is held already', async () => {
+		const { client, checkConnectCode } = gated({
+			connectCode: { label: 'Invite code', required: true },
+		});
+		checkConnectCode.mockResolvedValue({ ok: true, value: { accepted: true, expiresIn: 600 } });
+		const user = userEvent.setup();
+		showSettings({ client, scheduler: schedulerShowing(), connectReturn: holding() });
+		await user.type(await screen.findByRole('textbox', { name: 'Invite code' }), 'INVITE-7');
+		await user.click(screen.getByRole('button', { name: 'Use code' }));
+		expect(await screen.findByText(/^Invite code accepted on this device until /)).toBeTruthy();
+		cleanup();
+
+		showSettings({ client, scheduler: schedulerShowing(), connectReturn: entering() });
+		const field = await screen.findByRole('textbox', { name: 'Invite code' });
+		await waitFor(() => {
+			expect(document.activeElement).toBe(field);
+		});
 		expect(screen.getByRole('button', { name: 'Cancel' })).toBeTruthy();
 	});
 
@@ -763,6 +796,22 @@ describe('connected', () => {
 			expect(leave).toHaveBeenCalled();
 		});
 		expect(startConnect).toHaveBeenCalledWith('dropbox', expect.any(String), '/', 'INVITE-7');
+	});
+
+	it('opens the code’s field beside Connect again, focused, when the operator’s page sends the user back with a code', async () => {
+		await bound();
+		const { client } = gated({ connectCode: { label: 'Invite code', required: true } });
+		showSettings({
+			client,
+			scheduler: schedulerShowing({ phase: 'attention', refusal: 'reauthorize_required' }),
+			connectReturn: entering(),
+		});
+
+		const field = await screen.findByRole('textbox', { name: 'Invite code' });
+		await waitFor(() => {
+			expect(document.activeElement).toBe(field);
+		});
+		expect(screen.queryByRole('button', { name: 'Connect again' })).toBeNull();
 	});
 
 	it('offers Connect again alone where the operator’s gate asks for no code', async () => {

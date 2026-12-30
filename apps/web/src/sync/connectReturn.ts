@@ -16,6 +16,7 @@ export type Returned = Readonly<{
 
 const PARAM = 'connect';
 const CODE = 'code';
+const ENTER = 'enter';
 
 const SETTINGS_HASH = '#/settings';
 
@@ -24,24 +25,29 @@ const SETTINGS_HASH = '#/settings';
  * Nothing for an address that carries none. One that carries something else
  * — a hand-typed `?connect=yes` — is taken out all the same, and says nothing;
  * so is a `code` that is not one of the policy's kinds, which leaves the
- * refusal said without one.
+ * refusal said without one. `?enter=code` is the operator's page sending the
+ * user back with a code to type (skysa-notes' `?enter=code`): it is taken out
+ * too, and Settings opens at the code's field.
  */
 export const readConnectReturn = (
 	href: string
-): Readonly<{ returned: Returned | undefined; href: string }> | undefined => {
+): Readonly<{ returned: Returned | undefined; enterCode?: true; href: string }> | undefined => {
 	const url = new URL(href);
-	if (!url.searchParams.has(PARAM)) return undefined;
+	const entering = url.searchParams.get(ENTER) === CODE;
+	if (!url.searchParams.has(PARAM) && !entering) return undefined;
 	const value = url.searchParams.get(PARAM);
 	const code = ENTITLEMENT_CODES.find((kind) => kind === url.searchParams.get(CODE));
 	const outcome = CONNECT_OUTCOMES.find((each) => each === value);
+	const taken = new Set([PARAM, CODE, ...(entering ? [ENTER] : [])]);
 	const rest = new URLSearchParams(
-		[...url.searchParams].filter(([key]) => key !== PARAM && key !== CODE)
+		[...url.searchParams].filter(([key]) => !taken.has(key))
 	).toString();
 	return {
 		returned:
 			outcome === undefined
 				? undefined
 				: { outcome, ...(outcome === 'refused' && code !== undefined ? { code } : {}) },
+		...(entering ? { enterCode: true as const } : {}),
 		href: `${url.origin}${url.pathname}${rest === '' ? '' : `?${rest}`}${SETTINGS_HASH}`,
 	};
 };
@@ -58,17 +64,21 @@ export interface ConnectReturn {
 	) => void;
 	/** The outcome waiting to be shown, if any. */
 	readonly peek: () => Returned | undefined;
+	/** Whether the address asked for the code's field, which Settings opens at. */
+	readonly entering: () => boolean;
 	/** It has been shown. */
 	readonly forget: () => void;
 }
 
 export const createConnectReturn = (): ConnectReturn => {
 	const held = cell<Returned | undefined>(undefined);
+	const enterCode = cell(false);
 	return {
 		take: (location, history, aboutCode = () => false) => {
 			const read = readConnectReturn(location.href);
 			if (read === undefined) return;
 			history.replaceState(null, '', read.href);
+			enterCode.current = read.enterCode === true;
 			const { returned } = read;
 			if (returned === undefined) return;
 			held.current =
@@ -77,8 +87,10 @@ export const createConnectReturn = (): ConnectReturn => {
 					: returned;
 		},
 		peek: () => held.current,
+		entering: () => enterCode.current,
 		forget: () => {
 			held.current = undefined;
+			enterCode.current = false;
 		},
 	};
 };

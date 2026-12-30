@@ -1468,6 +1468,8 @@ What is this app's:
   - The field and the buttons are never open together, as in skysa-notes: a connect sends the code held, never what is in the field.
     Each step moves the focus to what it opened.
   - Beside Connect again, where a bound library must be connected again, the field is offered and never in front of it ("Bound", below).
+  - The operator's page sends the user back with a code at `?enter=code`, as skysa-notes' does.
+    `main.tsx` takes it out of the address with the connect outcome (`sync/connectReturn.ts`, "The way back", below), and Settings opens at the code's field, focused, wherever it stands: in the gate, open to change a code already held, or beside Connect again.
   - A value the policy gave to hold in place of a typed code is never shown.
     It is asked about again as the app loads, hourly and at once after a refused connect, and let go of where the policy no longer takes it (`askAgain` in `sync/connectCode.ts`, as skysa-notes').
 - **The way back.** The server's callback sends the browser to the path the app started from, with the outcome in the query (`?connect=ok`).

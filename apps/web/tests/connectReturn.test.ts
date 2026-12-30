@@ -23,6 +23,27 @@ describe('reading the way back', () => {
 		});
 	});
 
+	it('takes the operator’s ask for the code’s field out of the query, and opens Settings at it', () => {
+		expect(readConnectReturn('https://app.example/?enter=code')).toEqual({
+			returned: undefined,
+			enterCode: true,
+			href: 'https://app.example/#/settings',
+		});
+		expect(readConnectReturn('https://app.example/?a=1&enter=code&connect=ok')).toEqual({
+			returned: { outcome: 'ok' },
+			enterCode: true,
+			href: 'https://app.example/?a=1#/settings',
+		});
+	});
+
+	it('leaves an address alone that asks for some other field', () => {
+		expect(readConnectReturn('https://app.example/?enter=passage')).toBeUndefined();
+		expect(readConnectReturn('https://app.example/?enter=passage&connect=ok')).toEqual({
+			returned: { outcome: 'ok' },
+			href: 'https://app.example/?enter=passage#/settings',
+		});
+	});
+
 	it('takes a refusal with the kind of no the policy gave, and the kind out of the query', () => {
 		expect(
 			readConnectReturn('https://app.example/?connect=refused&code=limit_reached&a=1')
@@ -63,6 +84,19 @@ describe('holding the outcome until it is shown', () => {
 		expect(held.peek()).toEqual({ outcome: 'partial' });
 		held.forget();
 		expect(held.peek()).toBeUndefined();
+	});
+
+	it('holds the ask for the code’s field until forgotten', () => {
+		const held = createConnectReturn();
+		const replaceState = vi.fn();
+
+		held.take({ href: 'https://app.example/?enter=code' }, { replaceState });
+
+		expect(replaceState).toHaveBeenCalledWith(null, '', 'https://app.example/#/settings');
+		expect(held.peek()).toBeUndefined();
+		expect(held.entering()).toBe(true);
+		held.forget();
+		expect(held.entering()).toBe(false);
 	});
 
 	it('touches nothing when there is nothing to take', () => {

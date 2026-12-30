@@ -160,21 +160,29 @@ const CodeLine = ({
 	</p>
 );
 
-/** The operator's gate in front of `children`, the connect buttons; the buttons as they are where there is none. */
+/**
+ * The operator's gate in front of `children`, the connect buttons; the buttons
+ * as they are where there is none. `enterCode` opens it at the code's field,
+ * focused, as the operator's page asked (`?enter=code`).
+ */
 export const SyncGate = ({
 	gate,
 	client,
+	enterCode = false,
 	children,
 }: Readonly<{
 	gate: ConnectGate | undefined;
 	client: Client;
+	enterCode?: boolean;
 	children: ReactNode;
 }>) => {
 	const asked = gate?.connectCode;
 	const until = useHeldUntil();
 	const [shown, setShown] = useState(false);
-	const [changing, setChanging] = useState(false);
-	const [focus, setFocus] = useState<FocusTo | undefined>(undefined);
+	const [changing, setChanging] = useState(() => enterCode && until !== undefined);
+	const [focus, setFocus] = useState<FocusTo | undefined>(() =>
+		enterCode ? { to: 'field' } : undefined
+	);
 	const { buttons: buttonsMove, opener: openerMove } = useStepFocus(focus);
 	if (gate === undefined) return children;
 	const held = asked !== undefined && until !== undefined;
@@ -263,19 +271,24 @@ export const SyncGate = ({
  * again comes first, so the line under it does not move it from under a
  * pointer as `/config` answers; where no code is asked for, or `/config` has
  * not answered, it is drawn alone, as the same button, so the focus stays.
+ * `enterCode` opens the field, focused, as the operator's page asked.
  */
 export const CodeBeside = ({
 	asked,
 	client,
+	enterCode = false,
 	children,
 }: Readonly<{
 	asked: ConnectGate['connectCode'];
 	client: Client;
+	enterCode?: boolean;
 	children: ReactNode;
 }>) => {
 	const until = useHeldUntil();
-	const [open, setOpen] = useState(false);
-	const [focus, setFocus] = useState<FocusTo | undefined>(undefined);
+	const [open, setOpen] = useState(enterCode);
+	const [focus, setFocus] = useState<FocusTo | undefined>(() =>
+		enterCode ? { to: 'field' } : undefined
+	);
 	const { buttons: buttonsMove, opener: openerMove } = useStepFocus(focus);
 	const ask = () => {
 		setOpen(true);
