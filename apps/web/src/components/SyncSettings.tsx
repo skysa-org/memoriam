@@ -244,7 +244,7 @@ const ConnectAgain = ({ connect, busy }: Readonly<{ connect: () => void; busy: b
 interface Props {
 	client?: Client;
 	scheduler?: Pick<SyncScheduler, 'status' | 'subscribe' | 'syncNow' | 'pause'>;
-	connectReturn?: Pick<ConnectReturn, 'peek'>;
+	connectReturn?: Pick<ConnectReturn, 'peek' | 'entering'>;
 	leave?: (url: string) => void;
 	now?: () => number;
 }
@@ -257,17 +257,19 @@ const Refused = ({
 	client,
 	connect,
 	busy,
+	enterCode,
 }: Readonly<{
 	reason: string | undefined;
 	config: Asked<InstanceConfig>;
 	client: Client;
 	connect: () => void;
 	busy: boolean;
+	enterCode: boolean;
 }>) => (
 	<>
 		{reason !== undefined && <p className="field-hint">{reason}</p>}
 		{config.kind !== 'asking' && (
-			<SyncGate gate={answer(config)?.connectGate} client={client}>
+			<SyncGate gate={answer(config)?.connectGate} client={client} enterCode={enterCode}>
 				<ConnectAgain connect={connect} busy={busy} />
 			</SyncGate>
 		)}
@@ -284,6 +286,7 @@ const Connected = ({
 	busy,
 	now,
 	tell,
+	enterCode,
 }: Readonly<{
 	bound: SyncStateRecord;
 	kind: ProviderKind;
@@ -294,6 +297,7 @@ const Connected = ({
 	busy: boolean;
 	now: number;
 	tell: (said: string) => void;
+	enterCode: boolean;
 }>) => {
 	const db = useDb();
 	const status = useSyncStatus(scheduler);
@@ -342,10 +346,15 @@ const Connected = ({
 						connect(kind);
 					}}
 					busy={busy}
+					enterCode={enterCode}
 				/>
 			)}
 			{reconnect && (
-				<CodeBeside asked={answer(config)?.connectGate?.connectCode} client={client}>
+				<CodeBeside
+					asked={answer(config)?.connectGate?.connectCode}
+					client={client}
+					enterCode={enterCode}
+				>
 					<ConnectAgain
 						connect={() => {
 							connect(kind);
@@ -486,6 +495,7 @@ export const SyncSettings = ({
 	const offer = offerOf(config);
 	const gate = answer(config)?.connectGate;
 	const [returned] = useState(() => connectReturn.peek());
+	const [enterCode] = useState(() => connectReturn.entering());
 	const codeRefused = returned?.aboutCode === true;
 	const [busy, setBusy] = useState<ProviderKind | undefined>(undefined);
 	const [said, setSaid] = useState<string | undefined>(undefined);
@@ -519,7 +529,7 @@ export const SyncSettings = ({
 			{bound === undefined ? null : bound === null || bound.provider === undefined ? (
 				<>
 					<p className="field-hint">{t('sync.settings.hint')}</p>
-					<SyncGate gate={gate} client={client}>
+					<SyncGate gate={gate} client={client} enterCode={enterCode}>
 						<Offered offer={offer} connect={connect} busy={busy} />
 					</SyncGate>
 				</>
@@ -534,6 +544,7 @@ export const SyncSettings = ({
 					busy={busy !== undefined}
 					now={now()}
 					tell={setSaid}
+					enterCode={enterCode}
 				/>
 			)}
 			{said !== undefined && (
