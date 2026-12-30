@@ -1,5 +1,12 @@
 # @memoriam/web
 
+## 0.2.1
+
+### Patch Changes
+
+- 6b50d7b: The operator's page can send you straight back to type your connect code: an address ending `?enter=code` opens Settings at the code's field, focused, instead of the top of the app.
+- @memoriam/core@0.2.1
+
 ## 0.2.0
 
 ### Minor Changes
