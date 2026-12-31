@@ -445,6 +445,8 @@ Taps on the chunk and on its buttons do not take the focus from it.
 - The value is emptied after each read, except while a keyboard is composing a word in it.
   Emptied then, the keyboard would put its word back.
 - Enter, or the keyboard's Next key, starts the next pass.
+- `?` asks for a hint during a pass (while not composing, not repeating, and without a modifier); space stays ignored, since users may type spaces between words.
+  Activating the Hint button by keyboard returns focus to the capture input.
 
 A pure reducer (`practice/typing.ts`) turns each character plus a time into the next state:
 - A correct first letter reveals the word.
@@ -799,8 +801,8 @@ The server is only ever asked for `/`, so the service worker's one fallback cove
 **Keyboard.** Commands are registered by the components that own them (`apps/web/src/commands/`), and the palette and the shortcuts read the same list.
 Shortcuts need a modifier, so they never collide with typing during practice.
 A command is registered again only when what the palette shows of it changes (its label, group, chord, or whether it can run), not for a new `run`, which most callers hand over on every render; the registered command calls the latest `run` (`useLatest`), so the palette is not told of a change on every render.
-- `Mod+K` opens the palette (`components/shell/CommandPalette.tsx`, ported from skysa-notes).
-  It is the only chord: the screens are a tap away in the bar, and the chords a browser keeps for itself (`Mod+N`, `Mod+T`) cannot be taken.
+- `Mod+K` opens the palette (`components/shell/CommandPalette.tsx`, ported from skysa-notes), and `Mod+S` saves while the passage editor is open.
+  Other screens are a tap away in the bar, and the chords a browser keeps for itself (`Mod+N`, `Mod+T`) cannot be taken.
 - `components/AppCommands.tsx` registers what can be done from anywhere: go to each screen, start today's practice, add a passage, export a backup.
   A passage's page adds practicing and editing that passage while it is open.
 
@@ -890,6 +892,7 @@ A passage is saved when the user says so, not as they type: it is practiced from
 - A paste that cleaning would change is held, and nothing is written into the field until the user picks a version; a paste that needs nothing goes in as the browser would put it.
 - A textarea's value has `\n` line endings and its selection offsets count in that value, so the paste is made `\n` too before it is spliced in.
 - The collection chosen is always one of the options, even one the editor was opened into that is not among the known collections, so what is shown is what will be saved.
+- While the text field is non-empty, the editor shows a live word and part count from `chunkPassage`, and registers `Mod+S` via `useCommand` to save (preventing the browser's Save dialog even when saving is disabled).
 
 <a id="window-queries"></a>
 **What the window is** (`components/ui/layout.ts`).

@@ -526,4 +526,61 @@ describe('hints, woken when they are due', () => {
 		expect(screen.getByText('A hint appeared: the word is Jesus.')).toBeTruthy();
 		expect(document.activeElement).toBe(hint);
 	});
+
+	it('triggers a hint on ?, ignores Space and modified or repeating ?, and shows the ? key cue', async () => {
+		const user = userEvent.setup();
+		await add('{ level: 4 }');
+		open('/session');
+
+		await screen.findByRole('button', { name: 'Start' });
+		// Before Start, ? does nothing.
+		await user.keyboard('?');
+		expect(screen.queryByText(OUTLINED)).toBeNull();
+
+		await user.click(screen.getByRole('button', { name: 'Start' }));
+		const hintButton = screen.getByRole('button', { name: 'Hint' });
+		expect(hintButton.querySelector('kbd.button-key')?.textContent).toBe('?');
+
+		const input = capture();
+		// Space, repeat, composing, and modified ? are ignored.
+		await user.keyboard(' ');
+		fireEvent.keyDown(input, { key: '?', repeat: true });
+		fireEvent.keyDown(input, { key: '?', ctrlKey: true });
+		fireEvent.keyDown(input, { key: '?', metaKey: true });
+		fireEvent.keyDown(input, { key: '?', altKey: true });
+		fireEvent.compositionStart(input);
+		fireEvent.keyDown(input, { key: '?' });
+		fireEvent.compositionEnd(input);
+		expect(screen.queryByText(OUTLINED)).toBeNull();
+
+		// Plain ? (with Shift, as typed on a keyboard) outlines then shows the word.
+		await user.keyboard('?');
+		expect(await screen.findByText(OUTLINED)).toBeTruthy();
+		await user.keyboard('?');
+		expect(await screen.findByText('A hint appeared: the word is Jesus.')).toBeTruthy();
+	});
+
+	it('returns focus to the capture input when Hint is activated from the keyboard', async () => {
+		const user = userEvent.setup();
+		await add('{ level: 4 }');
+		open('/session');
+
+		await user.click(await screen.findByRole('button', { name: 'Start' }));
+		const hintButton = screen.getByRole('button', { name: 'Hint' });
+		act(() => {
+			hintButton.focus();
+		});
+		expect(document.activeElement).toBe(hintButton);
+
+		await user.keyboard('{Enter}');
+		expect(await screen.findByText(OUTLINED)).toBeTruthy();
+		expect(document.activeElement).toBe(capture());
+
+		act(() => {
+			hintButton.focus();
+		});
+		await user.keyboard(' ');
+		expect(await screen.findByText('A hint appeared: the word is Jesus.')).toBeTruthy();
+		expect(document.activeElement).toBe(capture());
+	});
 });
