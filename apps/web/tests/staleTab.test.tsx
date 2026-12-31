@@ -5,6 +5,7 @@ import { describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import { NoticesProvider } from '../src/components/Notices.js';
 import { StaleTabGate } from '../src/components/shell/StaleTabGate.js';
+import { ConfirmDialog } from '../src/components/ui/ConfirmDialog.js';
 import { createDatabase, type MemoriamDatabase, watchTab } from '../src/store/db.js';
 import { beforeClosing } from '../src/store/heldEdits.js';
 import {
@@ -264,6 +265,38 @@ describe('a tab whose database a newer build has asked for', { shuffle: false },
 
 		await user.click(button);
 		expect(reload).toHaveBeenCalledTimes(1);
+	});
+
+	it('puts its notice over a dialog that was open, and the dialog out of reach', async () => {
+		const confirm = vi.fn();
+		const db = await thisTab();
+		render(
+			<StaleTabGate>
+				<ConfirmDialog
+					title="Delete “Psalm 23”?"
+					confirmLabel="Delete"
+					tone="danger"
+					onConfirm={confirm}
+					onCancel={() => undefined}
+				>
+					It goes for good.
+				</ConfirmDialog>
+			</StaleTabGate>
+		);
+		await act(async () => {
+			await newerBuild(db.name).open();
+		});
+
+		const dialog = document.querySelector('.modal-backdrop');
+		const notice = document.querySelector('.tab-notice-backdrop');
+		expect(dialog?.closest('[inert]')).not.toBeNull();
+		expect(
+			dialog !== null &&
+				notice !== null &&
+				dialog.compareDocumentPosition(notice) & Node.DOCUMENT_POSITION_FOLLOWING
+		).toBeTruthy();
+		expect(screen.getByRole('alertdialog', { name: 'This tab is out of date' })).toBeTruthy();
+		expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Reload' }));
 	});
 
 	it('can be put aside to copy text out, and goes on saying it cannot save', async () => {

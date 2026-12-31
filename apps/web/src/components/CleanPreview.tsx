@@ -1,11 +1,11 @@
 import { useId } from 'react';
-import { createPortal } from 'react-dom';
 
 import { useSuspendShortcuts } from '../commands/context.js';
 import { focusOnMount } from '../framework/focus.js';
 import { useModal } from '../framework/modal.js';
 import { t } from '../i18n/t.js';
 import { Icon } from './Icon.js';
+import { InModalHost } from './ui/modalHost.js';
 
 /**
  * The text before and after cleaning, and the choice to use either
@@ -35,67 +35,70 @@ export const CleanPreview = ({ offer, onChoose }: CleanPreviewProps) => {
 		onlyIfLost: true,
 	});
 
-	return createPortal(
-		<div className="modal-backdrop" role="presentation" {...backdropProps}>
-			<div
-				ref={dialogRef}
-				className="modal"
-				role={discard ? 'alertdialog' : 'dialog'}
-				aria-modal="true"
-				aria-labelledby={titleId}
-				aria-describedby={discard ? undefined : textId}
-			>
-				<div className="modal-head">
-					<h2 id={titleId}>{title}</h2>
-					<button
-						type="button"
-						className="icon modal-close"
-						aria-label={t('common.close')}
-						title={t('common.close')}
-						onClick={onCancel}
-					>
-						<Icon name="close" />
-					</button>
-				</div>
-				<div className="modal-body">
-					{!discard && <p id={textId}>{t('passage.editor.clean.text')}</p>}
-					{offer !== undefined &&
-						(['before', 'after'] as const).map((version) => (
-							<label className="field-row" key={version}>
-								{t(`passage.editor.clean.${version}`)}
-								<textarea
-									ref={version === 'after' ? focusOnMount : undefined}
-									className="field passage-field"
-									readOnly
-									rows={3}
-									value={offer[version]}
-								/>
-							</label>
-						))}
-				</div>
-				<div className="modal-actions">
-					<button
-						ref={discard ? focusOnMount : undefined}
-						type="button"
-						className="button"
-						onClick={onCancel}
-					>
-						{t(`${message}.cancel`)}
-					</button>
-					<button
-						type="button"
-						className={
-							discard ? 'button danger modal-confirm' : 'button primary modal-confirm'
-						}
-						onClick={() => {
-							onChoose(true);
-						}}
-					>
-						{t(`${message}.confirm`)}
-					</button>
+	return (
+		<InModalHost>
+			<div className="modal-backdrop" role="presentation" {...backdropProps}>
+				<div
+					ref={dialogRef}
+					className="modal"
+					role={discard ? 'alertdialog' : 'dialog'}
+					aria-modal="true"
+					aria-labelledby={titleId}
+					aria-describedby={discard ? undefined : textId}
+				>
+					<div className="modal-head">
+						<h2 id={titleId}>{title}</h2>
+						<button
+							type="button"
+							className="icon modal-close"
+							aria-label={t('common.close')}
+							title={t('common.close')}
+							onClick={onCancel}
+						>
+							<Icon name="close" />
+						</button>
+					</div>
+					<div className="modal-body">
+						{!discard && <p id={textId}>{t('passage.editor.clean.text')}</p>}
+						{offer !== undefined &&
+							(['before', 'after'] as const).map((version) => (
+								<label className="field-row" key={version}>
+									{t(`passage.editor.clean.${version}`)}
+									<textarea
+										ref={version === 'after' ? focusOnMount : undefined}
+										className="field passage-field"
+										readOnly
+										rows={3}
+										value={offer[version]}
+									/>
+								</label>
+							))}
+					</div>
+					<div className="modal-actions">
+						<button
+							ref={discard ? focusOnMount : undefined}
+							type="button"
+							className="button"
+							onClick={onCancel}
+						>
+							{t(`${message}.cancel`)}
+						</button>
+						<button
+							type="button"
+							className={
+								discard
+									? 'button danger modal-confirm'
+									: 'button primary modal-confirm'
+							}
+							onClick={() => {
+								onChoose(true);
+							}}
+						>
+							{t(`${message}.confirm`)}
+						</button>
+					</div>
 				</div>
 			</div>
-		</div>,
-		document.body
+		</InModalHost>
 	);
 };

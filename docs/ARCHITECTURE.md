@@ -878,6 +878,7 @@ The notices are held above the screens, because the screen a delete was made on 
   It is over the bottom of the screen, above the bar of screens on a phone, and so clear of the install banner at the top. During practice on a phone, where the bottom holds the practice controls and the keyboard, it moves to the top, the update prompt first.
   The stale-tab gate's notices (waiting on another tab, and the bar that says this one cannot save) are drawn into the same column, at its end, by `InOverlays` (`components/overlaySlot.tsx`), though the gate sits outside the layout; only where there is no column, the layout having failed, are they fixed on their own.
   The column and the wrappers in it let a press in their gaps through to the page; only the notices themselves take one.
+- A dialog drawn over everything (`ConfirmDialog`, `NameDialog`, the clean-paste preview) is put in the stale-tab gate's own host (`ModalHost`, `components/ui/modalHost.tsx`), inside what the gate makes inert, rather than on the page's body. A dialog open as the tab goes out of date is then out of reach with the rest of the app, and the gate's notice, drawn after it at the same layer, is over it, so nothing can be asked of a database that is closed.
 
 <a id="screen-boundaries"></a>
 **Errors and boundaries** (`routes/__root.tsx`, `routes/index.tsx`, `components/shell/`, pinned in `apps/web/tests/errorScreen.test.tsx`).

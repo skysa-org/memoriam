@@ -1,9 +1,10 @@
-import { type ReactNode, useState, useSyncExternalStore } from 'react';
+import { type ReactNode, useCallback, useState, useSyncExternalStore } from 'react';
 
 import { focusOnMount } from '../../framework/focus.js';
 import { t } from '../../i18n/t.js';
 import { subscribeTabState, tabState } from '../../store/staleTab.js';
 import { InOverlays } from '../overlaySlot.js';
+import { ModalHost } from '../ui/modalHost.js';
 
 /**
  * The app, and in front of it the two things `store/staleTab.ts` can have to
@@ -33,12 +34,22 @@ export const StaleTabGate = ({
 }) => {
 	const state = useSyncExternalStore(subscribeTabState, tabState);
 	const [copying, setCopying] = useState(false);
+	const [dialogs] = useState(() => document.createElement('div'));
+	const holdDialogs = useCallback(
+		(gate: HTMLElement | null) => {
+			gate?.append(dialogs);
+			return () => {
+				dialogs.remove();
+			};
+		},
+		[dialogs]
+	);
 	const blocked = state === 'stale' && !copying;
 
 	return (
 		<>
-			<div className="tab-gate" inert={blocked}>
-				{children}
+			<div ref={holdDialogs} className="tab-gate" inert={blocked}>
+				<ModalHost value={dialogs}>{children}</ModalHost>
 			</div>
 			{state === 'stale' && copying && (
 				<InOverlays>
