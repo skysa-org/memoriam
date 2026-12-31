@@ -8,245 +8,245 @@
 // You should NOT make any changes in this file as it will be overwritten.
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
-import { Route as rootRouteImport } from './routes/__root';
-import { Route as IndexRouteImport } from './routes/index';
-import { Route as ConflictsRouteImport } from './routes/conflicts';
-import { Route as LibraryRouteImport } from './routes/library';
-import { Route as NewRouteImport } from './routes/new';
-import { Route as SessionRouteImport } from './routes/session';
-import { Route as SettingsRouteImport } from './routes/settings';
-import { Route as StatsRouteImport } from './routes/stats';
-import { Route as EditIdRouteImport } from './routes/edit.$id';
-import { Route as PassageIdRouteImport } from './routes/passage.$id';
-import { Route as PracticeIdRouteImport } from './routes/practice.$id';
+import { Route as rootRouteImport } from './routes/__root'
+import { Route as IndexRouteImport } from './routes/index'
+import { Route as ConflictsRouteImport } from './routes/conflicts'
+import { Route as LibraryRouteImport } from './routes/library'
+import { Route as NewRouteImport } from './routes/new'
+import { Route as SessionRouteImport } from './routes/session'
+import { Route as SettingsRouteImport } from './routes/settings'
+import { Route as StatsRouteImport } from './routes/stats'
+import { Route as EditIdRouteImport } from './routes/edit.$id'
+import { Route as PassageIdRouteImport } from './routes/passage.$id'
+import { Route as PracticeIdRouteImport } from './routes/practice.$id'
 
 const IndexRoute = IndexRouteImport.update({
-	id: '/',
-	path: '/',
-	getParentRoute: () => rootRouteImport,
-} as any);
+  id: '/',
+  path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ConflictsRoute = ConflictsRouteImport.update({
-	id: '/conflicts',
-	path: '/conflicts',
-	getParentRoute: () => rootRouteImport,
-} as any);
+  id: '/conflicts',
+  path: '/conflicts',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const LibraryRoute = LibraryRouteImport.update({
-	id: '/library',
-	path: '/library',
-	getParentRoute: () => rootRouteImport,
-} as any);
+  id: '/library',
+  path: '/library',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const NewRoute = NewRouteImport.update({
-	id: '/new',
-	path: '/new',
-	getParentRoute: () => rootRouteImport,
-} as any);
+  id: '/new',
+  path: '/new',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SessionRoute = SessionRouteImport.update({
-	id: '/session',
-	path: '/session',
-	getParentRoute: () => rootRouteImport,
-} as any);
+  id: '/session',
+  path: '/session',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SettingsRoute = SettingsRouteImport.update({
-	id: '/settings',
-	path: '/settings',
-	getParentRoute: () => rootRouteImport,
-} as any);
+  id: '/settings',
+  path: '/settings',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const StatsRoute = StatsRouteImport.update({
-	id: '/stats',
-	path: '/stats',
-	getParentRoute: () => rootRouteImport,
-} as any);
+  id: '/stats',
+  path: '/stats',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const EditIdRoute = EditIdRouteImport.update({
-	id: '/edit/$id',
-	path: '/edit/$id',
-	getParentRoute: () => rootRouteImport,
-} as any);
+  id: '/edit/$id',
+  path: '/edit/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PassageIdRoute = PassageIdRouteImport.update({
-	id: '/passage/$id',
-	path: '/passage/$id',
-	getParentRoute: () => rootRouteImport,
-} as any);
+  id: '/passage/$id',
+  path: '/passage/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PracticeIdRoute = PracticeIdRouteImport.update({
-	id: '/practice/$id',
-	path: '/practice/$id',
-	getParentRoute: () => rootRouteImport,
-} as any);
+  id: '/practice/$id',
+  path: '/practice/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
-	'/': typeof IndexRoute;
-	'/conflicts': typeof ConflictsRoute;
-	'/library': typeof LibraryRoute;
-	'/new': typeof NewRoute;
-	'/session': typeof SessionRoute;
-	'/settings': typeof SettingsRoute;
-	'/stats': typeof StatsRoute;
-	'/edit/$id': typeof EditIdRoute;
-	'/passage/$id': typeof PassageIdRoute;
-	'/practice/$id': typeof PracticeIdRoute;
+  '/': typeof IndexRoute
+  '/conflicts': typeof ConflictsRoute
+  '/library': typeof LibraryRoute
+  '/new': typeof NewRoute
+  '/session': typeof SessionRoute
+  '/settings': typeof SettingsRoute
+  '/stats': typeof StatsRoute
+  '/edit/$id': typeof EditIdRoute
+  '/passage/$id': typeof PassageIdRoute
+  '/practice/$id': typeof PracticeIdRoute
 }
 export interface FileRoutesByTo {
-	'/': typeof IndexRoute;
-	'/conflicts': typeof ConflictsRoute;
-	'/library': typeof LibraryRoute;
-	'/new': typeof NewRoute;
-	'/session': typeof SessionRoute;
-	'/settings': typeof SettingsRoute;
-	'/stats': typeof StatsRoute;
-	'/edit/$id': typeof EditIdRoute;
-	'/passage/$id': typeof PassageIdRoute;
-	'/practice/$id': typeof PracticeIdRoute;
+  '/': typeof IndexRoute
+  '/conflicts': typeof ConflictsRoute
+  '/library': typeof LibraryRoute
+  '/new': typeof NewRoute
+  '/session': typeof SessionRoute
+  '/settings': typeof SettingsRoute
+  '/stats': typeof StatsRoute
+  '/edit/$id': typeof EditIdRoute
+  '/passage/$id': typeof PassageIdRoute
+  '/practice/$id': typeof PracticeIdRoute
 }
 export interface FileRoutesById {
-	__root__: typeof rootRouteImport;
-	'/': typeof IndexRoute;
-	'/conflicts': typeof ConflictsRoute;
-	'/library': typeof LibraryRoute;
-	'/new': typeof NewRoute;
-	'/session': typeof SessionRoute;
-	'/settings': typeof SettingsRoute;
-	'/stats': typeof StatsRoute;
-	'/edit/$id': typeof EditIdRoute;
-	'/passage/$id': typeof PassageIdRoute;
-	'/practice/$id': typeof PracticeIdRoute;
+  __root__: typeof rootRouteImport
+  '/': typeof IndexRoute
+  '/conflicts': typeof ConflictsRoute
+  '/library': typeof LibraryRoute
+  '/new': typeof NewRoute
+  '/session': typeof SessionRoute
+  '/settings': typeof SettingsRoute
+  '/stats': typeof StatsRoute
+  '/edit/$id': typeof EditIdRoute
+  '/passage/$id': typeof PassageIdRoute
+  '/practice/$id': typeof PracticeIdRoute
 }
 export interface FileRouteTypes {
-	fileRoutesByFullPath: FileRoutesByFullPath;
-	fullPaths:
-		| '/'
-		| '/conflicts'
-		| '/library'
-		| '/new'
-		| '/session'
-		| '/settings'
-		| '/stats'
-		| '/edit/$id'
-		| '/passage/$id'
-		| '/practice/$id';
-	fileRoutesByTo: FileRoutesByTo;
-	to:
-		| '/'
-		| '/conflicts'
-		| '/library'
-		| '/new'
-		| '/session'
-		| '/settings'
-		| '/stats'
-		| '/edit/$id'
-		| '/passage/$id'
-		| '/practice/$id';
-	id:
-		| '__root__'
-		| '/'
-		| '/conflicts'
-		| '/library'
-		| '/new'
-		| '/session'
-		| '/settings'
-		| '/stats'
-		| '/edit/$id'
-		| '/passage/$id'
-		| '/practice/$id';
-	fileRoutesById: FileRoutesById;
+  fileRoutesByFullPath: FileRoutesByFullPath
+  fullPaths:
+    | '/'
+    | '/conflicts'
+    | '/library'
+    | '/new'
+    | '/session'
+    | '/settings'
+    | '/stats'
+    | '/edit/$id'
+    | '/passage/$id'
+    | '/practice/$id'
+  fileRoutesByTo: FileRoutesByTo
+  to:
+    | '/'
+    | '/conflicts'
+    | '/library'
+    | '/new'
+    | '/session'
+    | '/settings'
+    | '/stats'
+    | '/edit/$id'
+    | '/passage/$id'
+    | '/practice/$id'
+  id:
+    | '__root__'
+    | '/'
+    | '/conflicts'
+    | '/library'
+    | '/new'
+    | '/session'
+    | '/settings'
+    | '/stats'
+    | '/edit/$id'
+    | '/passage/$id'
+    | '/practice/$id'
+  fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
-	IndexRoute: typeof IndexRoute;
-	ConflictsRoute: typeof ConflictsRoute;
-	LibraryRoute: typeof LibraryRoute;
-	NewRoute: typeof NewRoute;
-	SessionRoute: typeof SessionRoute;
-	SettingsRoute: typeof SettingsRoute;
-	StatsRoute: typeof StatsRoute;
-	EditIdRoute: typeof EditIdRoute;
-	PassageIdRoute: typeof PassageIdRoute;
-	PracticeIdRoute: typeof PracticeIdRoute;
+  IndexRoute: typeof IndexRoute
+  ConflictsRoute: typeof ConflictsRoute
+  LibraryRoute: typeof LibraryRoute
+  NewRoute: typeof NewRoute
+  SessionRoute: typeof SessionRoute
+  SettingsRoute: typeof SettingsRoute
+  StatsRoute: typeof StatsRoute
+  EditIdRoute: typeof EditIdRoute
+  PassageIdRoute: typeof PassageIdRoute
+  PracticeIdRoute: typeof PracticeIdRoute
 }
 
 declare module '@tanstack/react-router' {
-	interface FileRoutesByPath {
-		'/': {
-			id: '/';
-			path: '/';
-			fullPath: '/';
-			preLoaderRoute: typeof IndexRouteImport;
-			parentRoute: typeof rootRouteImport;
-		};
-		'/conflicts': {
-			id: '/conflicts';
-			path: '/conflicts';
-			fullPath: '/conflicts';
-			preLoaderRoute: typeof ConflictsRouteImport;
-			parentRoute: typeof rootRouteImport;
-		};
-		'/library': {
-			id: '/library';
-			path: '/library';
-			fullPath: '/library';
-			preLoaderRoute: typeof LibraryRouteImport;
-			parentRoute: typeof rootRouteImport;
-		};
-		'/new': {
-			id: '/new';
-			path: '/new';
-			fullPath: '/new';
-			preLoaderRoute: typeof NewRouteImport;
-			parentRoute: typeof rootRouteImport;
-		};
-		'/session': {
-			id: '/session';
-			path: '/session';
-			fullPath: '/session';
-			preLoaderRoute: typeof SessionRouteImport;
-			parentRoute: typeof rootRouteImport;
-		};
-		'/settings': {
-			id: '/settings';
-			path: '/settings';
-			fullPath: '/settings';
-			preLoaderRoute: typeof SettingsRouteImport;
-			parentRoute: typeof rootRouteImport;
-		};
-		'/stats': {
-			id: '/stats';
-			path: '/stats';
-			fullPath: '/stats';
-			preLoaderRoute: typeof StatsRouteImport;
-			parentRoute: typeof rootRouteImport;
-		};
-		'/edit/$id': {
-			id: '/edit/$id';
-			path: '/edit/$id';
-			fullPath: '/edit/$id';
-			preLoaderRoute: typeof EditIdRouteImport;
-			parentRoute: typeof rootRouteImport;
-		};
-		'/passage/$id': {
-			id: '/passage/$id';
-			path: '/passage/$id';
-			fullPath: '/passage/$id';
-			preLoaderRoute: typeof PassageIdRouteImport;
-			parentRoute: typeof rootRouteImport;
-		};
-		'/practice/$id': {
-			id: '/practice/$id';
-			path: '/practice/$id';
-			fullPath: '/practice/$id';
-			preLoaderRoute: typeof PracticeIdRouteImport;
-			parentRoute: typeof rootRouteImport;
-		};
-	}
+  interface FileRoutesByPath {
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/conflicts': {
+      id: '/conflicts'
+      path: '/conflicts'
+      fullPath: '/conflicts'
+      preLoaderRoute: typeof ConflictsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/library': {
+      id: '/library'
+      path: '/library'
+      fullPath: '/library'
+      preLoaderRoute: typeof LibraryRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/new': {
+      id: '/new'
+      path: '/new'
+      fullPath: '/new'
+      preLoaderRoute: typeof NewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/session': {
+      id: '/session'
+      path: '/session'
+      fullPath: '/session'
+      preLoaderRoute: typeof SessionRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/settings': {
+      id: '/settings'
+      path: '/settings'
+      fullPath: '/settings'
+      preLoaderRoute: typeof SettingsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/stats': {
+      id: '/stats'
+      path: '/stats'
+      fullPath: '/stats'
+      preLoaderRoute: typeof StatsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/edit/$id': {
+      id: '/edit/$id'
+      path: '/edit/$id'
+      fullPath: '/edit/$id'
+      preLoaderRoute: typeof EditIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/passage/$id': {
+      id: '/passage/$id'
+      path: '/passage/$id'
+      fullPath: '/passage/$id'
+      preLoaderRoute: typeof PassageIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/practice/$id': {
+      id: '/practice/$id'
+      path: '/practice/$id'
+      fullPath: '/practice/$id'
+      preLoaderRoute: typeof PracticeIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+  }
 }
 
 const rootRouteChildren: RootRouteChildren = {
-	IndexRoute: IndexRoute,
-	ConflictsRoute: ConflictsRoute,
-	LibraryRoute: LibraryRoute,
-	NewRoute: NewRoute,
-	SessionRoute: SessionRoute,
-	SettingsRoute: SettingsRoute,
-	StatsRoute: StatsRoute,
-	EditIdRoute: EditIdRoute,
-	PassageIdRoute: PassageIdRoute,
-	PracticeIdRoute: PracticeIdRoute,
-};
+  IndexRoute: IndexRoute,
+  ConflictsRoute: ConflictsRoute,
+  LibraryRoute: LibraryRoute,
+  NewRoute: NewRoute,
+  SessionRoute: SessionRoute,
+  SettingsRoute: SettingsRoute,
+  StatsRoute: StatsRoute,
+  EditIdRoute: EditIdRoute,
+  PassageIdRoute: PassageIdRoute,
+  PracticeIdRoute: PracticeIdRoute,
+}
 export const routeTree = rootRouteImport
-	._addFileChildren(rootRouteChildren)
-	._addFileTypes<FileRouteTypes>();
+  ._addFileChildren(rootRouteChildren)
+  ._addFileTypes<FileRouteTypes>()
