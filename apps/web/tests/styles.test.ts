@@ -74,12 +74,19 @@ describe('the stylesheet', () => {
 	// The components say which by an attribute, and a browser is as quiet about a
 	// selector nothing matches as about a variable nobody declared.
 	it.each([
+		".toast[data-toast-tone='success']",
+		".toast[data-toast-tone='warning']",
 		".toast[data-toast-tone='error']",
 		...[1, 2, 3].map((heat) => `.passage-missed[data-heat='${String(heat)}']`),
 		...[1, 2, 3, 4].map((level) => `.heatmap-cell[data-level='${String(level)}']`),
 		'.heatmap-cell[data-kept]',
 	])('draws %s', (selector) => {
 		expect(withoutComments(allStyles())).toContain(selector);
+	});
+
+	it('gives .button.danger a danger border tint', () => {
+		const danger = buttonDeclarations('.button.danger');
+		expect(danger).toContain('border-color: color-mix(in srgb, var(--bad) 50%, var(--border))');
 	});
 
 	// A file left out draws nothing, and the tests that read the sheet would not

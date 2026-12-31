@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 
 import { t } from '../i18n/t.js';
+import { DismissButton } from './ui/Toast.js';
+import { usePressAway } from './ui/usePressAway.js';
 
 /**
  * How long a delete can be taken back from here. Long enough to notice what has
@@ -28,12 +30,12 @@ export interface UndoNoticeProps {
  * and the clock stops while it holds the pointer or the focus — a button that
  * vanishes as it is reached for is worse than none.
  *
- * The two are kept apart, since either can end while the other goes on: focus
- * tabbing out must not start the clock under a pointer still resting there. And
- * a touch is not a pointer resting anywhere — it sends a `mouseenter` and never
- * the `mouseleave`, which held the notice up for good.
+ * It also goes when the user presses anywhere else on the page (not inside a
+ * modal dialog over it), as a toast does. Pointers only: a key pressed
+ * elsewhere is how a keyboard reaches Undo by tabbing to it.
  */
 export const UndoNotice = ({ message, onUndo, onDismiss }: UndoNoticeProps) => {
+	const card = useRef<HTMLDivElement>(null);
 	const [hovered, setHovered] = useState(false);
 	const [focused, setFocused] = useState(false);
 	const touchedAt = useRef(0);
@@ -46,8 +48,17 @@ export const UndoNotice = ({ message, onUndo, onDismiss }: UndoNoticeProps) => {
 		};
 	}, [held, onDismiss]);
 
+	usePressAway(
+		[card],
+		() => {
+			onDismiss();
+		},
+		{ ignoreModals: true }
+	);
+
 	return (
 		<div
+			ref={card}
 			className="toast"
 			role="status"
 			onTouchStart={() => {
@@ -72,9 +83,7 @@ export const UndoNotice = ({ message, onUndo, onDismiss }: UndoNoticeProps) => {
 			<button type="button" onClick={onUndo}>
 				{t('shell.undo.action')}
 			</button>
-			<button type="button" className="ghost" onClick={onDismiss}>
-				{t('common.dismiss')}
-			</button>
+			<DismissButton onDismiss={onDismiss} />
 		</div>
 	);
 };

@@ -80,11 +80,3 @@ textarea.field {
 	flex-wrap: wrap;
 	gap: var(--space-s);
 }
-
-.modal .field {
-	margin-block-end: var(--space-l);
-}
-
-.modal .field-problem {
-	margin-block: calc(-1 * var(--space-s)) var(--space-l);
-}

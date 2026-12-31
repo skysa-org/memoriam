@@ -1,6 +1,7 @@
 import type { Badge } from '@memoriam/core';
 import { Link } from '@tanstack/react-router';
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 
 import { useLatest } from '../hooks/useLatest.js';
 import { t } from '../i18n/t.js';
@@ -8,6 +9,7 @@ import { useDb } from '../store/database.js';
 import { recordBadges, useRewards } from '../store/rewards.js';
 import { useSettings } from '../store/settings.js';
 import { Icon } from './Icon.js';
+import { useCelebrationRegion } from './Notices.js';
 
 /**
  * Writes each badge down as it is earned, and says so, briefly
@@ -23,6 +25,7 @@ export const BadgeKeeper = () => {
 	const db = useDb();
 	const rewards = useRewards();
 	const settings = useSettings();
+	const region = useCelebrationRegion();
 	const [shown, setShown] = useState<readonly Badge[]>([]);
 	// What was last tried, so a file that cannot be written is not tried on every change.
 	const tried = useRef('');
@@ -51,39 +54,43 @@ export const BadgeKeeper = () => {
 		};
 	}, [shown]);
 
-	return (
-		<div className="celebration-region" aria-live="polite">
-			{shown.length > 0 && settings?.quiet !== true && (
-				<div className="celebration">
-					<Icon name="badge" />
-					<div className="celebration-text">
-						{shown.map((badge) => (
-							<p key={badge}>
-								{t('stats.badges.new', { name: t(`badges.${badge}.name`) })}
-							</p>
-						))}
-						<Link
-							to="/stats"
-							onClick={() => {
-								setShown([]);
-							}}
-						>
-							{t('stats.badges.see')}
-						</Link>
-					</div>
-					<button
-						type="button"
-						className="icon"
-						aria-label={t('stats.badges.close')}
-						title={t('stats.badges.close')}
+	const card =
+		shown.length > 0 && settings?.quiet !== true ? (
+			<div className="celebration">
+				<Icon name="badge" />
+				<div className="celebration-text">
+					{shown.map((badge) => (
+						<p key={badge}>
+							{t('stats.badges.new', { name: t(`badges.${badge}.name`) })}
+						</p>
+					))}
+					<Link
+						to="/stats"
 						onClick={() => {
 							setShown([]);
 						}}
 					>
-						<Icon name="close" />
-					</button>
+						{t('stats.badges.see')}
+					</Link>
 				</div>
-			)}
+				<button
+					type="button"
+					className="icon"
+					aria-label={t('stats.badges.close')}
+					title={t('stats.badges.close')}
+					onClick={() => {
+						setShown([]);
+					}}
+				>
+					<Icon name="close" />
+				</button>
+			</div>
+		) : null;
+
+	if (region !== null) return createPortal(card, region);
+	return (
+		<div className="celebration-region" aria-live="polite">
+			{card}
 		</div>
 	);
 };

@@ -5,8 +5,7 @@
 	display: contents;
 }
 
-.tab-notice-backdrop,
-.modal-backdrop {
+.tab-notice-backdrop {
 	position: fixed;
 	inset: 0;
 	z-index: var(--z-dialog);
@@ -17,11 +16,35 @@
 	animation: dim-in var(--duration-l) var(--ease-out);
 }
 
+/* A dialog over everything (`Dialog`), held to what can be seen of the page:
+   the window, or, where a phone's keyboard covers the bottom of the window
+   rather than making it shorter, what the keyboard leaves (`--viewport-*`,
+   set from the visual viewport). One row, as tall as the backdrop, so the
+   card in it is never taller than that. */
+.modal-backdrop {
+	--viewport-top: 0px;
+	--viewport-height: 100%;
+	position: fixed;
+	inset: var(--viewport-top) 0 auto;
+	z-index: var(--z-dialog);
+	display: grid;
+	grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+	place-items: center;
+	height: var(--viewport-height);
+	padding: clamp(var(--space-m), 3vw, var(--space-l));
+	background: rgb(0 0 0 / 0.4);
+	animation: dim-in var(--duration-l) var(--ease-out);
+}
+
+/* Mounted but not drawn yet (`hidden`): the grid above would draw it anyway. */
+.modal-backdrop[hidden] {
+	display: none;
+}
+
 .tab-notice,
 .modal {
 	width: 100%;
 	max-width: 28rem;
-	padding: 1.25rem var(--space-xl);
 	border: 1px solid var(--border);
 	border-radius: var(--radius-m);
 	background: var(--surface-raised);
@@ -32,8 +55,11 @@
 	animation: arrive var(--duration-l) var(--ease-out);
 }
 
-.tab-notice h2,
-.modal h2 {
+.tab-notice {
+	padding: 1.25rem var(--space-xl);
+}
+
+.tab-notice h2 {
 	margin: 0 0 var(--space-s);
 	font-size: var(--text-l);
 }
@@ -42,12 +68,111 @@
 	padding: var(--space-xs) var(--space-m);
 }
 
-.tab-notice-actions,
-.modal-actions {
+.tab-notice-actions {
 	display: flex;
 	flex-wrap: wrap;
 	justify-content: flex-end;
 	gap: var(--space-s);
+}
+
+/* The title at the top and the row at the foot stay where they are; what is
+   between them scrolls, where it is more than there is room for. */
+.modal {
+	display: flex;
+	flex-direction: column;
+	--dialog-pad: clamp(1.25rem, 5vw, 1.5rem);
+	max-height: 100%;
+	overflow: hidden;
+	font-size: var(--text-m);
+}
+
+/* The title, and the × where there is a way out. A line under them only
+   while what is under them has been scrolled. */
+.modal-head {
+	position: relative;
+	z-index: 1;
+	display: flex;
+	align-items: flex-start;
+	gap: var(--space-m);
+	padding: 1.25rem var(--dialog-pad) var(--space-m);
+}
+
+.modal[data-scrolled] .modal-head {
+	box-shadow: 0 1px 0 var(--border);
+}
+
+.modal h2 {
+	flex: 1;
+	min-width: 0;
+	margin: 0;
+	font-size: var(--text-l);
+	overflow-wrap: anywhere;
+}
+
+/* The ×: quiet, as the app's other ones are, and level with the title. */
+.modal button.modal-close {
+	margin: -0.125rem -0.625rem 0 0;
+	padding: 0;
+}
+
+.modal-body {
+	--dialog-foot: 0px;
+	flex: 1 1 auto;
+	min-height: 0;
+	overflow-y: auto;
+	overscroll-behavior: contain;
+	padding: 0 var(--dialog-pad) 1.25rem;
+	/* A field the focus moves to is scrolled clear of the row over it. */
+	scroll-padding-block: var(--space-m) calc(var(--dialog-foot) + var(--space-m));
+}
+
+.modal-body:has(.dialog-foot) {
+	padding-block-end: 0;
+}
+
+.modal p {
+	margin: 0 0 var(--space-l);
+}
+
+/* The row at a dialog's foot (`DialogActions`): over what scrolls under it,
+   with a line between the two only while there is more under it. */
+.dialog-foot {
+	position: sticky;
+	bottom: 0;
+	z-index: 1;
+	margin: 0 calc(-1 * var(--dialog-pad));
+	padding: var(--space-s) var(--dialog-pad) 1.25rem;
+	background: var(--surface-raised);
+}
+
+.modal[data-more] .dialog-foot {
+	padding-block-start: var(--space-m);
+	box-shadow: 0 -1px 0 var(--border);
+}
+
+/* A dialog's buttons (`DialogActions`): one row at its end, the way out and
+   whatever else can be done on the left, and the answer on the right — on a
+   line of its own, where the row wraps, still on the right. */
+.dialog-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--space-s);
+}
+
+/* The answer's slot places it and marks it for the focus; its button sits in
+   the row as the others do. */
+.dialog-primary {
+	display: contents;
+}
+
+.dialog-primary > * {
+	margin-inline-start: auto;
+}
+
+/* What is under way, over the row: room kept for it, so the card does not jump. */
+.modal .dialog-status {
+	min-height: 1.6em;
+	margin: 0 0 var(--space-s);
 }
 
 .tab-stale-bar {
@@ -57,10 +182,14 @@
 
 /* On a phone the bar of screens is along the bottom, and what is raised from
    the bottom is raised above it. After `notices.css`, to come after where each
-   is placed. */
+   is placed. The toast stack sits above the update prompt so the two never
+   occupy the same coordinates. */
 @media (max-width: 48rem) {
-	.update-prompt,
-	.toast-stack {
+	.update-prompt {
 		inset-block-end: calc(4.5rem + env(safe-area-inset-bottom));
+	}
+
+	.toast-stack {
+		inset-block-end: calc(8.5rem + env(safe-area-inset-bottom));
 	}
 }

@@ -18,6 +18,15 @@ export const COARSE_POINTER = '(pointer: coarse)';
 
 const noSubscription = () => () => undefined;
 
+/** Rems, in pixels, against the root font size the stylesheet's rems use. */
+export const rems = (count: number): number => {
+	const root =
+		typeof document === 'undefined'
+			? Number.NaN
+			: Number.parseFloat(getComputedStyle(document.documentElement).fontSize);
+	return count * (Number.isFinite(root) && root > 0 ? root : 16);
+};
+
 /**
  * Whether `query` matches, and a re-render whenever that changes.
  *

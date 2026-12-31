@@ -28,11 +28,13 @@
 	padding: var(--space-2xs) var(--space-m);
 }
 
-/* Over the bottom of the screen, newest last, above everything but a dialog. */
+/* Everything floated over the app (celebrations, undo notice, toasts) goes in
+   one stack above the update prompt, so none of them ever sit on one another.
+   The bottom space is left free for `.update-prompt`. */
 .toast-stack {
 	position: fixed;
 	z-index: var(--z-float);
-	inset-block-end: calc(var(--space-l) + env(safe-area-inset-bottom));
+	inset-block-end: calc(5rem + env(safe-area-inset-bottom));
 	inset-inline: var(--space-l);
 	display: flex;
 	flex-direction: column;
@@ -61,10 +63,48 @@
 	animation: arrive var(--duration-l) var(--ease-out);
 }
 
-/* A toast's tone, said by the component (`data-toast-tone`). It outweighs the
-   shape's `border`, which would otherwise put the side back to 1px. */
+/* A notice's way out (`DismissButton`): a quiet × in the corner, the card
+   leaving it room so it does not compete with Undo or a link. */
+.toast {
+	position: relative;
+	padding-inline-end: calc(var(--toast-close) + var(--space-m));
+	--toast-close: 1.75rem;
+}
+
+.toast button.toast-close {
+	position: absolute;
+	inset-block-start: 0.375rem;
+	inset-inline-end: 0.375rem;
+	width: var(--toast-close);
+	height: var(--toast-close);
+	padding: 0;
+}
+
+/* A toast's tone, said by the component (`data-toast-tone`): a 4px bar down
+   the leading edge and a subtle tinted wash mixed into the card's surface. */
+.toast[data-toast-tone='success'],
+.toast[data-toast-tone='warning'],
 .toast[data-toast-tone='error'] {
-	border-inline-start: 4px solid var(--bad);
+	border-inline-start: 4px solid var(--toast-accent);
+	background: color-mix(in srgb, var(--toast-accent) 10%, var(--surface-raised));
+}
+
+.toast[data-toast-tone='success'] {
+	--toast-accent: var(--ok);
+}
+
+.toast[data-toast-tone='warning'] {
+	--toast-accent: var(--warn);
+}
+
+.toast[data-toast-tone='error'] {
+	--toast-accent: var(--bad);
+}
+
+/* Error and warning words carry emphasis beyond colour alone. */
+.toast[data-toast-tone='warning'] span,
+.toast[data-toast-tone='error'] span {
+	font-weight: 600;
 }
 
 .update-prompt {
@@ -79,10 +119,13 @@
 .update-prompt span,
 .toast span {
 	flex: 1;
+	min-width: 0;
+	overflow-wrap: anywhere;
 }
 
 .update-prompt button,
 .toast button {
+	flex: none;
 	padding: var(--space-xs) var(--space-m);
 }
 

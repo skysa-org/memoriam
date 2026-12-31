@@ -30,6 +30,7 @@
 
 .button.danger {
 	color: var(--bad);
+	border-color: color-mix(in srgb, var(--bad) 50%, var(--border));
 }
 
 .button:disabled {
@@ -93,4 +94,20 @@ button.icon:disabled {
 	border-radius: var(--radius-s);
 	background: var(--bg);
 	cursor: pointer;
+}
+
+/* Quiet icon buttons (× in dialogs, toasts, banners) outweigh bare `.toast button`
+   and `.modal button` rules so they stay borderless and transparent. */
+button.icon.icon-quiet {
+	padding: 0;
+	border-color: transparent;
+	background: none;
+	color: var(--muted);
+}
+
+@media (hover: hover) {
+	button.icon.icon-quiet:not(:disabled):hover {
+		color: var(--fg);
+		background: var(--hover-bg);
+	}
 }

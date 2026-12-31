@@ -1,13 +1,13 @@
 import { createContext, type ReactNode, useCallback, useContext, useMemo, useState } from 'react';
 
 import { t } from '../i18n/t.js';
+import { Toast } from './ui/Toast.js';
 import { UndoNotice } from './UndoNotice.js';
 
 /**
- * The notices over the app: what was just deleted, with its undo, and what
- * went wrong. Held above the screens rather than in one, because the screen a
- * delete was made on is often the one it takes away — a passage deleted from
- * its own page is read about from the Library.
+ * The notices over the app: badge celebrations, what was just deleted with its
+ * undo, and what went wrong. Held in one stack above the screens and above the
+ * update prompt, so none of them ever occupy the same coordinates.
  */
 
 /** A change that can be taken back from a notice. */
@@ -25,12 +25,17 @@ export interface Notices {
 }
 
 const NoticesContext = createContext<Notices | undefined>(undefined);
+const CelebrationRegionContext = createContext<HTMLDivElement | null>(null);
 
 export const useNotices = (): Notices => {
 	const notices = useContext(NoticesContext);
 	if (notices === undefined) throw new Error('useNotices needs a NoticesProvider above it');
 	return notices;
 };
+
+/** The live region inside `.toast-stack` where badge celebrations portal. */
+export const useCelebrationRegion = (): HTMLDivElement | null =>
+	useContext(CelebrationRegionContext);
 
 interface Offered extends Undoable {
 	/** A second delete is a new notice with a new clock, not the first one's running on. */
@@ -40,6 +45,7 @@ interface Offered extends Undoable {
 export const NoticesProvider = ({ children }: { children: ReactNode }) => {
 	const [offered, setOffered] = useState<Offered | null>(null);
 	const [problem, setProblem] = useState<string | null>(null);
+	const [celebrationRegion, setCelebrationRegion] = useState<HTMLDivElement | null>(null);
 
 	const notices = useMemo<Notices>(
 		() => ({
@@ -60,8 +66,11 @@ export const NoticesProvider = ({ children }: { children: ReactNode }) => {
 
 	return (
 		<NoticesContext.Provider value={notices}>
-			{children}
+			<CelebrationRegionContext.Provider value={celebrationRegion}>
+				{children}
+			</CelebrationRegionContext.Provider>
 			<div className="toast-stack">
+				<div ref={setCelebrationRegion} className="celebration-region" aria-live="polite" />
 				{offered !== null && (
 					<UndoNotice
 						key={offered.key}
@@ -76,12 +85,7 @@ export const NoticesProvider = ({ children }: { children: ReactNode }) => {
 					/>
 				)}
 				{problem !== null && (
-					<div className="toast" data-toast-tone="error" role="alert">
-						<span>{problem}</span>
-						<button type="button" className="ghost" onClick={dismissProblem}>
-							{t('common.dismiss')}
-						</button>
-					</div>
+					<Toast message={problem} tone="error" onDismiss={dismissProblem} />
 				)}
 			</div>
 		</NoticesContext.Provider>

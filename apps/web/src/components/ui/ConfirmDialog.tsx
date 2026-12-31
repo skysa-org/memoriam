@@ -1,21 +1,11 @@
-import { type ReactNode, type RefObject, useEffect, useId, useRef } from 'react';
-import { createPortal } from 'react-dom';
+import type { ReactNode, RefObject } from 'react';
 
-import { useSuspendShortcuts } from '../../commands/context.js';
-import { t } from '../../i18n/t.js';
-import { useFocusBack } from './useFocusBack.js';
+import { Dialog, DialogActions } from './Dialog.js';
 
 /**
- * A question the app asks over everything, with one answer and Cancel.
- *
- * At the end of the page rather than where it was asked from, so that no
- * stacking context it was asked inside can put it under the notices.
- *
- * Cancel has the focus, as it does everywhere the app asks something, and
- * Escape is Cancel. Tab goes between the buttons and nowhere else: `aria-modal`
- * says the rest of the page is out of reach, so it has to be. The shortcuts
- * are held for as long as it is up, for the same reason — a chord pressed out
- * of habit would act on a page the user cannot get at.
+ * A question the app asks over everything, with one answer and Cancel. Built
+ * as every dialog is (`Dialog`): Cancel first and the answer last, the answer
+ * with the focus — Enter answers — and Escape or a press outside is Cancel.
  *
  * `tone` is how the answer is drawn: `primary` for the one the question
  * expects, `danger` for one that deletes.
@@ -42,62 +32,20 @@ export const ConfirmDialog = ({
 	onConfirm,
 	onCancel,
 	returnFocus,
-}: ConfirmDialogProps) => {
-	const titleId = useId();
-	const textId = useId();
-	const dialog = useRef<HTMLDivElement>(null);
-	const cancel = useRef<HTMLButtonElement>(null);
-	useSuspendShortcuts();
-
-	useFocusBack(returnFocus);
-	useEffect(() => {
-		cancel.current?.focus();
-	}, []);
-
-	useEffect(() => {
-		const element = dialog.current;
-		if (element === null) return undefined;
-		const onKey = (event: KeyboardEvent) => {
-			if (event.key === 'Escape') {
-				event.preventDefault();
-				onCancel();
-				return;
+}: ConfirmDialogProps) => (
+	<Dialog
+		title={title}
+		text={children}
+		role="alertdialog"
+		onClose={onCancel}
+		returnFocus={returnFocus}
+	>
+		<DialogActions
+			primary={
+				<button type="button" className={`button ${tone}`} onClick={onConfirm}>
+					{confirmLabel}
+				</button>
 			}
-			if (event.key !== 'Tab') return;
-			const buttons = [...element.querySelectorAll('button')];
-			const at = buttons.indexOf(document.activeElement as HTMLButtonElement);
-			const next = (at + (event.shiftKey ? -1 : 1) + buttons.length) % buttons.length;
-			event.preventDefault();
-			buttons[next]?.focus();
-		};
-		element.addEventListener('keydown', onKey);
-		return () => {
-			element.removeEventListener('keydown', onKey);
-		};
-	}, [onCancel]);
-
-	return createPortal(
-		<div className="modal-backdrop">
-			<div
-				ref={dialog}
-				className="modal"
-				role="alertdialog"
-				aria-modal="true"
-				aria-labelledby={titleId}
-				aria-describedby={textId}
-			>
-				<h2 id={titleId}>{title}</h2>
-				<p id={textId}>{children}</p>
-				<div className="modal-actions">
-					<button type="button" className={`button ${tone}`} onClick={onConfirm}>
-						{confirmLabel}
-					</button>
-					<button ref={cancel} type="button" className="button" onClick={onCancel}>
-						{t('common.cancel')}
-					</button>
-				</div>
-			</div>
-		</div>,
-		document.body
-	);
-};
+		/>
+	</Dialog>
+);
