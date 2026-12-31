@@ -48,7 +48,7 @@ a.icon-link {
 	pointer-events: none;
 }
 
-.library-filter-field {
+.field.library-filter-field {
 	padding-inline: calc(var(--space-m) + 1.5rem) calc(var(--control) + var(--space-xs));
 }
 

@@ -241,6 +241,21 @@ describe('the passage’s page', () => {
 			'Darker underlines mark words you have missed more often.'
 		);
 	});
+	it('lets go of a picked word when the passage changes under it', async () => {
+		const user = userEvent.setup();
+		const passage = await add('{ level: 2, misses: "0,3" }');
+		open(`/passage/${passage.id}`);
+		await user.click(await screen.findByRole('button', { name: 'wept, missed 3 times' }));
+		expect(screen.getByRole('status').textContent).toBe('“wept”: missed 3 times.');
+
+		await db.notes.put({ ...passage, source: passage.source.replace('"0,3"', '"2,4"') });
+
+		const marked = await screen.findByRole('button', { name: 'wept, missed 4 times' });
+		expect(marked.getAttribute('aria-pressed')).toBe('false');
+		expect(screen.getByRole('status').textContent).toBe(
+			'Darker underlines mark words you have missed more often.'
+		);
+	});
 });
 
 describe('the rest day', () => {

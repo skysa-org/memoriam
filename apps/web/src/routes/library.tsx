@@ -161,7 +161,9 @@ const Library = () => {
 
 			<ConflictsBanner />
 
-			{library.count > 0 && <FilterField query={query} onChange={setQuery} />}
+			{(library.count > 0 || library.collections.length > 0) && (
+				<FilterField query={query} onChange={setQuery} />
+			)}
 
 			{library.count === 0 && library.collections.length === 0 && (
 				<div className="empty-state">
