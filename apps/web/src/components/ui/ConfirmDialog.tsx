@@ -1,10 +1,11 @@
 import { type ReactNode, type RefObject, useId } from 'react';
-import { createPortal } from 'react-dom';
 
 import { useSuspendShortcuts } from '../../commands/context.js';
 import { focusOnMount } from '../../framework/focus.js';
 import { useModal } from '../../framework/modal.js';
 import { t } from '../../i18n/t.js';
+import { Icon } from '../Icon.js';
+import { InModalHost } from './modalHost.js';
 
 /**
  * A question the app asks over everything, with one answer and Cancel.
@@ -47,30 +48,58 @@ export const ConfirmDialog = ({
 	const titleId = useId();
 	const textId = useId();
 	useSuspendShortcuts();
-	const { dialogRef } = useModal({ onCancel, stops: 'button', returnFocus });
+	const { dialogRef, backdropProps } = useModal({
+		onCancel,
+		onPressOutside: onCancel,
+		stops: 'button',
+		returnFocus,
+	});
 
-	return createPortal(
-		<div className="modal-backdrop">
-			<div
-				ref={dialogRef}
-				className="modal"
-				role="alertdialog"
-				aria-modal="true"
-				aria-labelledby={titleId}
-				aria-describedby={textId}
-			>
-				<h2 id={titleId}>{title}</h2>
-				<p id={textId}>{children}</p>
-				<div className="modal-actions">
-					<button type="button" className={`button ${tone}`} onClick={onConfirm}>
-						{confirmLabel}
-					</button>
-					<button ref={focusOnMount} type="button" className="button" onClick={onCancel}>
-						{t('common.cancel')}
-					</button>
+	return (
+		<InModalHost>
+			<div className="modal-backdrop" role="presentation" {...backdropProps}>
+				<div
+					ref={dialogRef}
+					className="modal"
+					role="alertdialog"
+					aria-modal="true"
+					aria-labelledby={titleId}
+					aria-describedby={textId}
+				>
+					<div className="modal-head">
+						<h2 id={titleId}>{title}</h2>
+						<button
+							type="button"
+							className="icon modal-close"
+							aria-label={t('common.close')}
+							title={t('common.close')}
+							onClick={onCancel}
+						>
+							<Icon name="close" />
+						</button>
+					</div>
+					<div className="modal-body">
+						<p id={textId}>{children}</p>
+					</div>
+					<div className="modal-actions">
+						<button
+							ref={focusOnMount}
+							type="button"
+							className="button"
+							onClick={onCancel}
+						>
+							{t('common.cancel')}
+						</button>
+						<button
+							type="button"
+							className={`button ${tone} modal-confirm`}
+							onClick={onConfirm}
+						>
+							{confirmLabel}
+						</button>
+					</div>
 				</div>
 			</div>
-		</div>,
-		document.body
+		</InModalHost>
 	);
 };

@@ -1,14 +1,15 @@
 /* ---- Celebration ---------------------------------------------------------- */
 
-/* Above the bar of screens on a phone; out of the way of the practice stage. */
+/* In `.overlays`, above the toasts and the update prompt; during practice on a
+   phone, where the column is at the top, below them. */
 .celebration-region {
-	position: fixed;
-	z-index: var(--z-float);
-	inset-inline: var(--gutter);
-	inset-block-end: calc(5rem + env(safe-area-inset-bottom));
+	order: -1;
 	display: flex;
 	justify-content: center;
-	pointer-events: none;
+}
+
+.celebration-region:empty {
+	display: none;
 }
 
 .celebration {
@@ -41,6 +42,9 @@
 }
 
 .celebration-text a {
+	display: inline-flex;
+	align-items: center;
+	min-height: var(--control);
 	color: var(--brand);
 	font-size: var(--text-m);
 }
@@ -78,19 +82,5 @@
 	.celebration,
 	.practice-learned .icon-glyph {
 		animation: none;
-	}
-}
-
-@media (min-width: 48.0625rem) {
-	.celebration-region {
-		inset-block-end: var(--space-xl);
-	}
-}
-
-/* On a phone, practice has its buttons where the bar was, so there it is said
-   at the top. */
-@media (max-width: 48rem) {
-	.app:has(> .practice) > .celebration-region {
-		inset-block: calc(var(--space-l) + env(safe-area-inset-top)) auto;
 	}
 }

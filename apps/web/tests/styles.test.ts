@@ -74,6 +74,8 @@ describe('the stylesheet', () => {
 	// The components say which by an attribute, and a browser is as quiet about a
 	// selector nothing matches as about a variable nobody declared.
 	it.each([
+		".toast[data-toast-tone='info']",
+		".toast[data-toast-tone='success']",
 		".toast[data-toast-tone='error']",
 		...[1, 2, 3].map((heat) => `.passage-missed[data-heat='${String(heat)}']`),
 		...[1, 2, 3, 4].map((level) => `.heatmap-cell[data-level='${String(level)}']`),
@@ -84,8 +86,86 @@ describe('the stylesheet', () => {
 		'.library-filter',
 		'.stats-passage-row',
 		'.conflict-reference',
+		'.app:has(> .practice) ~ .overlays',
 	])('draws %s', (selector) => {
 		expect(withoutComments(allStyles())).toContain(selector);
+	});
+
+	it.each(['.palette-row', '.field-check', '.celebration-text a'])(
+		'gives %s at least --control height for touch targets',
+		(selector) => {
+			const blocks = withoutComments(allStyles())
+				.split('}')
+				.filter((block) =>
+					(block.split('{')[0] ?? '')
+						.split(',')
+						.map((listed) => listed.trim())
+						.includes(selector)
+				)
+				.map((block) => block.split('{')[1] ?? '')
+				.join(' ');
+			expect(blocks).toContain('min-height: var(--control)');
+		}
+	);
+
+	it('places what floats over the screens as one column, so no offset has to match another’s height', () => {
+		const rules = (selector: string): string =>
+			withoutComments(allStyles())
+				.split('}')
+				.filter((block) =>
+					(block.split('{')[0] ?? '')
+						.split(',')
+						.map((listed) => listed.trim())
+						.some((listed) => listed === selector || listed.endsWith(` ${selector}`))
+				)
+				.map((block) => block.split('{')[1] ?? '')
+				.join(' ');
+
+		expect(rules('.overlays')).toContain('position: fixed');
+		expect(rules('.overlays')).toContain('flex-direction: column');
+		expect(rules('.overlays')).toContain('gap:');
+		expect(rules('.overlays > .update-prompt')).toContain('position: static');
+		expect(
+			['.toast-stack', '.celebration-region'].filter((selector) =>
+				/position:|inset/.test(rules(selector))
+			)
+		).toEqual([]);
+	});
+
+	it.each(['.overlays > .toast-stack', '.overlays > .celebration-region'])(
+		'lets a press in the gaps of %s through to the page, and what is in it take one',
+		(wrapper) => {
+			const sheet = withoutComments(allStyles());
+			const declared = (selector: string): string =>
+				sheet
+					.split('}')
+					.filter((block) =>
+						(block.split('{')[0] ?? '')
+							.split(',')
+							.map((listed) => listed.trim())
+							.includes(selector)
+					)
+					.map((block) => block.split('{')[1] ?? '')
+					.join(' ');
+
+			expect(declared(wrapper)).toContain('pointer-events: none');
+			expect(declared('.toast-stack > *')).toContain('pointer-events: auto');
+			expect(declared('.celebration')).toContain('pointer-events: auto');
+		}
+	);
+
+	it('gives a danger button the same weight as a primary one', () => {
+		const buttons = withoutComments(readFileSync(join(STYLES_FOLDER, 'buttons.css'), 'utf8'));
+		expect(buttons).toMatch(
+			/\.button\.danger \{[^}]*border-color: var\(--bad\);[^}]*font-weight: 600;/
+		);
+	});
+
+	it('guards active button scale under prefers-reduced-motion: reduce', () => {
+		const buttons = withoutComments(readFileSync(join(STYLES_FOLDER, 'buttons.css'), 'utf8'));
+		expect(buttons).toMatch(
+			/@media \(prefers-reduced-motion: reduce\)[\s\S]*?\.button:not\(:disabled\):active[\s\S]*?scale:\s*none/
+		);
 	});
 
 	// A file left out draws nothing, and the tests that read the sheet would not

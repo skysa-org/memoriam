@@ -7,11 +7,15 @@
 
 .tab-notice-backdrop,
 .modal-backdrop {
+	--viewport-top: 0px;
+	--viewport-height: 100%;
 	position: fixed;
-	inset: 0;
+	inset: var(--viewport-top) 0 auto;
 	z-index: var(--z-dialog);
 	display: grid;
+	grid-template: minmax(0, 1fr) / minmax(0, 1fr);
 	place-items: center;
+	height: var(--viewport-height);
 	padding: var(--space-l);
 	background: rgb(10 10 30 / 0.45);
 	animation: dim-in var(--duration-l) var(--ease-out);
@@ -21,7 +25,6 @@
 .modal {
 	width: 100%;
 	max-width: 28rem;
-	padding: var(--space-xl);
 	border: 1px solid var(--border);
 	border-radius: var(--radius-l);
 	background: var(--surface-raised);
@@ -32,35 +35,76 @@
 	animation: arrive var(--duration-l) var(--ease-out);
 }
 
-.tab-notice h2,
-.modal h2 {
+.tab-notice {
+	padding: var(--space-xl);
+}
+
+.modal {
+	display: flex;
+	flex-direction: column;
+	max-height: 100%;
+	overflow: hidden;
+}
+
+.modal-head {
+	display: flex;
+	align-items: flex-start;
+	gap: var(--space-m);
+	padding: var(--space-xl) var(--space-xl) var(--space-s);
+}
+
+.tab-notice h2 {
 	margin: 0 0 var(--space-s);
 	font-size: var(--text-xl);
+}
+
+.modal h2 {
+	flex: 1;
+	min-width: 0;
+	margin: 0;
+	font-size: var(--text-xl);
+	overflow-wrap: anywhere;
+}
+
+.modal button.modal-close {
+	margin: -0.25rem -0.5rem 0 0;
+}
+
+.modal-body {
+	flex: 1 1 auto;
+	min-height: 0;
+	overflow-y: auto;
+	overscroll-behavior: contain;
+	padding: 0 var(--space-xl) var(--space-s);
+}
+
+.modal-body > p {
+	margin: 0 0 var(--space-l);
 }
 
 .tab-notice button {
 	padding: var(--space-xs) var(--space-m);
 }
 
-.tab-notice-actions,
-.modal-actions {
+.tab-notice-actions {
 	display: flex;
 	flex-wrap: wrap;
 	justify-content: flex-end;
 	gap: var(--space-s);
 }
 
+.modal-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--space-s);
+	padding: var(--space-s) var(--space-xl) var(--space-xl);
+}
+
+.modal-actions .modal-confirm {
+	margin-inline-start: auto;
+}
+
 .tab-stale-bar {
 	inset-block-start: var(--space-l);
 	inset-block-end: auto;
-}
-
-/* On a phone the bar of screens is along the bottom, and what is raised from
-   the bottom is raised above it. After `notices.css`, to come after where each
-   is placed. */
-@media (max-width: 48rem) {
-	.update-prompt,
-	.toast-stack {
-		inset-block-end: calc(5rem + env(safe-area-inset-bottom));
-	}
 }

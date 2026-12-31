@@ -28,10 +28,13 @@
 	padding: var(--space-2xs) var(--space-m);
 }
 
-/* Over the bottom of the screen, newest last, above everything but a dialog. */
-.toast-stack {
+/* What floats over the screens (`Overlays` in `Notices.tsx`): the celebration,
+   the toasts and the update prompt, in one column over the bottom of the
+   screen, above everything but the palette and a dialog. Each takes the room
+   it needs and the gap keeps them apart, whatever is up at once. */
+.overlays {
 	position: fixed;
-	z-index: var(--z-float);
+	z-index: var(--z-prompt);
 	inset-block-end: calc(var(--space-l) + env(safe-area-inset-bottom));
 	inset-inline: var(--space-l);
 	display: flex;
@@ -42,8 +45,27 @@
 	pointer-events: none;
 }
 
+.overlays > *,
 .toast-stack > * {
 	pointer-events: auto;
+}
+
+/* The wrappers in the column let a press in their gaps through to the page;
+   only what is in them takes it. */
+.overlays > .toast-stack,
+.overlays > .celebration-region {
+	pointer-events: none;
+}
+
+/* Newest last. */
+.toast-stack {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-s);
+}
+
+.toast-stack:empty {
+	display: none;
 }
 
 /* The new-build notice and the toasts are the same shape. */
@@ -61,10 +83,29 @@
 	animation: arrive var(--duration-l) var(--ease-out);
 }
 
-/* A toast's tone, said by the component (`data-toast-tone`). It outweighs the
-   shape's `border`, which would otherwise put the side back to 1px. */
+/* A toast's tone, said by the component (`data-toast-tone`). A 4px bar down the
+   leading edge and a 10% wash mixed into the raised surface, matching skysa-notes. */
+.toast[data-toast-tone='info'],
+.toast[data-toast-tone='success'],
 .toast[data-toast-tone='error'] {
-	border-inline-start: 4px solid var(--bad);
+	border-inline-start: 4px solid var(--toast-accent);
+	background: color-mix(in srgb, var(--toast-accent) 10%, var(--surface-raised));
+}
+
+.toast[data-toast-tone='info'] {
+	--toast-accent: var(--brand);
+}
+
+.toast[data-toast-tone='success'] {
+	--toast-accent: var(--ok);
+}
+
+.toast[data-toast-tone='error'] {
+	--toast-accent: var(--bad);
+}
+
+.toast[data-toast-tone='error'] span {
+	font-weight: 600;
 }
 
 .update-prompt {
@@ -91,4 +132,29 @@
 	border-color: transparent;
 	background: transparent;
 	color: var(--muted);
+}
+
+/* In the column, an update prompt takes its place there: the new build's, and
+   the other tab's (`StaleTabGate.tsx`, drawn into it by `InOverlays`). Only
+   where there is no column, the layout having failed, is one fixed on its own. */
+.overlays > .update-prompt {
+	position: static;
+	max-width: none;
+	margin: 0;
+}
+
+/* On a phone the bar of screens is along the bottom, and what is raised from
+   the bottom is raised above it. During practice the bottom holds practice
+   controls and the keyboard, so the column moves to the top, the update prompt
+   first. */
+@media (max-width: 48rem) {
+	.update-prompt,
+	.overlays {
+		inset-block-end: calc(5rem + env(safe-area-inset-bottom));
+	}
+
+	.app:has(> .practice) ~ .overlays {
+		inset-block: calc(var(--space-l) + env(safe-area-inset-top)) auto;
+		flex-direction: column-reverse;
+	}
 }

@@ -110,6 +110,52 @@ describe('the reminder to back up', () => {
 			expect(screen.queryByRole('complementary', { name: 'Backup' })).toBeNull();
 		});
 	});
+
+	it('emits a success toast when exporting from the backup reminder and from commands', async () => {
+		await db.notes.put(
+			rowFor({
+				connectionId: 'local',
+				id: 'a',
+				path: 'a.md',
+				source: '---\ntitle: Jesus wept\n---\n\nJesus wept.\n',
+				createdAt: Date.now() - 8 * 86_400_000,
+				updatedAt: Date.now() - 8 * 86_400_000,
+			})
+		);
+		vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:backup');
+		vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
+		vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
+		const user = userEvent.setup();
+		open('/');
+
+		await user.click(await screen.findByRole('button', { name: 'Export a backup' }));
+		const fromReminder = (
+			await screen.findByText(/^Saved as memoriam-\d{4}-\d{2}-\d{2}\.zip\.$/)
+		).closest<HTMLElement>('[role="status"]');
+		expect(fromReminder?.dataset.toastTone).toBe('success');
+
+		await user.click(screen.getByRole('button', { name: 'Dismiss' }));
+
+		await user.keyboard('{Control>}k{/Control}');
+		await user.type(await screen.findByRole('combobox'), 'export a backup');
+		await user.keyboard('{Enter}');
+		const fromCommand = (
+			await screen.findByText(/^Saved as memoriam-\d{4}-\d{2}-\d{2}\.zip\.$/)
+		).closest<HTMLElement>('[role="status"]');
+		expect(fromCommand?.dataset.toastTone).toBe('success');
+	});
+});
+
+describe('the layout', () => {
+	it('draws the celebration and the toasts in one column over the screens, not in them', async () => {
+		open('/');
+		await screen.findByRole('navigation');
+		const column = document.querySelector('.overlays');
+
+		expect(column?.querySelector('.toast-stack')).not.toBeNull();
+		expect(column?.querySelector('.celebration-region')).not.toBeNull();
+		expect(document.querySelector('.app .celebration-region')).toBeNull();
+	});
 });
 
 describe('keeping the library', () => {

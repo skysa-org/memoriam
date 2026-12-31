@@ -1,6 +1,6 @@
 import { cleanPaste } from '@memoriam/core';
 import { createMemoryHistory, RouterProvider } from '@tanstack/react-router';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
@@ -43,10 +43,14 @@ describe('cleaning a passage', () => {
 		// The cleaned version is what a screen reader lands on.
 		expect(document.activeElement).toBe(screen.getByRole('textbox', { name: 'Cleaned' }));
 
+		const keep = screen.getByRole('button', { name: 'Keep the original' });
+		const useCleaned = screen.getByRole('button', { name: 'Use the cleaned text' });
+		expect([...document.querySelectorAll('.modal-actions button')]).toEqual([keep, useCleaned]);
+
 		await user.tab();
-		expect(document.activeElement).toBe(
-			screen.getByRole('button', { name: 'Use the cleaned text' })
-		);
+		expect(document.activeElement).toBe(keep);
+		await user.tab();
+		expect(document.activeElement).toBe(useCleaned);
 		await user.keyboard('{Enter}');
 
 		expect(screen.queryByRole('dialog')).toBeNull();
@@ -56,24 +60,34 @@ describe('cleaning a passage', () => {
 		).toBeNull();
 	});
 
-	it('keeps the original paste, from the button and from Escape', async () => {
+	it('keeps the original paste, from Escape, backdrop press, close button, and Keep button', async () => {
 		const user = userEvent.setup();
 		open();
 		const field = await screen.findByRole('textbox', { name: 'Text' });
 		await user.click(field);
 		await user.paste('1 In the beginning.');
-		const dialog = await screen.findByRole('dialog', { name: 'Clean this text?' });
+		await screen.findByRole('dialog', { name: 'Clean this text?' });
 		expect(textbox().value).toBe('');
 
-		// Browsers dispatch cancel when Escape dismisses a native dialog.
-		fireEvent(dialog, new Event('cancel', { cancelable: true }));
+		await user.keyboard('{Escape}');
 
 		expect(screen.queryByRole('dialog')).toBeNull();
 		expect(textbox().value).toBe('1 In the beginning.');
 
 		await user.paste('2 He said so.');
-		await user.click(await screen.findByRole('button', { name: 'Keep the original' }));
+		await screen.findByRole('dialog', { name: 'Clean this text?' });
+		await user.click(document.querySelector('.modal-backdrop') as HTMLElement);
+		expect(screen.queryByRole('dialog')).toBeNull();
 		expect(textbox().value).toBe('1 In the beginning.2 He said so.');
+
+		await user.paste('3 And it was.');
+		await user.click(await screen.findByRole('button', { name: 'Close' }));
+		expect(screen.queryByRole('dialog')).toBeNull();
+		expect(textbox().value).toBe('1 In the beginning.2 He said so.3 And it was.');
+
+		await user.paste('4 Amen.');
+		await user.click(await screen.findByRole('button', { name: 'Keep the original' }));
+		expect(textbox().value).toBe('1 In the beginning.2 He said so.3 And it was.4 Amen.');
 	});
 
 	it('lets a paste that needs nothing straight through', async () => {

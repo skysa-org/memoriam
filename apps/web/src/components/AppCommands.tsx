@@ -63,7 +63,11 @@ export const AppCommands = () => {
 		enabled: true,
 		run: () => {
 			void exportLibrary(db).then((exported) => {
-				if (!exported.ok) notices.tell(t('settings.backup.tooLarge'));
+				if (exported.ok) {
+					notices.tell(t('settings.backup.exported', { name: exported.name }), 'success');
+				} else {
+					notices.tell(t('settings.backup.tooLarge'));
+				}
 			});
 		},
 	});

@@ -62,8 +62,9 @@
 
 .palette-row {
 	display: flex;
-	align-items: baseline;
+	align-items: center;
 	gap: var(--space-s);
+	min-height: var(--control);
 	padding: var(--space-s) var(--space-m);
 	font-size: var(--text-body);
 	border-radius: var(--radius-s);

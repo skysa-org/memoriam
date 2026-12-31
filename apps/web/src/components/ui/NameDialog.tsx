@@ -1,10 +1,11 @@
 import { useId, useState } from 'react';
-import { createPortal } from 'react-dom';
 
 import { useSuspendShortcuts } from '../../commands/context.js';
 import { selectOnMount } from '../../framework/focus.js';
 import { useModal } from '../../framework/modal.js';
 import { t } from '../../i18n/t.js';
+import { Icon } from '../Icon.js';
+import { InModalHost } from './modalHost.js';
 
 /**
  * A name asked for over everything: a collection's, as it is made or renamed.
@@ -21,7 +22,7 @@ export interface NameDialogProps {
 	title: string;
 	/** What the name is for, under the title. */
 	text: string;
-	/** What the field is called, for a screen reader and as its placeholder. */
+	/** What the field is called: its visible label, and its placeholder. */
 	label: string;
 	confirmLabel: string;
 	/** The name to start from: a collection's own, to rename it. */
@@ -43,12 +44,17 @@ export const NameDialog = ({
 }: NameDialogProps) => {
 	const titleId = useId();
 	const textId = useId();
+	const fieldId = useId();
 	const problemId = useId();
 	const [name, setName] = useState(initial);
 	const [shown, setShown] = useState(problem);
 	useSuspendShortcuts();
 
-	const { dialogRef } = useModal({ onCancel, stops: 'input, button:not(:disabled)' });
+	const { dialogRef, backdropProps } = useModal({
+		onCancel,
+		onPressOutside: onCancel,
+		stops: 'input, button:not(:disabled)',
+	});
 
 	const given = name.trim();
 
@@ -58,50 +64,71 @@ export const NameDialog = ({
 		setShown(problem);
 	}
 
-	return createPortal(
-		<div className="modal-backdrop">
-			<form
-				ref={dialogRef}
-				className="modal"
-				role="dialog"
-				aria-modal="true"
-				aria-labelledby={titleId}
-				aria-describedby={textId}
-				onSubmit={(event) => {
-					event.preventDefault();
-					if (given !== '') onConfirm(given);
-				}}
-			>
-				<h2 id={titleId}>{title}</h2>
-				<p id={textId}>{text}</p>
-				<input
-					ref={selectOnMount}
-					className="field"
-					aria-label={label}
-					aria-invalid={shown === undefined ? undefined : true}
-					aria-describedby={shown === undefined ? undefined : problemId}
-					placeholder={label}
-					value={name}
-					onChange={(event) => {
-						setName(event.target.value);
-						setShown(undefined);
+	return (
+		<InModalHost>
+			<div className="modal-backdrop" role="presentation" {...backdropProps}>
+				<form
+					ref={dialogRef}
+					className="modal"
+					role="dialog"
+					aria-modal="true"
+					aria-labelledby={titleId}
+					aria-describedby={textId}
+					onSubmit={(event) => {
+						event.preventDefault();
+						if (given !== '') onConfirm(given);
 					}}
-				/>
-				{shown !== undefined && (
-					<p id={problemId} className="field-problem" role="alert">
-						{shown}
-					</p>
-				)}
-				<div className="modal-actions">
-					<button type="submit" className="button primary" disabled={given === ''}>
-						{confirmLabel}
-					</button>
-					<button type="button" className="button" onClick={onCancel}>
-						{t('common.cancel')}
-					</button>
-				</div>
-			</form>
-		</div>,
-		document.body
+				>
+					<div className="modal-head">
+						<h2 id={titleId}>{title}</h2>
+						<button
+							type="button"
+							className="icon modal-close"
+							aria-label={t('common.close')}
+							title={t('common.close')}
+							onClick={onCancel}
+						>
+							<Icon name="close" />
+						</button>
+					</div>
+					<div className="modal-body">
+						<p id={textId}>{text}</p>
+						<div className="field-row">
+							<label htmlFor={fieldId}>{label}</label>
+							<input
+								id={fieldId}
+								ref={selectOnMount}
+								className="field"
+								aria-invalid={shown === undefined ? undefined : true}
+								aria-describedby={shown === undefined ? undefined : problemId}
+								placeholder={label}
+								value={name}
+								onChange={(event) => {
+									setName(event.target.value);
+									setShown(undefined);
+								}}
+							/>
+							{shown !== undefined && (
+								<p id={problemId} className="field-problem" role="alert">
+									{shown}
+								</p>
+							)}
+						</div>
+					</div>
+					<div className="modal-actions">
+						<button type="button" className="button" onClick={onCancel}>
+							{t('common.cancel')}
+						</button>
+						<button
+							type="submit"
+							className="button primary modal-confirm"
+							disabled={given === ''}
+						>
+							{confirmLabel}
+						</button>
+					</div>
+				</form>
+			</div>
+		</InModalHost>
 	);
 };
