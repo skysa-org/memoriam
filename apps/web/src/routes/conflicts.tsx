@@ -35,17 +35,17 @@ const Version = ({
 	<article className="conflict-version">
 		<h3 className="passage-label">{label}</h3>
 		<p className="conflict-title">{note.title}</p>
-		{note.reference !== undefined && <p className="passage-reference">{note.reference}</p>}
+		{note.reference !== undefined && <p className="conflict-reference">{note.reference}</p>}
 		<div className="passage-text conflict-text">
 			{linesAgainst(passageText(note.source), passageText(other?.source ?? note.source)).map(
 				({ line, differs }, at) =>
 					differs ? (
-						<mark key={at} className="conflict-line">
+						<mark key={at}>
 							{line}
 							{'\n'}
 						</mark>
 					) : (
-						<span key={at} className="conflict-line">
+						<span key={at}>
 							{line}
 							{'\n'}
 						</span>
@@ -181,7 +181,9 @@ const ConflictView = ({ conflict }: Readonly<{ conflict: Conflict }>) => {
 
 const Conflicts = () => {
 	const conflicts = useConflicts();
-	if (conflicts === undefined) return <main className="screen" aria-busy="true" />;
+	if (conflicts === undefined) {
+		return <main className="screen" aria-busy="true" aria-label={t('common.loading')} />;
+	}
 	return (
 		<main className="screen">
 			<header className="screen-header">

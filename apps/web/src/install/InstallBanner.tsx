@@ -63,7 +63,7 @@ export const InstallBanner = ({
 			)}
 			<button
 				type="button"
-				className="icon icon-quiet"
+				className="icon"
 				aria-label={t('common.dismiss')}
 				title={t('install.dontShowAgain')}
 				onClick={() => {

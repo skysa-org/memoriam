@@ -48,6 +48,70 @@ const PassageList = ({
 	</ul>
 );
 
+const matchesPassage = (passage: NoteRecord, needle: string, collection = ''): boolean =>
+	passage.title.toLowerCase().includes(needle) ||
+	(passage.reference?.toLowerCase().includes(needle) ?? false) ||
+	collection.toLowerCase().includes(needle);
+
+const filterLibrary = (
+	unfiled: readonly NoteRecord[],
+	collections: readonly CollectionView[],
+	needle: string
+): Readonly<{ unfiled: readonly NoteRecord[]; collections: readonly CollectionView[] }> => {
+	if (needle === '') return { unfiled, collections };
+	return {
+		unfiled: unfiled.filter((passage) => matchesPassage(passage, needle)),
+		collections: collections
+			.map((collection) => ({
+				...collection,
+				passages: collection.passages.filter((passage) =>
+					matchesPassage(passage, needle, collection.name)
+				),
+			}))
+			.filter((collection) => collection.passages.length > 0),
+	};
+};
+
+const FilterField = ({
+	query,
+	onChange,
+}: Readonly<{ query: string; onChange: (next: string) => void }>) => (
+	<div className="library-filter">
+		<span className="library-filter-icon" aria-hidden="true">
+			<Icon name="search" />
+		</span>
+		<input
+			type="search"
+			className="field library-filter-field"
+			value={query}
+			placeholder={t('library.filterPlaceholder')}
+			aria-label={t('library.filterLabel')}
+			onChange={(event) => {
+				onChange(event.currentTarget.value);
+			}}
+			onKeyDown={(event) => {
+				if (event.key === 'Escape' && query !== '') {
+					event.preventDefault();
+					onChange('');
+				}
+			}}
+		/>
+		{query !== '' && (
+			<button
+				type="button"
+				className="icon library-filter-clear"
+				aria-label={t('library.filterClear')}
+				title={t('library.filterClear')}
+				onClick={() => {
+					onChange('');
+				}}
+			>
+				<Icon name="close" />
+			</button>
+		)}
+	</div>
+);
+
 type Asking =
 	| Readonly<{ kind: 'create'; problem?: string }>
 	| Readonly<{ kind: 'rename'; collection: CollectionView; problem?: string }>
@@ -58,6 +122,7 @@ const Library = () => {
 	const library = useLibrary();
 	const measures = useRewards()?.measures;
 	const notices = useNotices();
+	const [query, setQuery] = useState('');
 	const [asking, setAsking] = useState<Asking | null>(null);
 	const close = () => {
 		setAsking(null);
@@ -72,7 +137,14 @@ const Library = () => {
 		});
 	};
 
-	if (library === undefined) return <main className="screen" aria-busy="true" />;
+	if (library === undefined) {
+		return <main className="screen" aria-busy="true" aria-label={t('common.loading')} />;
+	}
+
+	const trimmed = query.trim();
+	const needle = trimmed.toLowerCase();
+	const { unfiled, collections } = filterLibrary(library.unfiled, library.collections, needle);
+	const noMatches = needle !== '' && unfiled.length === 0 && collections.length === 0;
 
 	return (
 		<main className="screen">
@@ -86,6 +158,8 @@ const Library = () => {
 
 			<ConflictsBanner />
 
+			{library.count > 0 && <FilterField query={query} onChange={setQuery} />}
+
 			{library.count === 0 && library.collections.length === 0 && (
 				<div className="empty-state">
 					<WordShapes />
@@ -94,19 +168,25 @@ const Library = () => {
 				</div>
 			)}
 
-			{library.unfiled.length > 0 && (
+			{noMatches && (
+				<p className="empty" role="status">
+					{t('library.filterEmpty', { query: trimmed })}
+				</p>
+			)}
+
+			{unfiled.length > 0 && (
 				<section className="collection" aria-label={t('library.unfiled')}>
 					{library.collections.length > 0 && (
 						<h2 className="collection-name">{t('library.unfiled')}</h2>
 					)}
 					<PassageList
-						passages={library.unfiled}
+						passages={unfiled}
 						{...(measures === undefined ? {} : { measures })}
 					/>
 				</section>
 			)}
 
-			{library.collections.map((collection) => (
+			{collections.map((collection) => (
 				<section key={collection.path} className="collection">
 					<header className="collection-header">
 						<h2 className="collection-name">{collection.name}</h2>

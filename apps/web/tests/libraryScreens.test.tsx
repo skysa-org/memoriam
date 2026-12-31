@@ -14,6 +14,7 @@ import {
 import { ConfirmDialog } from '../src/components/ui/ConfirmDialog.js';
 import { NameDialog } from '../src/components/ui/NameDialog.js';
 import { createAppRouter } from '../src/router.js';
+import { createCollection } from '../src/store/collections.js';
 import { db } from '../src/store/db.js';
 import { createPassage } from '../src/store/passages.js';
 import { over } from './support/database.js';
@@ -194,6 +195,54 @@ describe('the Library', () => {
 	it('says so when a passage is not there', async () => {
 		open('/passage/no-such-id');
 		expect(await screen.findByRole('heading', { name: 'Not in your library' })).toBeTruthy();
+	});
+
+	it('filters passages by title, source, and collection, and clears with Escape or the clear button', async () => {
+		const user = userEvent.setup();
+		open('/library');
+		await screen.findByRole('heading', { name: 'Library' });
+		expect(screen.queryByRole('searchbox', { name: 'Filter passages' })).toBeNull();
+
+		const created = await createCollection(db, 'Sonnets');
+		if (!created.ok) throw new Error('expected collection');
+		await createPassage(db, {
+			title: 'Ozymandias',
+			reference: 'Percy Bysshe Shelley',
+			collection: '',
+			text: 'I met a traveller from an antique land',
+		});
+		await createPassage(db, {
+			title: 'Shall I compare thee',
+			reference: 'Sonnet 18',
+			collection: created.path,
+			text: 'Shall I compare thee to a summer’s day?',
+		});
+
+		const filter = await screen.findByRole<HTMLInputElement>('searchbox', {
+			name: 'Filter passages',
+		});
+
+		await user.type(filter, 'SHELLEY');
+		expect(screen.getByRole('link', { name: /Ozymandias/ })).toBeTruthy();
+		expect(screen.queryByRole('link', { name: /Shall I compare thee/ })).toBeNull();
+
+		await user.click(screen.getByRole('button', { name: 'Clear filter' }));
+		expect(filter.value).toBe('');
+		expect(screen.getByRole('link', { name: /Shall I compare thee/ })).toBeTruthy();
+
+		await user.type(filter, 'sonnets');
+		expect(screen.getByRole('link', { name: /Shall I compare thee/ })).toBeTruthy();
+		expect(screen.queryByRole('link', { name: /Ozymandias/ })).toBeNull();
+
+		await user.clear(filter);
+		await user.type(filter, 'no-such-passage');
+		expect(screen.getByRole('status').textContent).toBe('Nothing matches “no-such-passage”.');
+		expect(screen.queryByRole('link', { name: /Ozymandias/ })).toBeNull();
+
+		await user.keyboard('{Escape}');
+		expect(filter.value).toBe('');
+		expect(screen.getByRole('link', { name: /Ozymandias/ })).toBeTruthy();
+		expect(screen.getByRole('link', { name: /Shall I compare thee/ })).toBeTruthy();
 	});
 });
 

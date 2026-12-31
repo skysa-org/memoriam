@@ -12,7 +12,7 @@ export const MasteryBar = ({ measure }: Readonly<{ measure: Measure }>) => {
 			<span className="mastery-text">
 				{label}
 				{measure.health !== undefined && (
-					<span className="mastery-health">
+					<span>
 						{t('stats.passages.health', { percent: Math.round(measure.health * 100) })}
 					</span>
 				)}

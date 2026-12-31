@@ -32,6 +32,35 @@ a.icon-link {
 	margin-block-start: var(--space-xl);
 }
 
+.library-filter {
+	position: relative;
+	display: flex;
+	align-items: center;
+	margin-block-end: var(--space-l);
+}
+
+.library-filter-icon {
+	position: absolute;
+	inset-inline-start: var(--space-m);
+	display: inline-flex;
+	align-items: center;
+	color: var(--muted);
+	pointer-events: none;
+}
+
+.library-filter-field {
+	padding-inline: calc(var(--space-m) + 1.5rem) calc(var(--control) + var(--space-xs));
+}
+
+.library-filter-field::-webkit-search-cancel-button {
+	appearance: none;
+}
+
+.library-filter-clear {
+	position: absolute;
+	inset-inline-end: var(--space-3xs);
+}
+
 .collection + .collection {
 	margin-block-start: var(--space-2xl);
 }

@@ -81,6 +81,9 @@ describe('the stylesheet', () => {
 		'.week-dot[data-practiced]',
 		'.week-dot[data-kept]',
 		'.app:has(> .practice) > .nav-bar',
+		'.library-filter',
+		'.stats-passage-row',
+		'.conflict-reference',
 	])('draws %s', (selector) => {
 		expect(withoutComments(allStyles())).toContain(selector);
 	});

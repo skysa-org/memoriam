@@ -139,6 +139,17 @@ describe('Progress', () => {
 		expect(kept.map((cell) => cell.dataset.kept)).toEqual(['freeze']);
 		expect(kept[0]?.dataset.level).toBe('0');
 	});
+
+	it('links the entire passage row, including its mastery bar, to the passage page', async () => {
+		const user = userEvent.setup();
+		await add(`{ level: 5, due: ${addDays(today(), 30)}, learnt: ${today()} }`);
+		open('/stats');
+		const row = await screen.findByRole('link', { name: /Jesus wept/ });
+		expect(row.classList.contains('stats-passage-row')).toBe(true);
+		const mastery = within(row).getByText('100% learned');
+		await user.click(mastery);
+		expect(await screen.findByRole('heading', { name: 'Jesus wept' })).toBeTruthy();
+	});
 });
 
 describe('badges', () => {
@@ -208,14 +219,27 @@ describe('badges', () => {
 });
 
 describe('the passage’s page', () => {
-	it('marks the words most often missed', async () => {
+	it('marks the words most often missed and exposes their counts accessibly', async () => {
+		const user = userEvent.setup();
 		const passage = await add('{ level: 2, misses: "0,3" }');
 		open(`/passage/${passage.id}`);
-		const marked = await screen.findByTitle('Missed 3 times');
+		const marked = await screen.findByRole('button', { name: 'wept, missed 3 times' });
+		expect(marked.getAttribute('title')).toBe('Missed 3 times');
 		expect(marked.textContent).toBe('wept');
 		expect(marked.dataset.heat).toBe('2');
+		expect(marked.getAttribute('aria-pressed')).toBe('false');
 		// The line still reads as it is written.
 		expect(marked.closest('.passage-line')?.textContent).toBe('Jesus wept.');
+
+		await user.click(marked);
+		expect(marked.getAttribute('aria-pressed')).toBe('true');
+		expect(screen.getByRole('status').textContent).toBe('“wept”: missed 3 times.');
+
+		await user.click(marked);
+		expect(marked.getAttribute('aria-pressed')).toBe('false');
+		expect(screen.getByRole('status').textContent).toBe(
+			'Darker underlines mark words you have missed more often.'
+		);
 	});
 });
 
