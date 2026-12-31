@@ -2,6 +2,7 @@ import { addDays } from '@memoriam/core';
 import { createFileRoute, Link } from '@tanstack/react-router';
 
 import { BackupReminder } from '../components/BackupReminder.js';
+import { ConflictsBanner } from '../components/ConflictsBanner.js';
 import { Icon } from '../components/Icon.js';
 import { ErrorScreen } from '../components/shell/ErrorScreen.js';
 import { WordShapes } from '../components/WordShapes.js';
@@ -171,6 +172,7 @@ const Today = () => {
 					<h1>{t('today.title')}</h1>
 				</div>
 			</header>
+			<ConflictsBanner />
 			<div className="today-grid">
 				{library.count === 0 ? (
 					<section className="card today-next empty-state">

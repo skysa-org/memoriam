@@ -1,8 +1,11 @@
+import type { SyncScheduler } from '@skysa/client';
 import { Link, useRouterState } from '@tanstack/react-router';
 
 import { chordLabel } from '../../commands/chord.js';
 import { useCommands } from '../../commands/context.js';
 import { t } from '../../i18n/t.js';
+import { syncScheduler, useSyncStatus } from '../../sync/runtime.js';
+import { needsReconnect } from '../../sync/status.js';
 import { Icon } from '../Icon.js';
 
 const SECTIONS: Readonly<Record<string, 'today' | 'stats' | 'settings'>> = {
@@ -31,9 +34,13 @@ const PaletteButton = () => {
 	);
 };
 
-export const NavBar = () => {
+export const NavBar = ({
+	scheduler = syncScheduler,
+}: Readonly<{ scheduler?: Pick<SyncScheduler, 'status' | 'subscribe'> }> = {}) => {
 	const pathname = useRouterState({ select: (state) => state.location.pathname });
 	const section = sectionOf(pathname);
+	const status = useSyncStatus(scheduler);
+	const attention = status.phase === 'attention' || needsReconnect(status);
 	return (
 		<nav className="nav-bar" aria-label={t('shell.nav.label')}>
 			{APP_NAME !== undefined && (
@@ -76,7 +83,16 @@ export const NavBar = () => {
 				className="nav-item"
 				aria-current={section === 'settings' ? 'page' : undefined}
 			>
-				<Icon name="settings" size={22} />
+				<span className="nav-icon">
+					<Icon name="settings" size={22} />
+					{attention && (
+						<span
+							className="nav-attention-dot"
+							role="img"
+							aria-label={t('shell.nav.syncAttention')}
+						/>
+					)}
+				</span>
 				<span>{t('shell.nav.settings')}</span>
 			</Link>
 			<PaletteButton />

@@ -58,6 +58,26 @@
 	color: var(--bad);
 }
 
+.provider-icon {
+	display: block;
+	flex: none;
+	width: 1rem;
+	height: 1rem;
+}
+
+.sync-account {
+	display: flex;
+	align-items: center;
+	gap: var(--space-xs);
+}
+
+.sync-unsent {
+	display: block;
+	margin-block-start: var(--space-s);
+	color: var(--bad);
+	font-weight: 500;
+}
+
 /* How far a long sync has got, under its status line in Settings
    (`RunProgress`): a bar in the app's own color, and the file it is on. A
    `progress` with no value is the browser's own "cannot say how far"

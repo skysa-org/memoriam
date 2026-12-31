@@ -22,6 +22,7 @@ import {
 	updatePassage,
 } from '../src/store/passages.js';
 import { recordPass } from '../src/store/practice.js';
+import { pendingOpCount } from '../src/store/queue.js';
 import { isLive } from '../src/store/rowStates.js';
 import { createDexieSyncStore } from '../src/sync/store.js';
 import { freshDatabase } from './support/db.js';
@@ -232,6 +233,20 @@ describe('changes here, pushed', () => {
 		expect(result).toMatchObject({ status: 'ok', conflicts: [] });
 		await expectMirrored(db, fake);
 		expect(Object.values(remoteFiles(fake))).toEqual([(await row(db, fresh.id))?.source]);
+	});
+
+	it('counts queued operations until they are synced', async () => {
+		const { db, engine } = await connected();
+		expect(await pendingOpCount(db)).toBe(0);
+
+		await createPassage(db, details('Plan'));
+		await createCollection(db, 'Work');
+		expect(await pendingOpCount(db)).toBe(2);
+		expect(await pendingOpCount(db, LOCAL_CONNECTION_ID)).toBe(2);
+		expect(await pendingOpCount(db, 'other')).toBe(0);
+
+		expect((await engine.sync()).status).toBe('ok');
+		expect(await pendingOpCount(db)).toBe(0);
 	});
 
 	it('sends only the delete for a passage edited and then deleted', async () => {

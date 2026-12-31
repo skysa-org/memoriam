@@ -19,6 +19,7 @@ import { t } from '../i18n/t.js';
 import { boundConnection } from '../store/connection.js';
 import { useDb } from '../store/database.js';
 import type { SyncStateRecord } from '../store/db.js';
+import { pendingOpCount } from '../store/queue.js';
 import {
 	CONNECTABLE,
 	disconnectAccount,
@@ -35,6 +36,7 @@ import { syncScheduler, useSyncStatus } from '../sync/runtime.js';
 import { needsReconnect } from '../sync/status.js';
 import { ConflictsBanner } from './ConflictsBanner.js';
 import { Icon } from './Icon.js';
+import { ProviderIcon } from './ProviderIcon.js';
 import { CodeBeside, SyncGate } from './SyncGate.js';
 import { ConfirmDialog } from './ui/ConfirmDialog.js';
 import { RunProgress } from './ui/RunProgress.js';
@@ -301,6 +303,7 @@ const Connected = ({
 }>) => {
 	const db = useDb();
 	const status = useSyncStatus(scheduler);
+	const unsent = useLiveQuery(() => pendingOpCount(db), [db]) ?? 0;
 	const syncable = CONNECTABLE.includes(kind);
 	const standing = useStanding(scheduler, syncable, bound.connectionId);
 	const reconnect = standing?.kind === 'reconnect';
@@ -326,10 +329,16 @@ const Connected = ({
 
 	return (
 		<>
-			<p>
-				{bound.displayName === undefined
-					? t('sync.settings.syncsWith', { provider })
-					: t('sync.settings.syncsWithAccount', { provider, account: bound.displayName })}
+			<p className="sync-account">
+				<ProviderIcon kind={kind} />
+				<span>
+					{bound.displayName === undefined
+						? t('sync.settings.syncsWith', { provider })
+						: t('sync.settings.syncsWithAccount', {
+								provider,
+								account: bound.displayName,
+							})}
+				</span>
 			</p>
 			<p
 				className={needsReconnect(status) ? 'field-hint sync-problem' : 'field-hint'}
@@ -410,6 +419,13 @@ const Connected = ({
 							? t('sync.disconnect.refused')
 							: t('sync.disconnect.unreachable')}
 					</p>
+					{unsent > 0 && (
+						<p>
+							<strong className="sync-unsent">
+								{t('sync.disconnect.unsent', { count: unsent, provider })}
+							</strong>
+						</p>
+					)}
 					<div className="form-actions">
 						<button
 							type="button"
@@ -429,7 +445,7 @@ const Connected = ({
 				<ConfirmDialog
 					title={t('sync.disconnect.title', { provider })}
 					confirmLabel={t('sync.disconnect.confirm')}
-					tone="primary"
+					tone="danger"
 					onConfirm={() => {
 						void disconnect();
 					}}
@@ -438,6 +454,11 @@ const Connected = ({
 					}}
 				>
 					{t('sync.disconnect.body', { provider })}
+					{unsent > 0 && (
+						<strong className="sync-unsent">
+							{t('sync.disconnect.unsent', { count: unsent, provider })}
+						</strong>
+					)}
 				</ConfirmDialog>
 			)}
 		</>
@@ -453,7 +474,13 @@ const Offered = ({
 	connect: (provider: ProviderKind) => void;
 	busy: ProviderKind | undefined;
 }>) => {
-	if (offer.kind === 'asking') return <p className="field-hint" aria-busy="true" />;
+	if (offer.kind === 'asking') {
+		return (
+			<p className="field-hint" role="status">
+				{t('sync.settings.checking')}
+			</p>
+		);
+	}
 	if (offer.kind === 'unavailable') {
 		return <p className="field-hint">{t('sync.settings.unavailable')}</p>;
 	}
@@ -471,6 +498,7 @@ const Offered = ({
 						connect(kind);
 					}}
 				>
+					<ProviderIcon kind={kind} />
 					{busy === kind
 						? t('sync.settings.connecting', { provider: PROVIDER_LABELS[kind] })
 						: t('sync.settings.connect', { provider: PROVIDER_LABELS[kind] })}
