@@ -47,8 +47,33 @@
 	}
 }
 
-.nav-brand,
+.nav-brand {
+	display: none;
+}
+
+.nav-icon {
+	position: relative;
+	display: inline-flex;
+	flex: none;
+}
+
+.nav-attention-dot {
+	position: absolute;
+	inset-block-start: -0.125rem;
+	inset-inline-end: -0.125rem;
+	width: 0.5rem;
+	height: 0.5rem;
+	border-radius: 50%;
+	background: var(--bad);
+	box-shadow: 0 0 0 1.5px var(--surface-raised);
+}
+
 .nav-search {
+	flex: none;
+	min-width: var(--control);
+}
+
+.nav-search > span {
 	display: none;
 }
 
@@ -130,6 +155,10 @@
 	.nav-search {
 		display: flex;
 		margin-block-start: auto;
+	}
+
+	.nav-search > span {
+		display: inline;
 	}
 }
 

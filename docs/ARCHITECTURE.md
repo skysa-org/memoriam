@@ -1633,6 +1633,7 @@ apps/web/              the PWA
     routes/            TanStack Router, a file route per screen (routeTree.gen.ts, generated)
     components/        the screens' parts; shell/ for the app's frame (the bar, the palette, the
                        error, stale-tab and update screens), ui/ for the building blocks they share
+    assets/            storage providers' own marks (dropbox, onedrive, gdrive)
     practice/          the practice screen and keystroke capture
     store/             Dexie: every local read and write, the push queue, the day's plan;
                        database.tsx: the database a screen reads, the app's or a test's

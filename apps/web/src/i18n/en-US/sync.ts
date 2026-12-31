@@ -8,6 +8,7 @@ export const sync = {
 	settings: {
 		title: 'Sync',
 		hint: 'Keep your library in your own Dropbox, Google Drive or OneDrive, and on every device you use. Your passages are kept on this device as well, and you can practice without a connection.',
+		checking: 'Checking sync availability…',
 		unavailable: 'Sync is not available here: the server could not be reached.',
 		none: 'This server is not set up to sync with any storage provider.',
 		connect: 'Connect {provider}',
@@ -118,6 +119,10 @@ export const sync = {
 	disconnect: {
 		title: 'Stop syncing with {provider}?',
 		body: 'Your passages stay on this device, and in {provider}. This device stops sending changes there, and other devices go on syncing.',
+		unsent: {
+			one: '1 change on this device has not been sent to {provider} yet. Sync or export a backup first if you do not want to leave it unsynced.',
+			other: '{count} changes on this device have not been sent to {provider} yet. Sync or export a backup first if you do not want to leave them unsynced.',
+		},
 		confirm: 'Disconnect',
 		done: 'Disconnected. Your passages are still here.',
 		refused:

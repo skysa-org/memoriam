@@ -34,7 +34,9 @@ export const shell = {
 		library: 'Library',
 		stats: 'Progress',
 		settings: 'Settings',
-		/** Opens the command palette; only in a wider window. */
+		/** Dot on Settings when sync needs attention or reconnecting. */
+		syncAttention: 'Sync needs attention',
+		/** Opens the command palette. */
 		commands: 'Commands',
 	},
 	palette: {

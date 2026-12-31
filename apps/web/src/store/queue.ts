@@ -2,7 +2,13 @@ import { ancestorPaths, foldName, isWithin, parentPath, pathSegments } from '@sk
 import type { NewSyncOp } from '@skysa/sync';
 import Dexie, { type PromiseExtended } from 'dexie';
 
-import type { FileRecord, MemoriamDatabase, NoteRecord, OpQueueRecord } from './db.js';
+import {
+	type FileRecord,
+	LOCAL_CONNECTION_ID,
+	type MemoriamDatabase,
+	type NoteRecord,
+	type OpQueueRecord,
+} from './db.js';
 import { rowsOf } from './rows.js';
 import { isTombstone } from './rowStates.js';
 
@@ -22,6 +28,11 @@ type Queued = PromiseExtended<void>;
 /** Whether the library is bound to a connection, and so owed anything. */
 export const isBound = (db: Pick<MemoriamDatabase, 'syncState'>): PromiseExtended<boolean> =>
 	db.syncState.count().then((count) => count > 0);
+
+export const pendingOpCount = (
+	db: Pick<MemoriamDatabase, 'opQueue'>,
+	connectionId: string = LOCAL_CONNECTION_ID
+): PromiseExtended<number> => rowsOf(db.opQueue, connectionId).count();
 
 export const opsFor = (
 	db: QueueDb,

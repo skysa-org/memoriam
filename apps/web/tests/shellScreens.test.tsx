@@ -1,11 +1,20 @@
-import { createMemoryHistory, RouterProvider } from '@tanstack/react-router';
-import { render, screen, waitFor } from '@testing-library/react';
+import type { SchedulerStatus } from '@skysa/client';
+import {
+	createMemoryHistory,
+	createRootRoute,
+	createRouter,
+	RouterProvider,
+} from '@tanstack/react-router';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { CommandsProvider } from '../src/commands/context.js';
+import { NavBar } from '../src/components/shell/NavBar.js';
 import { createAppRouter } from '../src/router.js';
 import { db } from '../src/store/db.js';
 import { createPassage, rowFor } from '../src/store/passages.js';
+import { allStyles } from './support/styles.js';
 
 /**
  * What the shell adds around the screens: the command palette, the reminder
@@ -44,8 +53,16 @@ describe('the command palette', () => {
 	it('opens from its button, for somebody who does not know the keys', async () => {
 		const user = userEvent.setup();
 		open('/');
-		await user.click(await screen.findByRole('button', { name: /^Commands/ }));
+		const button = await screen.findByRole('button', { name: 'Commands' });
+		expect(button.getAttribute('aria-label')).toBe('Commands');
+		await user.click(button);
 		expect(await screen.findByRole('combobox', { name: 'Search commands' })).toBeTruthy();
+	});
+
+	it('keeps the palette button exposed on mobile viewports', () => {
+		const css = allStyles();
+		expect(css).toContain('.nav-search > span {\n\tdisplay: none;\n}');
+		expect(css).not.toMatch(/\.nav-brand,\s*\.nav-search\s*\{\s*display:\s*none;/);
 	});
 
 	it('offers what can be done with the passage open', async () => {
@@ -115,5 +132,68 @@ describe('keeping the library', () => {
 		});
 		open('/settings');
 		expect(await screen.findByText(/has agreed to keep your library/)).toBeTruthy();
+	});
+});
+
+describe('the navigation bar sync indicator', () => {
+	const IDLE: SchedulerStatus = { phase: 'idle', conflicts: [] };
+
+	const createScheduler = (initial: Partial<SchedulerStatus> = {}) => {
+		const current = new Map<'status', SchedulerStatus>([['status', { ...IDLE, ...initial }]]);
+		const listeners = new Set<(status: SchedulerStatus) => void>();
+		return {
+			status: () => current.get('status') ?? IDLE,
+			subscribe: (listener: (status: SchedulerStatus) => void) => {
+				listeners.add(listener);
+				return () => {
+					listeners.delete(listener);
+				};
+			},
+			say: (next: Partial<SchedulerStatus>) => {
+				const status = { ...IDLE, ...next };
+				current.set('status', status);
+				listeners.forEach((listener) => {
+					listener(status);
+				});
+			},
+		};
+	};
+
+	const renderNav = (scheduler: ReturnType<typeof createScheduler>) => {
+		const rootRoute = createRootRoute({
+			component: () => (
+				<CommandsProvider>
+					<NavBar scheduler={scheduler} />
+				</CommandsProvider>
+			),
+		});
+		const router = createRouter({
+			routeTree: rootRoute,
+			history: createMemoryHistory({ initialEntries: ['/'] }),
+		});
+		render(<RouterProvider router={router} />);
+	};
+
+	it('shows an attention dot on Settings when sync needs attention or reconnecting', async () => {
+		const scheduler = createScheduler({ phase: 'idle' });
+		renderNav(scheduler);
+
+		expect(await screen.findByRole('link', { name: 'Settings' })).toBeTruthy();
+		expect(screen.queryByRole('img', { name: 'Sync needs attention' })).toBeNull();
+
+		act(() => {
+			scheduler.say({ phase: 'attention', error: 'quota' });
+		});
+		expect(screen.getByRole('img', { name: 'Sync needs attention' })).toBeTruthy();
+
+		act(() => {
+			scheduler.say({ phase: 'attention', refusal: 'reauthorize_required' });
+		});
+		expect(screen.getByRole('img', { name: 'Sync needs attention' })).toBeTruthy();
+
+		act(() => {
+			scheduler.say({ phase: 'idle' });
+		});
+		expect(screen.queryByRole('img', { name: 'Sync needs attention' })).toBeNull();
 	});
 });
