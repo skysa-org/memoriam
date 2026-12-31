@@ -503,10 +503,16 @@ export const Session = ({
 				<LetterCapture
 					inputRef={input}
 					label={t('practice.capture')}
-					onKeys={(pressed, at) => {
+					onKeys={(pressed, at, composing) => {
 						if (done) return;
 						if (!run.started) {
-							if (touch || !pressed.some((key) => /[\p{L}\p{N}]/u.test(key))) return;
+							if (
+								touch ||
+								composing ||
+								!pressed.some((key) => /[\p{L}\p{N}]/u.test(key))
+							) {
+								return;
+							}
 							begin(pass, run.queue, {}, at);
 						}
 						pressed.forEach((key) => {

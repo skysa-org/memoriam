@@ -192,7 +192,7 @@ Until then, its entry holds only `level`, `reviewed` and `misses`.
 A hesitation and an Easy grade are measured against it.
 
 **Typing.** One hidden `<input>` takes the keystrokes (`apps/web/src/practice/LetterCapture.tsx`).
-It is focused in the tap on Start and kept focused, so a phone's keyboard stays up for the whole session.
+It is focused in the tap on Start (and pre-focused on non-touch devices, where the first committed letter or digit starts the pass) and kept focused, so a phone's keyboard stays up for the whole session.
 Taps on the chunk and on its buttons do not take the focus from it.
 - Keys are never read from `keydown`, where Android keyboards send every letter as 229.
   What was typed is what follows the part the input's old and new values share (`practice/capture.ts`).
@@ -209,7 +209,7 @@ A pure reducer (`practice/typing.ts`) turns each character plus a time into the 
 - 5 seconds idle on a word shows a faint outline of it, and 8 seconds the word itself.
   Either counts as a miss, and the word is still typed to go on.
   A hint can also be asked for.
-- A key that is no letter or digit (a space, a full stop) is passed over.
+- `?` or `Space` asks for a hint during an active pass; any other key that is no letter or digit (a full stop, a comma) is passed over.
 - A hesitation is a wait before a word's first key, right or wrong, longer than max(2 s, 2.5× the user's median time per word).
 
 **First letters.** A word's first letter is its first letter or digit, case-folded and with diacritics removed.

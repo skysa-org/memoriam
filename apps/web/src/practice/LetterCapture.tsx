@@ -21,7 +21,7 @@ export const LetterCapture = ({
 }: Readonly<{
 	inputRef: RefObject<HTMLInputElement | null>;
 	label: string;
-	onKeys: (keys: readonly string[], at: number) => void;
+	onKeys: (keys: readonly string[], at: number, composing?: boolean) => void;
 	onEnter: () => void;
 	onHint?: () => void;
 }>) => {
@@ -35,7 +35,7 @@ export const LetterCapture = ({
 			input.value = '';
 			seen.current = '';
 		}
-		if (keys.length > 0) onKeys(keys, performance.now());
+		if (keys.length > 0) onKeys(keys, performance.now(), composing.current);
 	};
 
 	return (
@@ -67,6 +67,7 @@ export const LetterCapture = ({
 					return;
 				}
 				if (
+					!event.repeat &&
 					(event.key === '?' || event.key === ' ') &&
 					!event.metaKey &&
 					!event.ctrlKey &&
