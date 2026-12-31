@@ -3,6 +3,7 @@ import { createContext, type ReactNode, useCallback, useContext, useMemo, useSta
 import { useTimeout } from '../framework/time.js';
 import { t } from '../i18n/t.js';
 import { useHold } from './hold.js';
+import { overlaySlotRef } from './overlaySlot.js';
 import { UndoNotice } from './UndoNotice.js';
 
 // docs/ARCHITECTURE.md#notices-timing
@@ -98,7 +99,7 @@ export const NoticesProvider = ({ children, overlays }: NoticesProviderProps) =>
 	return (
 		<NoticesContext.Provider value={notices}>
 			{children}
-			<div className="overlays">
+			<div ref={overlaySlotRef} className="overlays">
 				<div className="toast-stack">
 					{offered !== null && (
 						<UndoNotice

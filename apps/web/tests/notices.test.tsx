@@ -7,6 +7,7 @@ import {
 	type ToastTone,
 	useNotices,
 } from '../src/components/Notices.js';
+import { InOverlays } from '../src/components/overlaySlot.js';
 import { ClockProvider } from '../src/framework/time.js';
 import { type FakeClock, fakeClock } from './support/fakeClock.js';
 
@@ -154,5 +155,32 @@ describe('what floats over the screens', () => {
 			'update-prompt',
 		]);
 		expect(screen.getByRole('status').closest('.overlays')).toBe(columns[0]);
+	});
+});
+
+describe('what is drawn into the column from outside it', () => {
+	it('takes its place at the end of the column, and draws in place where there is none', () => {
+		const { rerender } = render(
+			<>
+				<InOverlays>
+					<div className="update-prompt">Waiting</div>
+				</InOverlays>
+				<NoticesProvider overlays={<div className="update-prompt">Update</div>}>
+					<p>the app</p>
+				</NoticesProvider>
+			</>
+		);
+		const column = document.querySelector('.overlays');
+		expect(column?.lastElementChild?.textContent).toBe('Waiting');
+
+		rerender(
+			<InOverlays>
+				<div className="update-prompt">Waiting</div>
+			</InOverlays>
+		);
+		expect(document.querySelector('.overlays')).toBeNull();
+		expect(screen.getByText('Waiting').parentElement?.classList.contains('overlays')).toBe(
+			false
+		);
 	});
 });

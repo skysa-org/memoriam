@@ -876,6 +876,8 @@ The notices are held above the screens, because the screen a delete was made on 
 - A toast has a tone. A problem (`error`, the default) stays until it is dismissed; news (`info`, `success`, such as a backup saved from the reminder or the palette) goes after 5 seconds (`TOAST_MS`), its clock held by the pointer or the focus as the undo notice's is (`components/hold.ts`).
 - What floats over the screens is one fixed column (`.overlays`, drawn by `NoticesProvider`): the celebration, then the toasts, then the update prompt nearest the edge, with a gap between them. Each takes the room it needs, so none is drawn over another whatever is up at once, and none has an offset of its own to keep in step with the others' heights.
   It is over the bottom of the screen, above the bar of screens on a phone, and so clear of the install banner at the top. During practice on a phone, where the bottom holds the practice controls and the keyboard, it moves to the top, the update prompt first.
+  The stale-tab gate's notices (waiting on another tab, and the bar that says this one cannot save) are drawn into the same column, at its end, by `InOverlays` (`components/overlaySlot.tsx`), though the gate sits outside the layout; only where there is no column, the layout having failed, are they fixed on their own.
+  The column and the wrappers in it let a press in their gaps through to the page; only the notices themselves take one.
 
 <a id="screen-boundaries"></a>
 **Errors and boundaries** (`routes/__root.tsx`, `routes/index.tsx`, `components/shell/`, pinned in `apps/web/tests/errorScreen.test.tsx`).

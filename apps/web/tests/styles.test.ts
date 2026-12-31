@@ -132,6 +132,28 @@ describe('the stylesheet', () => {
 		).toEqual([]);
 	});
 
+	it.each(['.overlays > .toast-stack', '.overlays > .celebration-region'])(
+		'lets a press in the gaps of %s through to the page, and what is in it take one',
+		(wrapper) => {
+			const sheet = withoutComments(allStyles());
+			const declared = (selector: string): string =>
+				sheet
+					.split('}')
+					.filter((block) =>
+						(block.split('{')[0] ?? '')
+							.split(',')
+							.map((listed) => listed.trim())
+							.includes(selector)
+					)
+					.map((block) => block.split('{')[1] ?? '')
+					.join(' ');
+
+			expect(declared(wrapper)).toContain('pointer-events: none');
+			expect(declared('.toast-stack > *')).toContain('pointer-events: auto');
+			expect(declared('.celebration')).toContain('pointer-events: auto');
+		}
+	);
+
 	it('gives a danger button the same weight as a primary one', () => {
 		const buttons = withoutComments(readFileSync(join(STYLES_FOLDER, 'buttons.css'), 'utf8'));
 		expect(buttons).toMatch(

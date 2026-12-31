@@ -45,8 +45,16 @@
 	pointer-events: none;
 }
 
-.overlays > * {
+.overlays > *,
+.toast-stack > * {
 	pointer-events: auto;
+}
+
+/* The wrappers in the column let a press in their gaps through to the page;
+   only what is in them takes it. */
+.overlays > .toast-stack,
+.overlays > .celebration-region {
+	pointer-events: none;
 }
 
 /* Newest last. */
@@ -126,8 +134,9 @@
 	color: var(--muted);
 }
 
-/* In the column, the update prompt takes its place there; one of its own
-   outside it, the other tab's (`StaleTabGate.tsx`), stays fixed. */
+/* In the column, an update prompt takes its place there: the new build's, and
+   the other tab's (`StaleTabGate.tsx`, drawn into it by `InOverlays`). Only
+   where there is no column, the layout having failed, is one fixed on its own. */
 .overlays > .update-prompt {
 	position: static;
 	max-width: none;

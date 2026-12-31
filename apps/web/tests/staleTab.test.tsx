@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import type Dexie from 'dexie';
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
 
+import { NoticesProvider } from '../src/components/Notices.js';
 import { StaleTabGate } from '../src/components/shell/StaleTabGate.js';
 import { createDatabase, type MemoriamDatabase, watchTab } from '../src/store/db.js';
 import { beforeClosing } from '../src/store/heldEdits.js';
@@ -273,7 +274,9 @@ describe('a tab whose database a newer build has asked for', { shuffle: false },
 		const db = await thisTab();
 		render(
 			<StaleTabGate reload={reload}>
-				<p>the app</p>
+				<NoticesProvider>
+					<p>the app</p>
+				</NoticesProvider>
 			</StaleTabGate>
 		);
 		await act(async () => {
@@ -284,7 +287,9 @@ describe('a tab whose database a newer build has asked for', { shuffle: false },
 
 		expect(screen.queryByRole('alertdialog')).toBeNull();
 		expect(screen.getByText('the app').closest('[inert]')).toBeNull();
-		expect(screen.getByRole('alert').textContent).toMatch(/cannot save/);
+		const bar = screen.getByRole('alert');
+		expect(bar.textContent).toMatch(/cannot save/);
+		expect(bar.parentElement).toBe(document.querySelector('.overlays'));
 		await user.click(screen.getByRole('button', { name: 'Reload' }));
 		expect(reload).toHaveBeenCalledTimes(1);
 	});

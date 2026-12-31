@@ -3,6 +3,7 @@ import { type ReactNode, useState, useSyncExternalStore } from 'react';
 import { focusOnMount } from '../../framework/focus.js';
 import { t } from '../../i18n/t.js';
 import { subscribeTabState, tabState } from '../../store/staleTab.js';
+import { InOverlays } from '../overlaySlot.js';
 
 /**
  * The app, and in front of it the two things `store/staleTab.ts` can have to
@@ -40,12 +41,14 @@ export const StaleTabGate = ({
 				{children}
 			</div>
 			{state === 'stale' && copying && (
-				<div className="update-prompt tab-stale-bar" role="alert">
-					<span>{t('shell.staleTab.cannotSave')}</span>
-					<button type="button" onClick={reload}>
-						{t('common.reload')}
-					</button>
-				</div>
+				<InOverlays>
+					<div className="update-prompt tab-stale-bar" role="alert">
+						<span>{t('shell.staleTab.cannotSave')}</span>
+						<button type="button" onClick={reload}>
+							{t('common.reload')}
+						</button>
+					</div>
+				</InOverlays>
 			)}
 			{blocked && (
 				<div className="tab-notice-backdrop">
@@ -75,9 +78,11 @@ export const StaleTabGate = ({
 				</div>
 			)}
 			{state === 'waiting' && (
-				<div className="update-prompt" role="status">
-					<span>{t('shell.staleTab.waiting')}</span>
-				</div>
+				<InOverlays>
+					<div className="update-prompt" role="status">
+						<span>{t('shell.staleTab.waiting')}</span>
+					</div>
+				</InOverlays>
 			)}
 		</>
 	);
