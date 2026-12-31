@@ -36,7 +36,8 @@ const Passage = () => {
 		run: () => void navigate({ to: '/edit/$id', params: { id } }),
 	});
 
-	if (passage === undefined) return <main className="screen" aria-busy="true" />;
+	if (passage === undefined)
+		return <main className="screen" aria-busy="true" aria-label={t('common.loading')} />;
 	if (passage === null) return <MissingPassage />;
 
 	const remove = async () => {

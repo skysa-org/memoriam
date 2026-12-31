@@ -489,6 +489,7 @@ Punctuation and symbols are never typed.
 <a id="word-heat"></a>
 **Misses marked on a passage's page** (`components/ChunkedText.tsx`).
 Each word's misses over all time, from `progress.misses`, are marked in three strengths: one miss, two or three, and four or more.
+Each missed word is rendered as an inline button carrying its miss count in `aria-label` and `title`, and activating it updates a `role="status"` readout so touch, keyboard, and screen-reader users can inspect exact counts without hover.
 A passage cut by a chunker this build does not have is shown as written, with nothing marked.
 A line with no word to type (`* * *`, a line in a script that has none) is shown where it is, with the chunk before it; most lines are one piece, and only a line too long for one chunk is cut where a chunk starts in it (`components/shownPassage.ts`, pinned in `apps/web/tests/shownPassage.test.ts`).
 

@@ -71,27 +71,31 @@
 	letter-spacing: -0.02em;
 }
 
-.stats-passages li {
-	display: flex;
-	flex-direction: column;
-	gap: var(--space-s);
-	padding-block: var(--space-m);
-}
-
 .stats-passages li + li {
 	border-block-start: 1px solid var(--border);
 }
 
-.stats-passages a {
+.stats-passage-row {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-s);
+	padding-block: var(--space-m);
 	color: var(--fg);
+	text-decoration: none;
+}
+
+.stats-passage-title {
 	font-family: var(--font-text);
 	font-size: var(--text-l);
 	font-weight: 600;
+	text-decoration: underline;
 	text-decoration-color: transparent;
 }
 
-.stats-passages a:hover {
-	text-decoration-color: currentcolor;
+@media (hover: hover) {
+	.stats-passage-row:hover .stats-passage-title {
+		text-decoration-color: currentcolor;
+	}
 }
 
 .stats-passages .mastery {

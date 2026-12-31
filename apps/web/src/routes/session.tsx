@@ -45,7 +45,8 @@ const Planned = ({ plan }: Readonly<{ plan: DayPlan }>) => {
 
 const DaySession = () => {
 	const plan = useDayPlan();
-	if (plan === undefined) return <main className="screen" aria-busy="true" />;
+	if (plan === undefined)
+		return <main className="screen" aria-busy="true" aria-label={t('common.loading')} />;
 	return <Planned plan={plan} />;
 };
 

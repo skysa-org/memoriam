@@ -65,10 +65,10 @@ const Passages = ({ rewards }: Readonly<{ rewards: Rewards }>) => (
 			<ul className="stats-passages">
 				{rewards.passages.map(({ id, title, measure }) => (
 					<li key={id}>
-						<Link to="/passage/$id" params={{ id }}>
-							{title}
+						<Link to="/passage/$id" params={{ id }} className="stats-passage-row">
+							<span className="stats-passage-title">{title}</span>
+							<MasteryBar measure={measure} />
 						</Link>
-						<MasteryBar measure={measure} />
 					</li>
 				))}
 			</ul>
@@ -103,7 +103,7 @@ const Stats = () => {
 	const rewards = useRewards();
 	const settings = useSettings();
 	if (rewards === undefined || settings === undefined) {
-		return <main className="screen" aria-busy="true" />;
+		return <main className="screen" aria-busy="true" aria-label={t('common.loading')} />;
 	}
 	return (
 		<main className="screen">

@@ -22,6 +22,15 @@
 
 /* A word missed: underlined, the darker the more often. */
 .passage-missed {
+	display: inline;
+	padding: 0;
+	border: 0;
+	border-radius: var(--radius-xs);
+	background: none;
+	font: inherit;
+	line-height: inherit;
+	color: inherit;
+	cursor: pointer;
 	text-decoration-line: underline;
 	text-decoration-thickness: 2px;
 	text-underline-offset: 0.2em;

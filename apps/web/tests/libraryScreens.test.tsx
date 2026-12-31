@@ -14,6 +14,7 @@ import {
 import { ConfirmDialog } from '../src/components/ui/ConfirmDialog.js';
 import { NameDialog } from '../src/components/ui/NameDialog.js';
 import { createAppRouter } from '../src/router.js';
+import { createCollection } from '../src/store/collections.js';
 import { db } from '../src/store/db.js';
 import { createPassage } from '../src/store/passages.js';
 import { over } from './support/database.js';
@@ -194,6 +195,98 @@ describe('the Library', () => {
 	it('says so when a passage is not there', async () => {
 		open('/passage/no-such-id');
 		expect(await screen.findByRole('heading', { name: 'Not in your library' })).toBeTruthy();
+	});
+
+	it('filters passages by title, source, and collection, and clears with Escape or the clear button', async () => {
+		const user = userEvent.setup();
+		open('/library');
+		await screen.findByRole('heading', { name: 'Library' });
+		expect(screen.queryByRole('searchbox', { name: 'Filter passages' })).toBeNull();
+
+		const created = await createCollection(db, 'Sonnets');
+		if (!created.ok) throw new Error('expected collection');
+		await createPassage(db, {
+			title: 'Ozymandias',
+			reference: 'Percy Bysshe Shelley',
+			collection: '',
+			text: 'I met a traveller from an antique land',
+		});
+		await createPassage(db, {
+			title: 'Shall I compare thee',
+			reference: 'Sonnet 18',
+			collection: created.path,
+			text: 'Shall I compare thee to a summer’s day?',
+		});
+
+		const filter = await screen.findByRole<HTMLInputElement>('searchbox', {
+			name: 'Filter passages',
+		});
+
+		await user.type(filter, 'SHELLEY');
+		expect(screen.getByRole('link', { name: /Ozymandias/ })).toBeTruthy();
+		expect(screen.queryByRole('link', { name: /Shall I compare thee/ })).toBeNull();
+
+		await user.click(screen.getByRole('button', { name: 'Clear filter' }));
+		expect(filter.value).toBe('');
+		expect(screen.getByRole('link', { name: /Shall I compare thee/ })).toBeTruthy();
+
+		await user.type(filter, 'sonnets');
+		expect(screen.getByRole('link', { name: /Shall I compare thee/ })).toBeTruthy();
+		expect(screen.queryByRole('link', { name: /Ozymandias/ })).toBeNull();
+
+		await user.clear(filter);
+		await user.type(filter, 'no-such-passage');
+		expect(screen.getByRole('status').textContent).toBe('Nothing matches “no-such-passage”.');
+		expect(screen.queryByRole('link', { name: /Ozymandias/ })).toBeNull();
+
+		await user.keyboard('{Escape}');
+		expect(filter.value).toBe('');
+		expect(screen.getByRole('link', { name: /Ozymandias/ })).toBeTruthy();
+		expect(screen.getByRole('link', { name: /Shall I compare thee/ })).toBeTruthy();
+	});
+
+	it('keeps a collection whole while filtering, and shows a collection that matches by name', async () => {
+		const user = userEvent.setup();
+		open('/library');
+		await screen.findByRole('heading', { name: 'Library' });
+
+		const sonnets = await createCollection(db, 'Sonnets');
+		if (!sonnets.ok) throw new Error('expected collection');
+		const empty = await createCollection(db, 'Psalms');
+		if (!empty.ok) throw new Error('expected collection');
+		await createPassage(db, {
+			title: 'Shall I compare thee',
+			reference: 'Sonnet 18',
+			collection: sonnets.path,
+			text: 'Shall I compare thee to a summer’s day?',
+		});
+		await createPassage(db, {
+			title: 'My mistress’ eyes',
+			reference: 'Sonnet 130',
+			collection: sonnets.path,
+			text: 'My mistress’ eyes are nothing like the sun',
+		});
+
+		const filter = await screen.findByRole('searchbox', { name: 'Filter passages' });
+		await user.type(filter, 'Sonnet 18');
+		expect(screen.getByRole('link', { name: /Shall I compare thee/ })).toBeTruthy();
+		expect(screen.queryByRole('link', { name: /My mistress/ })).toBeNull();
+		const section = screen
+			.getByRole('heading', { level: 2, name: 'Sonnets' })
+			.closest('section');
+		if (section === null) throw new Error('expected section');
+		expect(within(section).getByText('2 passages')).toBeTruthy();
+
+		await user.click(screen.getByRole('button', { name: 'Delete Sonnets' }));
+		const dialog = await screen.findByRole('alertdialog', { name: 'Delete “Sonnets”?' });
+		expect(dialog.textContent).toContain('the 2 passages in it');
+		await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+
+		await user.clear(filter);
+		await user.type(filter, 'psalms');
+		expect(screen.getByRole('heading', { level: 2, name: 'Psalms' })).toBeTruthy();
+		expect(screen.getByText('Nothing in this collection yet.')).toBeTruthy();
+		expect(screen.queryByText(/Nothing matches/)).toBeNull();
 	});
 
 	it('shows a live word and part count in the passage editor while text is non-empty', async () => {

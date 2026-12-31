@@ -161,7 +161,7 @@ const Today = () => {
 		rewards === undefined ||
 		settings === undefined
 	) {
-		return <main className="screen" aria-busy="true" />;
+		return <main className="screen" aria-busy="true" aria-label={t('common.loading')} />;
 	}
 	return (
 		<main className="screen">
