@@ -69,7 +69,8 @@ const Line = ({
 );
 
 export const ChunkedText = ({ source }: Readonly<{ source: string }>) => {
-	const [selected, setSelected] = useState<number | null>(null);
+	const [picked, setPicked] = useState<Readonly<{ source: string; index: number }> | null>(null);
+	const selected = picked?.source === source ? picked.index : null;
 	const chunked = useMemo(() => {
 		const { body, chunker } = parsePassageFile(source);
 		return chunkPassage(body, chunker ?? CURRENT_CHUNKER);
@@ -89,8 +90,9 @@ export const ChunkedText = ({ source }: Readonly<{ source: string }>) => {
 
 	const selectedWord = selected === null ? undefined : chunked.words[selected];
 	const selectedCount = selected === null ? undefined : misses.get(selected);
+	const shown = selectedWord === undefined || selectedCount === undefined ? null : selected;
 	const toggleWord = (index: number) => {
-		setSelected((current) => (current === index ? null : index));
+		setPicked(selected === index ? null : { source, index });
 	};
 
 	return (
@@ -125,7 +127,7 @@ export const ChunkedText = ({ source }: Readonly<{ source: string }>) => {
 										key={l}
 										line={line}
 										misses={misses}
-										selected={selected}
+										selected={shown}
 										onSelect={toggleWord}
 									/>
 								))}

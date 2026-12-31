@@ -68,7 +68,10 @@ const filterLibrary = (
 					matchesPassage(passage, needle, collection.name)
 				),
 			}))
-			.filter((collection) => collection.passages.length > 0),
+			.filter(
+				(collection) =>
+					collection.passages.length > 0 || collection.name.toLowerCase().includes(needle)
+			),
 	};
 };
 
@@ -266,6 +269,7 @@ const Library = () => {
 					onCancel={close}
 					onConfirm={(name) => {
 						void createCollection(db, name).then((named) => {
+							if (named.ok) setQuery('');
 							setAsking(
 								named.ok
 									? null

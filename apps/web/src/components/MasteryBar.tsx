@@ -8,7 +8,7 @@ export const MasteryBar = ({ measure }: Readonly<{ measure: Measure }>) => {
 	const label = t('stats.passages.mastery', { percent });
 	return (
 		<span className="mastery">
-			<progress className="mastery-bar" max={100} value={percent} aria-label={label} />
+			<progress className="mastery-bar" max={100} value={percent} aria-hidden="true" />
 			<span className="mastery-text">
 				{label}
 				{measure.health !== undefined && (

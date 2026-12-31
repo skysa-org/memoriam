@@ -245,6 +245,50 @@ describe('the Library', () => {
 		expect(screen.getByRole('link', { name: /Shall I compare thee/ })).toBeTruthy();
 	});
 
+	it('keeps a collection whole while filtering, and shows a collection that matches by name', async () => {
+		const user = userEvent.setup();
+		open('/library');
+		await screen.findByRole('heading', { name: 'Library' });
+
+		const sonnets = await createCollection(db, 'Sonnets');
+		if (!sonnets.ok) throw new Error('expected collection');
+		const empty = await createCollection(db, 'Psalms');
+		if (!empty.ok) throw new Error('expected collection');
+		await createPassage(db, {
+			title: 'Shall I compare thee',
+			reference: 'Sonnet 18',
+			collection: sonnets.path,
+			text: 'Shall I compare thee to a summer’s day?',
+		});
+		await createPassage(db, {
+			title: 'My mistress’ eyes',
+			reference: 'Sonnet 130',
+			collection: sonnets.path,
+			text: 'My mistress’ eyes are nothing like the sun',
+		});
+
+		const filter = await screen.findByRole('searchbox', { name: 'Filter passages' });
+		await user.type(filter, 'Sonnet 18');
+		expect(screen.getByRole('link', { name: /Shall I compare thee/ })).toBeTruthy();
+		expect(screen.queryByRole('link', { name: /My mistress/ })).toBeNull();
+		const section = screen
+			.getByRole('heading', { level: 2, name: 'Sonnets' })
+			.closest('section');
+		if (section === null) throw new Error('expected section');
+		expect(within(section).getByText('2 passages')).toBeTruthy();
+
+		await user.click(screen.getByRole('button', { name: 'Delete Sonnets' }));
+		const dialog = await screen.findByRole('alertdialog', { name: 'Delete “Sonnets”?' });
+		expect(dialog.textContent).toContain('the 2 passages in it');
+		await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+
+		await user.clear(filter);
+		await user.type(filter, 'psalms');
+		expect(screen.getByRole('heading', { level: 2, name: 'Psalms' })).toBeTruthy();
+		expect(screen.getByText('Nothing in this collection yet.')).toBeTruthy();
+		expect(screen.queryByText(/Nothing matches/)).toBeNull();
+	});
+
 	it('shows a live word and part count in the passage editor while text is non-empty', async () => {
 		const user = userEvent.setup();
 		open('/new');
