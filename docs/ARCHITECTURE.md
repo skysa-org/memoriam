@@ -905,8 +905,12 @@ A browser with no `matchMedia` (jsdom, in every test) answers no to every query.
 <a id="icons-and-bars"></a>
 **Icons, the bar and the run's progress.**
 - The icons are drawn in the app (`components/Icon.tsx`), not installed: a package would be a dependency for a dozen conventional shapes.
+  The one exception is the storage providers' marks (`components/ProviderIcon.tsx`, `assets/providers/`), shown before the provider's name in Settings: they are the vendors' own files, unaltered and in their own colors, as each one's brand rules ask, because a mark redrawn in the app's line style would be one nobody knows at a glance.
+  Dropbox's glyph is from https://brand.dropbox.com/, under https://docs.dropboxapi.com/dropbox-api/docs/developer-resources/branding-guide; OneDrive's is Microsoft's small icon, https://www.microsoft.com/content/dam/microsoft/bade/images/icons/en-us/456100-icon-onedrive-17x17.svg; Google Drive's is Google's 2026 logo from https://www.gstatic.com/images/branding/productlogos/drive_2026/v2/ (`web-16dp/logo_drive_2026_color_1x_web_16dp.png`, its `_2x_`, and `web-24dp/logo_drive_2026_color_2x_web_24dp.png` for 3x), as https://developers.google.com/workspace/drive/api/guides/branding links it.
+  They are the same files as skysa-notes'. A provider with no mark gets the sync glyph. The marks stay their owners' trademarks (§13).
   Each is a path on a 24-unit grid, stroked in `currentColor`, so a button's color and the dark theme reach it with no second rule: Today a sun rising over the horizon, the Library books on a shelf, Progress a rising bar chart, a streak a flame, a hint a light bulb, a badge a rosette on two ribbons, a freeze a snowflake.
-- The bar of screens (`components/shell/NavBar.tsx`) is across the bottom of a phone, within reach of a thumb, and down the side of a wider window, where it also has the app's name and a button that opens the command palette.
+- The bar of screens (`components/shell/NavBar.tsx`) is across the bottom of a phone, within reach of a thumb, and down the side of a wider window, where it also has the app's name.
+  Both have a button that opens the command palette, so a phone with no keyboard can reach every command; its label and its keys are hidden from sight where there is no room but stay in its accessible name.
   A passage's own screens and the editor belong to the Library, and the bar says so: it shows where a screen belongs, not only which one is open.
 - A long run's progress (`components/ui/RunProgress.tsx`, as skysa-notes') is a bar, with the file it is on under it, lightly.
   A path too long for its line is cut in the middle, keeping its last 24 code points whole (`KEPT_END`): its start says where the file is and its end which file it is.
@@ -1739,6 +1743,7 @@ Phase 3, later:
 ## 13. License and contributions
 
 - **License:** AGPL-3.0-only (`LICENSE`, `NOTICE`), as skysa-notes, whose code much of this is ported from.
+- **Other companies' marks:** the storage providers' marks in `apps/web/src/assets/providers/` are Dropbox's, Microsoft's and Google's trademarks, shipped unaltered to say which service a library is in, the use each one's brand rules allow. They are not under AGPL-3.0 and their use is governed by those guidelines (`NOTICE`); a fork that shows them takes on the same guidelines.
 - **Contributions:** made under a contributor license agreement (`CLA-individual.md`, `CLA-entity.md`), checked by `.github/workflows/cla.yml`.
   It grants a license and is not an assignment: contributors keep ownership.
   The agreements are drafts that have not been reviewed by counsel.

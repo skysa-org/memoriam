@@ -22,6 +22,12 @@ Skysa, under the same licence. Its sync, the server that connects storage and
 the PWA build are skysa-kit's (the @skysa/* packages), Copyright (C) 2026 Skysa,
 under the same licence.
 
+The storage providers' marks in apps/web/src/assets/providers/ (Dropbox,
+OneDrive, Google Drive) belong to Dropbox, Inc., Microsoft Corporation and
+Google LLC. They are not covered by the AGPL-3.0: they are included unaltered,
+to identify those services, as each company's brand guidelines allow, and their
+use is governed by those guidelines.
+
 ---
 
 The licence text itself is in LICENSE, which is a verbatim copy of the GNU

@@ -53,15 +53,17 @@ describe('the command palette', () => {
 	it('opens from its button, for somebody who does not know the keys', async () => {
 		const user = userEvent.setup();
 		open('/');
-		const button = await screen.findByRole('button', { name: 'Commands' });
-		expect(button.getAttribute('aria-label')).toBe('Commands');
+		const button = await screen.findByRole('button', { name: /^Commands/ });
+		expect(button.hasAttribute('aria-label')).toBe(false);
+		expect(button.querySelector('kbd')?.textContent).toBeTruthy();
 		await user.click(button);
 		expect(await screen.findByRole('combobox', { name: 'Search commands' })).toBeTruthy();
 	});
 
 	it('keeps the palette button exposed on mobile viewports', () => {
 		const css = allStyles();
-		expect(css).toContain('.nav-search > span {\n\tdisplay: none;\n}');
+		expect(css).toMatch(/\.nav-search > span,\s*\.nav-key\s*\{[^}]*clip-path: inset\(50%\)/);
+		expect(css).not.toMatch(/\.nav-search > span\s*\{\s*display:\s*none;/);
 		expect(css).not.toMatch(/\.nav-brand,\s*\.nav-search\s*\{\s*display:\s*none;/);
 	});
 

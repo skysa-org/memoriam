@@ -24,12 +24,7 @@ const PaletteButton = () => {
 	const palette = useCommands().find((command) => command.id === 'app.palette');
 	if (palette === undefined) return null;
 	return (
-		<button
-			type="button"
-			className="nav-item nav-search"
-			aria-label={t('shell.nav.commands')}
-			onClick={palette.run}
-		>
+		<button type="button" className="nav-item nav-search" onClick={palette.run}>
 			<Icon name="search" size={22} />
 			<span>{t('shell.nav.commands')}</span>
 			{palette.chord !== undefined && (
