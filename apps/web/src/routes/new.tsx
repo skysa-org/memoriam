@@ -20,7 +20,8 @@ const NewPassage = () => {
 	const router = useRouter();
 	const canGoBack = useCanGoBack();
 
-	if (library === undefined) return <main className="screen" aria-busy="true" />;
+	if (library === undefined)
+		return <main className="screen" aria-busy="true" aria-label={t('common.loading')} />;
 
 	return (
 		<main className="screen narrow">

@@ -36,7 +36,8 @@ const SettingsScreen = () => {
 	const db = useDb();
 	const settings = useSettings();
 	const id = useId();
-	if (settings === undefined) return <main className="screen" aria-busy="true" />;
+	if (settings === undefined)
+		return <main className="screen" aria-busy="true" aria-label={t('common.loading')} />;
 	const ids = {
 		retention: `${id}-retention`,
 		newWords: `${id}-new-words`,

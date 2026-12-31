@@ -19,7 +19,7 @@ const EditPassage = () => {
 	const [problem, setProblem] = useState<string | undefined>(undefined);
 
 	if (passage === undefined || library === undefined) {
-		return <main className="screen" aria-busy="true" />;
+		return <main className="screen" aria-busy="true" aria-label={t('common.loading')} />;
 	}
 	if (passage === null) return <MissingPassage />;
 

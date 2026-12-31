@@ -117,7 +117,7 @@ const Practice = () => {
 	const settings = useSettings();
 	const passage = useMemo(() => (row ? readied(row) : undefined), [row]);
 	if (row === undefined || settings === undefined) {
-		return <main className="screen" aria-busy="true" />;
+		return <main className="screen" aria-busy="true" aria-label={t('common.loading')} />;
 	}
 	if (row === null) return <MissingPassage />;
 	return (

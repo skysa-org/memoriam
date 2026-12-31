@@ -186,59 +186,64 @@ const Library = () => {
 				</section>
 			)}
 
-			{collections.map((collection) => (
-				<section key={collection.path} className="collection">
-					<header className="collection-header">
-						<h2 className="collection-name">{collection.name}</h2>
-						<span className="collection-count">
-							{t('library.passages', { count: collection.passages.length })}
-						</span>
-						<Link
-							to="/new"
-							search={{ collection: collection.path }}
-							className="icon-link"
-							aria-label={t('library.addTo', { name: collection.name })}
-							title={t('library.addTo', { name: collection.name })}
-						>
-							<Icon name="plus" />
-						</Link>
-						<button
-							type="button"
-							className="icon"
-							aria-label={t('library.rename', { name: collection.name })}
-							title={t('library.rename', { name: collection.name })}
-							onClick={() => {
-								setAsking({ kind: 'rename', collection });
-							}}
-						>
-							<Icon name="edit" />
-						</button>
-						<button
-							type="button"
-							className="icon"
-							aria-label={t('library.delete', { name: collection.name })}
-							title={t('library.delete', { name: collection.name })}
-							onClick={() => {
-								if (collection.passages.length === 0) {
-									void remove(collection);
-									return;
-								}
-								setAsking({ kind: 'delete', collection });
-							}}
-						>
-							<Icon name="trash" />
-						</button>
-					</header>
-					{collection.passages.length === 0 ? (
-						<p className="empty">{t('library.collectionEmpty')}</p>
-					) : (
-						<PassageList
-							passages={collection.passages}
-							{...(measures === undefined ? {} : { measures })}
-						/>
-					)}
-				</section>
-			))}
+			{collections.map((collection) => {
+				const full =
+					library.collections.find((entry) => entry.path === collection.path) ??
+					collection;
+				return (
+					<section key={collection.path} className="collection">
+						<header className="collection-header">
+							<h2 className="collection-name">{collection.name}</h2>
+							<span className="collection-count">
+								{t('library.passages', { count: full.passages.length })}
+							</span>
+							<Link
+								to="/new"
+								search={{ collection: collection.path }}
+								className="icon-link"
+								aria-label={t('library.addTo', { name: collection.name })}
+								title={t('library.addTo', { name: collection.name })}
+							>
+								<Icon name="plus" />
+							</Link>
+							<button
+								type="button"
+								className="icon"
+								aria-label={t('library.rename', { name: collection.name })}
+								title={t('library.rename', { name: collection.name })}
+								onClick={() => {
+									setAsking({ kind: 'rename', collection: full });
+								}}
+							>
+								<Icon name="edit" />
+							</button>
+							<button
+								type="button"
+								className="icon"
+								aria-label={t('library.delete', { name: collection.name })}
+								title={t('library.delete', { name: collection.name })}
+								onClick={() => {
+									if (full.passages.length === 0) {
+										void remove(full);
+										return;
+									}
+									setAsking({ kind: 'delete', collection: full });
+								}}
+							>
+								<Icon name="trash" />
+							</button>
+						</header>
+						{collection.passages.length === 0 ? (
+							<p className="empty">{t('library.collectionEmpty')}</p>
+						) : (
+							<PassageList
+								passages={collection.passages}
+								{...(measures === undefined ? {} : { measures })}
+							/>
+						)}
+					</section>
+				);
+			})}
 
 			<button
 				type="button"
