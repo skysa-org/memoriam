@@ -3,13 +3,31 @@ import { ROOT } from '@skysa/storage';
 import { createMemoryHistory, RouterProvider } from '@tanstack/react-router';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { COARSE_POINTER } from '../src/components/ui/layout.js';
 import { createAppRouter } from '../src/router.js';
 import { db } from '../src/store/db.js';
 import { createPassage } from '../src/store/passages.js';
 
 /** Practising a passage, through the app's own router, typed as a keyboard types. */
+
+afterEach(() => {
+	vi.restoreAllMocks();
+	Reflect.deleteProperty(window, 'matchMedia');
+});
+
+const mockPointer = (coarse: boolean) => {
+	Object.defineProperty(window, 'matchMedia', {
+		configurable: true,
+		value: (query: string) => ({
+			matches: query === COARSE_POINTER ? coarse : false,
+			media: query,
+			addEventListener: () => undefined,
+			removeEventListener: () => undefined,
+		}),
+	});
+};
 
 const open = (path: string) => {
 	const router = createAppRouter(createMemoryHistory({ initialEntries: [path] }));
@@ -85,5 +103,54 @@ describe('practice', () => {
 		await db.notes.put({ ...passage, source: learnt });
 		open(`/practice/${passage.id}`);
 		expect(await screen.findByText(/Every part of this passage is learnt/)).toBeTruthy();
+	});
+
+	it('starts on the first typed letter on desktop, and triggers hints with ? and Space', async () => {
+		const user = userEvent.setup();
+		const passage = await add();
+		open(`/practice/${passage.id}`);
+
+		const capture = await screen.findByRole('textbox', {
+			name: 'Type the first letter of each word',
+		});
+		expect(document.activeElement).toBe(capture);
+
+		// Before Start, ? and Space do not start the pass.
+		await user.keyboard('? ');
+		expect(screen.getByRole('button', { name: 'Start' })).toBeTruthy();
+
+		// Typing the first letter starts the pass and accepts the letter.
+		await user.keyboard('j');
+		expect(screen.queryByRole('button', { name: 'Start' })).toBeNull();
+		const hintButton = screen.getByRole('button', { name: 'Hint' });
+		expect(hintButton.querySelector('kbd.key-hint')?.textContent).toBe('?');
+		expect(document.querySelector('.chunk-word.typed')?.textContent).toBe('Jesus');
+
+		// ? shows the outline hint, Space promotes it to the full word hint.
+		await user.keyboard('?');
+		expect(document.querySelector('.chunk-word.outline')?.textContent).toBe('wept');
+		await user.keyboard(' ');
+		expect(document.querySelector('.chunk-word.hint')?.textContent).toBe('wept');
+
+		await user.keyboard('w');
+		expect((await screen.findByRole('status')).textContent).toContain(
+			'You recalled 1 of 2 words.'
+		);
+	});
+
+	it('waits for an explicit Start tap on coarse-pointer touch devices', async () => {
+		mockPointer(true);
+		const user = userEvent.setup();
+		const passage = await add();
+		open(`/practice/${passage.id}`);
+
+		const capture = await screen.findByRole('textbox', {
+			name: 'Type the first letter of each word',
+		});
+		expect(document.activeElement).not.toBe(capture);
+
+		await user.click(screen.getByRole('button', { name: 'Start' }));
+		expect(document.activeElement).toBe(capture);
+		expect(screen.queryByRole('button', { name: 'Start' })).toBeNull();
 	});
 });

@@ -88,6 +88,18 @@ describe('the stylesheet', () => {
 		const files = readdirSync(STYLES_FOLDER).filter((file) => file !== 'index.css');
 
 		expect([...importedStyles()].sort()).toEqual(files.sort());
+		expect(importedStyles().at(-1)).toBe('touch.css');
+	});
+
+	it('sizes coarse-pointer controls to 44px in touch.css', () => {
+		const touch = withoutComments(readFileSync(join(STYLES_FOLDER, 'touch.css'), 'utf8'));
+
+		expect(touch).toContain('@media (pointer: coarse)');
+		expect(touch).toContain('--tap: 2.75rem');
+		expect(touch).toContain('.button');
+		expect(touch).toContain('button.icon');
+		expect(touch).toContain('a.icon-link');
+		expect(touch).toContain('.field-check');
 	});
 
 	// A name nobody declares is no error to a browser: the rule just goes away,

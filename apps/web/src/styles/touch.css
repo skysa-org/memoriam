@@ -1,0 +1,56 @@
+/* ---- Touch ---------------------------------------------------------------- */
+
+/*
+ * A finger is not a pointer. Every control in the files before this one is
+ * sized for a mouse, and on a touch screen a thumb covers two of them at once.
+ * Here, and only where the primary pointer is coarse, each one is at least
+ * `--tap` (2.75rem, 44px, Apple's guideline and WCAG 2.5.5). A mouse keeps the
+ * denser layout it was drawn for, whatever the window's width — a touch
+ * laptop's trackpad is the primary pointer, and it stays as it was.
+ *
+ * Imported last in `index.css` so these sizes override the fine-pointer ones
+ * without raising specificity.
+ */
+@media (pointer: coarse) {
+	:root {
+		--tap: 2.75rem;
+	}
+
+	/* Icon controls in screen headers, collection headers and banners. */
+	button.icon,
+	a.icon-link {
+		width: var(--tap);
+		height: var(--tap);
+	}
+
+	/* Buttons, bare buttons in notices and prompts, fields and nav tabs. */
+	.button,
+	.field,
+	.field-check,
+	.nav-item,
+	.toast button,
+	.update-prompt button,
+	.tab-notice button,
+	.error-actions button,
+	.install-banner button.install-banner-install,
+	.modal button {
+		min-height: var(--tap);
+	}
+
+	/* Checkbox at the 24px WCAG minimum inside a full `--tap` label row. */
+	.field-check input {
+		width: 1.5rem;
+		height: 1.5rem;
+	}
+
+	/* Interactive rows: passages in the library and commands in the palette. */
+	.passage-row {
+		justify-content: center;
+		min-height: var(--tap);
+	}
+
+	.palette-row {
+		align-items: center;
+		min-height: var(--tap);
+	}
+}

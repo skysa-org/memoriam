@@ -61,8 +61,8 @@
 		background: none;
 	}
 
-	/* Room under the last of a screen for the bar over it. */
-	.screen {
+	/* Room under the last of a screen for the bar over it (practice hides the bar). */
+	.screen:not(.practice) {
 		padding-block-end: calc(5rem + env(safe-area-inset-bottom));
 	}
 }

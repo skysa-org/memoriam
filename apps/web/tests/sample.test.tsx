@@ -75,7 +75,8 @@ describe('the sample passage', () => {
 		expect(cut?.chunks).toHaveLength(6);
 		expect(cut?.words).toHaveLength(118);
 
-		await user.click(screen.getByRole('link', { name: 'Library' }));
+		await user.click(screen.getByRole('link', { name: 'Stop practising' }));
+		await user.click(await screen.findByRole('link', { name: 'Library' }));
 		const row = await screen.findByRole('link', { name: /Psalm 23/ });
 		expect(row.textContent).toContain('Psalm 23 (KJV), public domain');
 		expect(screen.queryByRole('button', { name: OFFER })).toBeNull();

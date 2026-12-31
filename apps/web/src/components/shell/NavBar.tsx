@@ -7,21 +7,27 @@ import { Icon } from '../Icon.js';
  * The bar of screens: across the bottom of a phone, within reach of a thumb,
  * and across the top of a wider window.
  *
- * A passage's own screens, and the editor, are in the Library, and say so: the
- * bar shows where a screen belongs, not only which one is open.
+ * Hidden during active practice so it does not float above a mobile keyboard
+ * or invite an accidental tap away from a pass (practice screens carry their
+ * own Stop control). A passage's own screens, and the editor, are in the
+ * Library, and say so: the bar shows where a screen belongs, not only which
+ * one is open.
  */
 const SECTIONS: Readonly<Record<string, 'today' | 'stats' | 'settings'>> = {
 	'/': 'today',
-	'/session': 'today',
 	'/stats': 'stats',
 	'/settings': 'settings',
 };
+
+const isPractice = (pathname: string): boolean =>
+	pathname === '/session' || pathname.startsWith('/practice/');
 
 const sectionOf = (pathname: string): 'today' | 'library' | 'stats' | 'settings' =>
 	SECTIONS[pathname] ?? 'library';
 
 export const NavBar = () => {
 	const pathname = useRouterState({ select: (state) => state.location.pathname });
+	if (isPractice(pathname)) return null;
 	const section = sectionOf(pathname);
 	return (
 		<nav className="nav-bar" aria-label={t('shell.nav.label')}>

@@ -175,3 +175,21 @@
 .practice-outcome p {
 	margin: 0;
 }
+
+/* Keyboard shortcut cue on a practice button, shown where a keyboard is likely. */
+.key-hint {
+	display: none;
+	padding: var(--space-3xs) var(--space-xs);
+	font-family: inherit;
+	font-size: var(--text-xs);
+	line-height: 1;
+	border: 1px solid var(--border);
+	border-radius: var(--radius-s);
+	color: var(--muted);
+}
+
+@media (hover: hover) {
+	.key-hint {
+		display: inline-block;
+	}
+}

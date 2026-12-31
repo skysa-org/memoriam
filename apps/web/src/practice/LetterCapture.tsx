@@ -17,11 +17,13 @@ export const LetterCapture = ({
 	label,
 	onKeys,
 	onEnter,
+	onHint,
 }: Readonly<{
 	inputRef: RefObject<HTMLInputElement | null>;
 	label: string;
 	onKeys: (keys: readonly string[], at: number) => void;
 	onEnter: () => void;
+	onHint?: () => void;
 }>) => {
 	const seen = useRef('');
 	const composing = useRef(false);
@@ -58,9 +60,21 @@ export const LetterCapture = ({
 				read(event.currentTarget);
 			}}
 			onKeyDown={(event) => {
-				if (event.key !== 'Enter') return;
-				event.preventDefault();
-				onEnter();
+				if (composing.current || event.nativeEvent.isComposing) return;
+				if (event.key === 'Enter') {
+					event.preventDefault();
+					onEnter();
+					return;
+				}
+				if (
+					(event.key === '?' || event.key === ' ') &&
+					!event.metaKey &&
+					!event.ctrlKey &&
+					!event.altKey
+				) {
+					event.preventDefault();
+					onHint?.();
+				}
 			}}
 		/>
 	);

@@ -110,3 +110,29 @@ describe('keeping the library', () => {
 		expect(await screen.findByText(/has agreed to keep your library/)).toBeTruthy();
 	});
 });
+
+describe('the navigation bar', () => {
+	it('shows on main screens and hides during active practice', async () => {
+		const passage = await createPassage(db, {
+			title: 'Jesus wept',
+			reference: '',
+			collection: '',
+			text: 'Jesus wept.\n',
+		});
+		const router = open('/');
+		await screen.findByRole('heading', { name: 'Today' });
+		expect(screen.getByRole('navigation', { name: 'Screens' })).toBeTruthy();
+
+		await router.navigate({ to: '/session' });
+		await screen.findByRole('heading', { name: 'Jesus wept' });
+		expect(screen.queryByRole('navigation', { name: 'Screens' })).toBeNull();
+
+		await router.navigate({ to: '/practice/$id', params: { id: passage.id } });
+		await screen.findByRole('heading', { name: 'Jesus wept' });
+		expect(screen.queryByRole('navigation', { name: 'Screens' })).toBeNull();
+
+		await router.navigate({ to: '/library' });
+		await screen.findByRole('heading', { name: 'Library' });
+		expect(screen.getByRole('navigation', { name: 'Screens' })).toBeTruthy();
+	});
+});

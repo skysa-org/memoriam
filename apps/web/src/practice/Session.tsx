@@ -414,8 +414,21 @@ export const Session = ({
 		});
 	}, [db, done, pass, passage, summary, run.count, state.results, graded, settings, notices]);
 
+	// On a keyboard device, focus the capture input before Start so the first
+	// typed letter begins the pass. Touch devices wait for an explicit tap on
+	// Start so the browser opens its virtual keyboard from a user gesture.
+	useEffect(() => {
+		if (touch || run.started || pass === undefined) return;
+		input.current?.focus();
+	}, [touch, run.started, pass]);
+
 	/** Start a pass: the input keeps the focus, and the clock starts. */
-	const begin = (next: Pass, queue: readonly Task[], more: Partial<Run> = {}) => {
+	const begin = (
+		next: Pass,
+		queue: readonly Task[],
+		more: Partial<Run> = {},
+		at = performance.now()
+	) => {
 		input.current?.focus();
 		setRun((current) => ({
 			...current,
@@ -428,7 +441,7 @@ export const Session = ({
 		dispatch({
 			type: 'start',
 			keys: keysOf(passages.get(next.task.id), next),
-			at: performance.now(),
+			at,
 		});
 	};
 
@@ -491,7 +504,11 @@ export const Session = ({
 					inputRef={input}
 					label={t('practice.capture')}
 					onKeys={(pressed, at) => {
-						if (!run.started || done) return;
+						if (done) return;
+						if (!run.started) {
+							if (touch || !pressed.some((key) => /[\p{L}\p{N}]/u.test(key))) return;
+							begin(pass, run.queue, {}, at);
+						}
 						pressed.forEach((key) => {
 							dispatch({ type: 'key', key, at });
 						});
@@ -502,6 +519,10 @@ export const Session = ({
 							return;
 						}
 						if (!run.started) begin(pass, run.queue);
+					}}
+					onHint={() => {
+						if (!run.started || done) return;
+						dispatch({ type: 'hint', at: performance.now() });
 					}}
 				/>
 				<ChunkView
@@ -534,6 +555,7 @@ export const Session = ({
 					<button
 						type="button"
 						className="button"
+						aria-keyshortcuts="? Space"
 						onPointerDown={(event) => {
 							event.preventDefault();
 						}}
@@ -543,6 +565,9 @@ export const Session = ({
 					>
 						<Icon name="hint" />
 						{t('practice.hint')}
+						<kbd className="key-hint" aria-hidden="true">
+							?
+						</kbd>
 					</button>
 				</div>
 			)}
