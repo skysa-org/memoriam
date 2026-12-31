@@ -1,4 +1,4 @@
-import { cleanPaste, toLf } from '@memoriam/core';
+import { chunkPassage, cleanPaste, CURRENT_CHUNKER, toLf } from '@memoriam/core';
 import { ROOT } from '@skysa/storage';
 import { useBlocker } from '@tanstack/react-router';
 import {
@@ -6,10 +6,13 @@ import {
 	type ClipboardEvent,
 	type SyntheticEvent,
 	useId,
+	useMemo,
 	useRef,
 	useState,
 } from 'react';
 
+import { parseChord } from '../commands/chord.js';
+import { useCommand } from '../commands/context.js';
 import { t } from '../i18n/t.js';
 import type { PassageDetails } from '../store/passages.js';
 import { CleanPreview } from './CleanPreview.js';
@@ -22,6 +25,7 @@ interface Offer {
 }
 
 const FIELD_NAMES = ['title', 'reference', 'collection', 'text'] as const;
+const SAVE_CHORD = parseChord('Mod+S');
 
 export interface PassageEditorProps {
 	heading: string;
@@ -54,6 +58,11 @@ export const PassageEditor = ({
 	const cleanedBody = cleanPaste(details.text);
 	const canClean = cleanedBody !== details.text;
 	const canSave = !saving && details.text.trim() !== '';
+	const chunked = useMemo(
+		() =>
+			details.text.trim() === '' ? undefined : chunkPassage(details.text, CURRENT_CHUNKER),
+		[details.text]
+	);
 
 	const changed = FIELD_NAMES.some((field) => details[field] !== start[field]);
 	const blocker = useBlocker({
@@ -102,8 +111,7 @@ export const PassageEditor = ({
 		document.getElementById(`${id}-text`)?.focus();
 	};
 
-	const submit = (event: SyntheticEvent) => {
-		event.preventDefault();
+	const save = () => {
 		if (!canSave) return;
 		setSaving(true);
 		leaving.current = true;
@@ -112,6 +120,20 @@ export const PassageEditor = ({
 			setSaving(false);
 		};
 		void onSave(details).then(finish, finish);
+	};
+
+	useCommand({
+		id: 'passage.save',
+		label: saveLabel,
+		group: t('shell.commands.group.passage'),
+		chord: SAVE_CHORD,
+		enabled: canSave,
+		run: save,
+	});
+
+	const submit = (event: SyntheticEvent) => {
+		event.preventDefault();
+		save();
 	};
 
 	const options = [{ path: ROOT, name: t('passage.editor.noCollection') }, ...collections];
@@ -156,6 +178,13 @@ export const PassageEditor = ({
 							{field !== 'collection' && (
 								<p id={hintId} className="field-hint">
 									{t(`passage.editor.${field}Hint`)}
+								</p>
+							)}
+							{field === 'text' && chunked !== undefined && (
+								<p className="field-hint">
+									{t('passage.words', { count: chunked.words.length })}
+									{' · '}
+									{t('passage.parts', { count: chunked.chunks.length })}
 								</p>
 							)}
 							{field === 'text' && canClean && (

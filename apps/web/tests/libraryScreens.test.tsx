@@ -244,6 +244,69 @@ describe('the Library', () => {
 		expect(screen.getByRole('link', { name: /Ozymandias/ })).toBeTruthy();
 		expect(screen.getByRole('link', { name: /Shall I compare thee/ })).toBeTruthy();
 	});
+
+	it('shows a live word and part count in the passage editor while text is non-empty', async () => {
+		const user = userEvent.setup();
+		open('/new');
+
+		const field = await screen.findByRole('textbox', { name: 'Text' });
+		expect(screen.queryByText(/words? · \d+ parts?/)).toBeNull();
+
+		await user.type(field, 'Jesus wept.');
+		expect(screen.getByText('2 words · 1 part')).toBeTruthy();
+
+		await user.type(field, '\n\nJohn ran.');
+		expect(screen.getByText('4 words · 2 parts')).toBeTruthy();
+
+		await user.clear(field);
+		expect(screen.queryByText(/words? · \d+ parts?/)).toBeNull();
+	});
+
+	it('saves a passage on Mod+S when valid, and swallows Mod+S when empty', async () => {
+		const user = userEvent.setup();
+		open('/new');
+
+		const title = await screen.findByRole('textbox', { name: 'Title' });
+		const text = screen.getByRole('textbox', { name: 'Text' });
+
+		// Empty text: Mod+S is swallowed (defaultPrevented) and does not save.
+		const emptyEvent = new KeyboardEvent('keydown', {
+			key: 's',
+			ctrlKey: true,
+			cancelable: true,
+			bubbles: true,
+		});
+		window.dispatchEvent(emptyEvent);
+		expect(emptyEvent.defaultPrevented).toBe(true);
+		expect(await db.notes.count()).toBe(0);
+
+		await user.type(title, 'Shortcut');
+		await user.type(text, 'Jesus wept.');
+		await user.keyboard('{Control>}s{/Control}');
+
+		expect(await screen.findByRole('heading', { name: 'Shortcut' })).toBeTruthy();
+		expect(await db.notes.count()).toBe(1);
+	});
+
+	it('returns to the previous screen on Cancel in /new when history exists, or /library otherwise', async () => {
+		const user = userEvent.setup();
+		const router = open('/settings');
+		expect(await screen.findByRole('heading', { name: 'Settings' })).toBeTruthy();
+
+		await router.navigate({ to: '/new', search: {} });
+		expect(await screen.findByRole('heading', { name: 'New passage' })).toBeTruthy();
+		await user.click(screen.getByRole('button', { name: 'Cancel' }));
+		expect(await screen.findByRole('heading', { name: 'Settings' })).toBeTruthy();
+	});
+
+	it('falls back to /library on Cancel in /new when opened directly', async () => {
+		const user = userEvent.setup();
+		open('/new');
+		expect(await screen.findByRole('heading', { name: 'New passage' })).toBeTruthy();
+
+		await user.click(screen.getByRole('button', { name: 'Cancel' }));
+		expect(await screen.findByRole('heading', { name: 'Library' })).toBeTruthy();
+	});
 });
 
 describe('the Library over a database of its own', () => {
