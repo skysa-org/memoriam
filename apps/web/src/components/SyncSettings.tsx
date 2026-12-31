@@ -419,6 +419,13 @@ const Connected = ({
 							? t('sync.disconnect.refused')
 							: t('sync.disconnect.unreachable')}
 					</p>
+					{unsent > 0 && (
+						<p>
+							<strong className="sync-unsent">
+								{t('sync.disconnect.unsent', { count: unsent, provider })}
+							</strong>
+						</p>
+					)}
 					<div className="form-actions">
 						<button
 							type="button"
@@ -469,7 +476,7 @@ const Offered = ({
 }>) => {
 	if (offer.kind === 'asking') {
 		return (
-			<p className="field-hint" role="status" aria-busy="true">
+			<p className="field-hint" role="status">
 				{t('sync.settings.checking')}
 			</p>
 		);

@@ -218,7 +218,7 @@ describe('connecting', () => {
 		showSettings({ client, scheduler: schedulerShowing(), connectReturn: holding() });
 
 		const status = await screen.findByRole('status');
-		expect(status.getAttribute('aria-busy')).toBe('true');
+		expect(status.hasAttribute('aria-busy')).toBe(false);
 		expect(status.textContent).toBe('Checking sync availability…');
 	});
 
@@ -1289,6 +1289,30 @@ describe('connected', () => {
 		await waitFor(async () => {
 			expect(await boundConnection(database)).toBeUndefined();
 		});
+	});
+	it('warns of unsent changes again before stopping here alone', async () => {
+		await bound();
+		const { client, signOut } = fakes();
+		signOut.mockRejectedValue(new TypeError('Failed to fetch'));
+		const user = userEvent.setup();
+		showSettings({ client, scheduler: schedulerShowing(), connectReturn: holding() });
+		await createPassage(database, {
+			title: 'Psalm 23',
+			reference: '',
+			collection: '',
+			text: 'The Lord is my shepherd',
+		});
+
+		await user.click(await screen.findByRole('button', { name: 'Disconnect' }));
+		const dialog = await screen.findByRole('alertdialog');
+		await user.click(within(dialog).getByRole('button', { name: 'Disconnect' }));
+
+		const alert = await screen.findByRole('alert');
+		expect(alert.textContent).toContain('The server could not be reached.');
+		expect(alert.textContent).toMatch(/not been sent to Dropbox yet/);
+		expect(
+			within(alert).getByRole('button', { name: 'Stop syncing on this device' })
+		).toBeTruthy();
 	});
 });
 

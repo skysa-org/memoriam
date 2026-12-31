@@ -1524,6 +1524,7 @@ What is this app's:
   Settings has room, so they are drawn in place.
 - **Disconnect** asks first, then signs this device out on the server and lets go here.
   Where the server will not or cannot answer, the section offers to stop syncing on this device alone (`stopSyncingHere`).
+  Changes not yet sent (`pendingOpCount`) are counted in the question and again beside that offer, since letting go drops them.
 
 <a id="gate-screen"></a>
 **The gate's screen** (`apps/web/src/components/SyncGate.tsx`, pinned in `apps/web/tests/syncScreens.test.tsx`).
@@ -1563,7 +1564,7 @@ The remote's version stays at the passage's path, and this device's goes beside 
 Nothing is decided for the user:
 - **Finding them.** A copy is known by the stamp in its name alone, so it is found on every device it reaches.
   Its original is the passage at the name without the stamp.
-  While there is one, the Library and Settings say so, with a link to the conflicts screen.
+  While there is one, Today, the Library and Settings say so, with a link to the conflicts screen.
 - **The screen** shows the two versions side by side, with the lines one has and the other does not marked.
   The choices:
   - **Keep this version**, on either side.
