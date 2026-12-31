@@ -1,5 +1,18 @@
 # @memoriam/web
 
+## 0.3.0
+
+### Minor Changes
+
+- 02bc994: During practice, `?` shows a hint, and a hint asked for from the keyboard leaves the focus where you were typing. The passage editor counts words and parts as you type, saves with `Mod+S`, and Cancel goes back to where you came from.
+- d2aa24a: The Library has a filter, by title, source or collection, and a collection whose name matches shows even with nothing in it yet. A whole row on Progress opens its passage. The words you missed on a passage's page can be tapped or focused to hear how often, not only hovered.
+- 5dcd7cf: Settings in the bar shows a dot when sync needs you, and Today says when there are conflicts to settle, as the Library and Settings did. Disconnecting says how many changes on this device have not been sent yet, and so does stopping sync on this device alone. Each storage provider is shown by its own mark, and the command palette's button is in the bar on a phone too.
+- 2acd6cc: Dialogs are laid out alike, with a Close button, Cancel before the action, a visible label on a name's field, and room above a phone's keyboard. Notices, the update prompt and a new badge stack in one place instead of covering each other, and a notice stays while the pointer or the focus is on it. Exporting a backup says where it was saved. Rows and links are at least 44px tall on a touch screen, and an open dialog can no longer be used behind the out-of-date tab notice.
+
+### Patch Changes
+
+- @memoriam/core@0.3.0
+
 ## 0.2.1
 
 ### Patch Changes
