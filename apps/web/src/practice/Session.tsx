@@ -227,11 +227,9 @@ const PracticeButton = ({
 	>
 		{action === 'hint' && <Icon name="hint" />}
 		{t(`practice.${action}`)}
-		{action !== 'hint' && (
-			<kbd className="button-key" aria-hidden="true">
-				↵
-			</kbd>
-		)}
+		<kbd className="button-key" aria-hidden="true">
+			{action === 'hint' ? '?' : '↵'}
+		</kbd>
 	</button>
 );
 
@@ -493,6 +491,10 @@ export const Session = ({
 		}
 		if (!started) begin(pass, queue);
 	};
+	const hint = () => {
+		if (!started || done) return;
+		session.send([{ type: 'hint', at: clock.monotonic() }], context);
+	};
 	const action = done ? 'continue' : started ? 'hint' : 'start';
 	const button = (
 		<PracticeButton
@@ -500,7 +502,8 @@ export const Session = ({
 			onClick={
 				action === 'hint'
 					? () => {
-							session.send([{ type: 'hint', at: clock.monotonic() }], context);
+							hint();
+							focus();
 						}
 					: onEnter
 			}
@@ -527,6 +530,7 @@ export const Session = ({
 						press(pressed, at);
 					}}
 					onEnter={onEnter}
+					onHint={hint}
 				/>
 				<ChunkView
 					lines={chunkLines(chunked, pass.span)}
