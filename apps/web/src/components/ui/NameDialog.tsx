@@ -5,6 +5,7 @@ import { useSuspendShortcuts } from '../../commands/context.js';
 import { selectOnMount } from '../../framework/focus.js';
 import { useModal } from '../../framework/modal.js';
 import { t } from '../../i18n/t.js';
+import { Icon } from '../Icon.js';
 
 /**
  * A name asked for over everything: a collection's, as it is made or renamed.
@@ -43,12 +44,17 @@ export const NameDialog = ({
 }: NameDialogProps) => {
 	const titleId = useId();
 	const textId = useId();
+	const fieldId = useId();
 	const problemId = useId();
 	const [name, setName] = useState(initial);
 	const [shown, setShown] = useState(problem);
 	useSuspendShortcuts();
 
-	const { dialogRef } = useModal({ onCancel, stops: 'input, button:not(:disabled)' });
+	const { dialogRef, backdropProps } = useModal({
+		onCancel,
+		onPressOutside: onCancel,
+		stops: 'input, button:not(:disabled)',
+	});
 
 	const given = name.trim();
 
@@ -59,7 +65,7 @@ export const NameDialog = ({
 	}
 
 	return createPortal(
-		<div className="modal-backdrop">
+		<div className="modal-backdrop" role="presentation" {...backdropProps}>
 			<form
 				ref={dialogRef}
 				className="modal"
@@ -72,32 +78,52 @@ export const NameDialog = ({
 					if (given !== '') onConfirm(given);
 				}}
 			>
-				<h2 id={titleId}>{title}</h2>
-				<p id={textId}>{text}</p>
-				<input
-					ref={selectOnMount}
-					className="field"
-					aria-label={label}
-					aria-invalid={shown === undefined ? undefined : true}
-					aria-describedby={shown === undefined ? undefined : problemId}
-					placeholder={label}
-					value={name}
-					onChange={(event) => {
-						setName(event.target.value);
-						setShown(undefined);
-					}}
-				/>
-				{shown !== undefined && (
-					<p id={problemId} className="field-problem" role="alert">
-						{shown}
-					</p>
-				)}
-				<div className="modal-actions">
-					<button type="submit" className="button primary" disabled={given === ''}>
-						{confirmLabel}
+				<div className="modal-head">
+					<h2 id={titleId}>{title}</h2>
+					<button
+						type="button"
+						className="icon modal-close"
+						aria-label={t('common.close')}
+						title={t('common.close')}
+						onClick={onCancel}
+					>
+						<Icon name="close" />
 					</button>
+				</div>
+				<div className="modal-body">
+					<p id={textId}>{text}</p>
+					<div className="field-row">
+						<label htmlFor={fieldId}>{label}</label>
+						<input
+							id={fieldId}
+							ref={selectOnMount}
+							className="field"
+							aria-invalid={shown === undefined ? undefined : true}
+							aria-describedby={shown === undefined ? undefined : problemId}
+							placeholder={label}
+							value={name}
+							onChange={(event) => {
+								setName(event.target.value);
+								setShown(undefined);
+							}}
+						/>
+						{shown !== undefined && (
+							<p id={problemId} className="field-problem" role="alert">
+								{shown}
+							</p>
+						)}
+					</div>
+				</div>
+				<div className="modal-actions">
 					<button type="button" className="button" onClick={onCancel}>
 						{t('common.cancel')}
+					</button>
+					<button
+						type="submit"
+						className="button primary modal-confirm"
+						disabled={given === ''}
+					>
+						{confirmLabel}
 					</button>
 				</div>
 			</form>

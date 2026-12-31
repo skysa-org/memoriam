@@ -48,6 +48,7 @@ select.field {
 	display: flex;
 	align-items: center;
 	gap: var(--space-s);
+	min-height: var(--control);
 }
 
 /* On or off, as a switch: the box itself where colors are forced. */
@@ -150,10 +151,10 @@ textarea.field {
 	gap: var(--space-s);
 }
 
-.modal .field {
-	margin-block-end: var(--space-l);
+.modal .field-row .field {
+	margin-block-end: 0;
 }
 
-.modal .field-problem {
-	margin-block: calc(-1 * var(--space-s)) var(--space-l);
+.modal .field-row .field-problem {
+	margin: var(--space-xs) 0 0;
 }

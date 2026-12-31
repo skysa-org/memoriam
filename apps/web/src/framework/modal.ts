@@ -26,6 +26,7 @@ export type Modal = Readonly<{
 	/** For the dialog element: hears Escape and Tab, as a listener of its own. */
 	dialogRef: (element: HTMLElement | null) => (() => void) | undefined;
 	backdropProps: Readonly<{
+		ref: (element: HTMLElement | null) => (() => void) | undefined;
 		onPointerDown: (event: PointerEvent<HTMLElement>) => void;
 		onPointerUp: (event: PointerEvent<HTMLElement>) => void;
 		onClick: (event: MouseEvent<HTMLElement>) => void;
@@ -83,11 +84,29 @@ export const useModal = ({
 		[keys]
 	);
 
+	const backdropRef = useCallback((element: HTMLElement | null) => {
+		if (element === null) return undefined;
+		const view = window.visualViewport ?? null;
+		if (view === null) return undefined;
+		const fit = (): void => {
+			element.style.setProperty('--viewport-top', `${String(view.offsetTop)}px`);
+			element.style.setProperty('--viewport-height', `${String(view.height)}px`);
+		};
+		fit();
+		view.addEventListener('resize', fit);
+		view.addEventListener('scroll', fit);
+		return () => {
+			view.removeEventListener('resize', fit);
+			view.removeEventListener('scroll', fit);
+		};
+	}, []);
+
 	const began = useRef(false);
 
 	return {
 		dialogRef,
 		backdropProps: {
+			ref: backdropRef,
 			onPointerDown: (event) => {
 				began.current = event.target === event.currentTarget;
 			},

@@ -28,11 +28,12 @@
 	padding: var(--space-2xs) var(--space-m);
 }
 
-/* Over the bottom of the screen, newest last, above everything but a dialog. */
+/* Over the bottom of the screen, newest last, above everything but a dialog,
+   and raised clear of `.update-prompt` below it. */
 .toast-stack {
 	position: fixed;
 	z-index: var(--z-float);
-	inset-block-end: calc(var(--space-l) + env(safe-area-inset-bottom));
+	inset-block-end: calc(5rem + env(safe-area-inset-bottom));
 	inset-inline: var(--space-l);
 	display: flex;
 	flex-direction: column;
@@ -61,10 +62,29 @@
 	animation: arrive var(--duration-l) var(--ease-out);
 }
 
-/* A toast's tone, said by the component (`data-toast-tone`). It outweighs the
-   shape's `border`, which would otherwise put the side back to 1px. */
+/* A toast's tone, said by the component (`data-toast-tone`). A 4px bar down the
+   leading edge and a 10% wash mixed into the raised surface, matching skysa-notes. */
+.toast[data-toast-tone='info'],
+.toast[data-toast-tone='success'],
 .toast[data-toast-tone='error'] {
-	border-inline-start: 4px solid var(--bad);
+	border-inline-start: 4px solid var(--toast-accent);
+	background: color-mix(in srgb, var(--toast-accent) 10%, var(--surface-raised));
+}
+
+.toast[data-toast-tone='info'] {
+	--toast-accent: var(--brand);
+}
+
+.toast[data-toast-tone='success'] {
+	--toast-accent: var(--ok);
+}
+
+.toast[data-toast-tone='error'] {
+	--toast-accent: var(--bad);
+}
+
+.toast[data-toast-tone='error'] span {
+	font-weight: 600;
 }
 
 .update-prompt {
@@ -91,4 +111,29 @@
 	border-color: transparent;
 	background: transparent;
 	color: var(--muted);
+}
+
+/* On a phone the bar of screens is along the bottom, so `.update-prompt` sits
+   above it and `.toast-stack` sits above `.update-prompt`. During practice the
+   bottom holds practice controls and the keyboard, so both move to the top. */
+@media (max-width: 48rem) {
+	.update-prompt {
+		inset-block-end: calc(5rem + env(safe-area-inset-bottom));
+	}
+
+	.toast-stack {
+		inset-block-end: calc(9rem + env(safe-area-inset-bottom));
+	}
+
+	.app:has(> .practice) > .update-prompt {
+		inset-block: calc(var(--space-l) + env(safe-area-inset-top)) auto;
+	}
+
+	.app:has(> .practice) ~ .toast-stack {
+		inset-block: calc(5rem + env(safe-area-inset-top)) auto;
+	}
+
+	.app:has(> .practice):has(> .update-prompt):has(.celebration) ~ .toast-stack {
+		inset-block: calc(9rem + env(safe-area-inset-top)) auto;
+	}
 }

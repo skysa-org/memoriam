@@ -229,3 +229,39 @@ describe('the keys in a dialog', () => {
 		expect(kept).toBe(true);
 	});
 });
+
+describe('the visual viewport', () => {
+	it('fits the backdrop to visualViewport and updates on resize and scroll', () => {
+		const target = new EventTarget();
+		const viewport = Object.assign(target, { offsetTop: 12, height: 540 });
+		const previous = window.visualViewport;
+		Object.defineProperty(window, 'visualViewport', { configurable: true, value: viewport });
+		try {
+			const { unmount } = render(<Dialog />);
+			const backdrop = screen.getByTestId('backdrop');
+
+			expect(backdrop.style.getPropertyValue('--viewport-top')).toBe('12px');
+			expect(backdrop.style.getPropertyValue('--viewport-height')).toBe('540px');
+
+			viewport.offsetTop = 24;
+			viewport.height = 380;
+			target.dispatchEvent(new Event('resize'));
+			expect(backdrop.style.getPropertyValue('--viewport-top')).toBe('24px');
+			expect(backdrop.style.getPropertyValue('--viewport-height')).toBe('380px');
+
+			viewport.offsetTop = 40;
+			target.dispatchEvent(new Event('scroll'));
+			expect(backdrop.style.getPropertyValue('--viewport-top')).toBe('40px');
+
+			unmount();
+			viewport.offsetTop = 99;
+			target.dispatchEvent(new Event('scroll'));
+			expect(backdrop.style.getPropertyValue('--viewport-top')).toBe('40px');
+		} finally {
+			Object.defineProperty(window, 'visualViewport', {
+				configurable: true,
+				value: previous,
+			});
+		}
+	});
+});

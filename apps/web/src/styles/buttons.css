@@ -30,7 +30,9 @@
 }
 
 .button.danger {
+	border-color: var(--bad);
 	color: var(--bad);
+	font-weight: 600;
 }
 
 .button.large {
@@ -42,6 +44,13 @@
 .button:not(:disabled):active,
 button.icon:not(:disabled):active {
 	scale: 0.97;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.button:not(:disabled):active,
+	button.icon:not(:disabled):active {
+		scale: none;
+	}
 }
 
 /* The key that does the same, shown where there is a keyboard to press it on. */

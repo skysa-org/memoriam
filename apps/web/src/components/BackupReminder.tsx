@@ -24,7 +24,11 @@ export const BackupReminder = () => {
 		const exported = await exportLibrary(db).finally(() => {
 			setBusy(false);
 		});
-		if (!exported.ok) notices.tell(t('settings.backup.tooLarge'));
+		if (exported.ok) {
+			notices.tell(t('settings.backup.exported', { name: exported.name }), 'success');
+		} else {
+			notices.tell(t('settings.backup.tooLarge'));
+		}
 	};
 
 	return (

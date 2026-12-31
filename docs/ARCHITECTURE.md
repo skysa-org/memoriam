@@ -872,6 +872,8 @@ The notices are held above the screens, because the screen a delete was made on 
 - A touch sends `mouseenter` and never `mouseleave`, which held the notice up for good; so a `mouseenter` within a second of a `touchstart` (`TOUCH_ECHO_MS`) is the touch's own, and a mouse on the same device later still holds it.
 - A second delete is a new notice with a new clock, not the first one's running on.
 - The badge notice stays 8 seconds (`SHOWN_MS`).
+- A toast has a tone. A problem (`error`, the default) stays until it is dismissed; news (`info`, `success`, such as a backup saved from the reminder or the palette) goes after 5 seconds (`TOAST_MS`).
+- What is fixed over the screens is kept apart. The celebration is said at the top; the toasts sit above the update prompt, both above the bar of screens on a phone. During practice on a phone the update prompt, the celebration and the toasts stack down from the top in that order, out of the way of the practice controls and the keyboard.
   The badges last tried are remembered, so a file that cannot be written is not tried again on every change.
 
 <a id="screen-boundaries"></a>

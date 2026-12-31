@@ -457,20 +457,39 @@ describe('a question asked over everything', () => {
 		expect(mod).toHaveBeenCalledOnce();
 	});
 
-	it('keeps Tab and Shift+Tab between its two buttons', async () => {
+	it('keeps Tab and Shift+Tab between its buttons, with Cancel before Confirm', async () => {
 		const user = userEvent.setup();
 		render(<Asked onCancel={vi.fn()} />);
-		const answer = screen.getByRole('button', { name: 'Delete' });
+		const close = screen.getByRole('button', { name: 'Close' });
 		const cancel = screen.getByRole('button', { name: 'Cancel' });
+		const answer = screen.getByRole('button', { name: 'Delete' });
+		const actions = [...document.querySelectorAll('.modal-actions button')];
+		expect(actions).toEqual([cancel, answer]);
+		expect(answer.classList.contains('modal-confirm')).toBe(true);
 
 		await user.tab();
 		expect(document.activeElement).toBe(answer);
 		await user.tab();
+		expect(document.activeElement).toBe(close);
+		await user.tab();
 		expect(document.activeElement).toBe(cancel);
+		await user.tab({ shift: true });
+		expect(document.activeElement).toBe(close);
 		await user.tab({ shift: true });
 		expect(document.activeElement).toBe(answer);
 		await user.tab({ shift: true });
 		expect(document.activeElement).toBe(cancel);
+	});
+
+	it('cancels on a backdrop press and on the close button', async () => {
+		const onCancel = vi.fn();
+		const user = userEvent.setup();
+		render(<Asked onCancel={onCancel} />);
+
+		await user.click(document.querySelector('.modal-backdrop') as HTMLElement);
+		await user.click(screen.getByRole('button', { name: 'Close' }));
+
+		expect(onCancel).toHaveBeenCalledTimes(2);
 	});
 
 	it('gives the focus to the element it was told to as it goes', () => {
@@ -540,6 +559,25 @@ describe('a name asked for over everything', () => {
 
 		expect(document.activeElement).toBe(opener);
 		opener.remove();
+	});
+
+	it('shows a visible label, orders Cancel before Confirm, and cancels on backdrop or close', async () => {
+		const onCancel = vi.fn();
+		const user = userEvent.setup();
+		render(<Naming onCancel={onCancel} />);
+
+		const field = screen.getByLabelText<HTMLInputElement>('Name');
+		const label = document.querySelector(`label[for="${field.id}"]`);
+		expect(label?.textContent).toBe('Name');
+
+		const cancel = screen.getByRole('button', { name: 'Cancel' });
+		const confirm = screen.getByRole('button', { name: 'Rename' });
+		expect([...document.querySelectorAll('.modal-actions button')]).toEqual([cancel, confirm]);
+		expect(confirm.classList.contains('modal-confirm')).toBe(true);
+
+		await user.click(document.querySelector('.modal-backdrop') as HTMLElement);
+		await user.click(screen.getByRole('button', { name: 'Close' }));
+		expect(onCancel).toHaveBeenCalledTimes(2);
 	});
 });
 
