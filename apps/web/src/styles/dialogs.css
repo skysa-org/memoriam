@@ -130,7 +130,7 @@
 	padding-block-end: 0;
 }
 
-.modal p {
+.modal-body > p {
 	margin: 0 0 var(--space-l);
 }
 
