@@ -2,6 +2,7 @@ import { createContext, type ReactNode, useCallback, useContext, useMemo, useSta
 
 import { useTimeout } from '../framework/time.js';
 import { t } from '../i18n/t.js';
+import { useHold } from './hold.js';
 import { UndoNotice } from './UndoNotice.js';
 
 // docs/ARCHITECTURE.md#notices-timing
@@ -48,9 +49,15 @@ const Toast = ({
 	tone: ToastTone;
 	onDismiss: () => void;
 }>) => {
-	useTimeout(tone === 'error' ? undefined : TOAST_MS, onDismiss);
+	const { held, holdProps } = useHold();
+	useTimeout(tone === 'error' || held ? undefined : TOAST_MS, onDismiss);
 	return (
-		<div className="toast" data-toast-tone={tone} role={tone === 'error' ? 'alert' : 'status'}>
+		<div
+			className="toast"
+			data-toast-tone={tone}
+			role={tone === 'error' ? 'alert' : 'status'}
+			{...holdProps}
+		>
 			<span>{message}</span>
 			<button type="button" className="ghost" onClick={onDismiss}>
 				{t('common.dismiss')}
@@ -59,7 +66,13 @@ const Toast = ({
 	);
 };
 
-export const NoticesProvider = ({ children }: { children: ReactNode }) => {
+export interface NoticesProviderProps {
+	readonly children: ReactNode;
+	/** What else floats over the screens, drawn in the same column as the toasts. */
+	readonly overlays?: ReactNode;
+}
+
+export const NoticesProvider = ({ children, overlays }: NoticesProviderProps) => {
 	const [offered, setOffered] = useState<Offered | null>(null);
 	const [toast, setToast] = useState<ToastMessage | null>(null);
 
@@ -85,32 +98,35 @@ export const NoticesProvider = ({ children }: { children: ReactNode }) => {
 	return (
 		<NoticesContext.Provider value={notices}>
 			{children}
-			<div className="toast-stack">
-				{offered !== null && (
-					<UndoNotice
-						key={offered.key}
-						message={offered.message}
-						onUndo={() => {
-							setOffered(null);
-							offered.undo().catch(() => {
-								setToast((previous) => ({
-									key: (previous?.key ?? 0) + 1,
-									message: t('shell.undo.failed'),
-									tone: 'error',
-								}));
-							});
-						}}
-						onDismiss={dismissOffered}
-					/>
-				)}
-				{toast !== null && (
-					<Toast
-						key={toast.key}
-						message={toast.message}
-						tone={toast.tone}
-						onDismiss={dismissToast}
-					/>
-				)}
+			<div className="overlays">
+				<div className="toast-stack">
+					{offered !== null && (
+						<UndoNotice
+							key={offered.key}
+							message={offered.message}
+							onUndo={() => {
+								setOffered(null);
+								offered.undo().catch(() => {
+									setToast((previous) => ({
+										key: (previous?.key ?? 0) + 1,
+										message: t('shell.undo.failed'),
+										tone: 'error',
+									}));
+								});
+							}}
+							onDismiss={dismissOffered}
+						/>
+					)}
+					{toast !== null && (
+						<Toast
+							key={toast.key}
+							message={toast.message}
+							tone={toast.tone}
+							onDismiss={dismissToast}
+						/>
+					)}
+				</div>
+				{overlays}
 			</div>
 		</NoticesContext.Provider>
 	);

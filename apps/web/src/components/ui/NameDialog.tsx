@@ -22,7 +22,7 @@ export interface NameDialogProps {
 	title: string;
 	/** What the name is for, under the title. */
 	text: string;
-	/** What the field is called, for a screen reader and as its placeholder. */
+	/** What the field is called: its visible label, and its placeholder. */
 	label: string;
 	confirmLabel: string;
 	/** The name to start from: a collection's own, to rename it. */

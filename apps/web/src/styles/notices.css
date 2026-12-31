@@ -28,12 +28,14 @@
 	padding: var(--space-2xs) var(--space-m);
 }
 
-/* Over the bottom of the screen, newest last, above everything but a dialog,
-   and raised clear of `.update-prompt` below it. */
-.toast-stack {
+/* What floats over the screens (`Overlays` in `Notices.tsx`): the celebration,
+   the toasts and the update prompt, in one column over the bottom of the
+   screen, above everything but the palette and a dialog. Each takes the room
+   it needs and the gap keeps them apart, whatever is up at once. */
+.overlays {
 	position: fixed;
-	z-index: var(--z-float);
-	inset-block-end: calc(5rem + env(safe-area-inset-bottom));
+	z-index: var(--z-prompt);
+	inset-block-end: calc(var(--space-l) + env(safe-area-inset-bottom));
 	inset-inline: var(--space-l);
 	display: flex;
 	flex-direction: column;
@@ -43,8 +45,19 @@
 	pointer-events: none;
 }
 
-.toast-stack > * {
+.overlays > * {
 	pointer-events: auto;
+}
+
+/* Newest last. */
+.toast-stack {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-s);
+}
+
+.toast-stack:empty {
+	display: none;
 }
 
 /* The new-build notice and the toasts are the same shape. */
@@ -113,27 +126,26 @@
 	color: var(--muted);
 }
 
-/* On a phone the bar of screens is along the bottom, so `.update-prompt` sits
-   above it and `.toast-stack` sits above `.update-prompt`. During practice the
-   bottom holds practice controls and the keyboard, so both move to the top. */
+/* In the column, the update prompt takes its place there; one of its own
+   outside it, the other tab's (`StaleTabGate.tsx`), stays fixed. */
+.overlays > .update-prompt {
+	position: static;
+	max-width: none;
+	margin: 0;
+}
+
+/* On a phone the bar of screens is along the bottom, and what is raised from
+   the bottom is raised above it. During practice the bottom holds practice
+   controls and the keyboard, so the column moves to the top, the update prompt
+   first. */
 @media (max-width: 48rem) {
-	.update-prompt {
+	.update-prompt,
+	.overlays {
 		inset-block-end: calc(5rem + env(safe-area-inset-bottom));
 	}
 
-	.toast-stack {
-		inset-block-end: calc(9rem + env(safe-area-inset-bottom));
-	}
-
-	.app:has(> .practice) > .update-prompt {
+	.app:has(> .practice) ~ .overlays {
 		inset-block: calc(var(--space-l) + env(safe-area-inset-top)) auto;
-	}
-
-	.app:has(> .practice) ~ .toast-stack {
-		inset-block: calc(5rem + env(safe-area-inset-top)) auto;
-	}
-
-	.app:has(> .practice):has(> .update-prompt):has(.celebration) ~ .toast-stack {
-		inset-block: calc(9rem + env(safe-area-inset-top)) auto;
+		flex-direction: column-reverse;
 	}
 }

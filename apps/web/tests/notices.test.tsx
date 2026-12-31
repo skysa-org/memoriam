@@ -79,3 +79,80 @@ describe('NoticesProvider toasts', () => {
 		}
 	);
 });
+
+describe('a toast held by the pointer or the focus', () => {
+	it('stays while the pointer rests on it, and starts its whole time again as it leaves', () => {
+		const clock = fakeClock();
+		show(clock, 'Saved.', 'success');
+		advance(clock, TOAST_MS - 1);
+
+		fireEvent.mouseEnter(screen.getByRole('status'));
+		advance(clock, TOAST_MS * 3);
+		expect(screen.getByRole('status')).toBeTruthy();
+
+		fireEvent.mouseLeave(screen.getByRole('status'));
+		advance(clock, TOAST_MS - 1);
+		expect(screen.getByRole('status')).toBeTruthy();
+		advance(clock, 1);
+		expect(screen.queryByRole('status')).toBeNull();
+	});
+
+	it('stays while its Dismiss button holds the focus, and does not drop it on the page', () => {
+		const clock = fakeClock();
+		show(clock, 'Saved.', 'info');
+		const dismiss = screen.getByRole('button', { name: 'Dismiss' });
+
+		act(() => {
+			dismiss.focus();
+		});
+		advance(clock, TOAST_MS * 3);
+		expect(document.activeElement).toBe(dismiss);
+
+		act(() => {
+			dismiss.blur();
+		});
+		advance(clock, TOAST_MS);
+		expect(screen.queryByRole('status')).toBeNull();
+	});
+
+	it('is not held by the mouseenter a touch sends', () => {
+		const clock = fakeClock();
+		show(clock, 'Saved.', 'success');
+		const toast = screen.getByRole('status');
+
+		fireEvent.touchStart(toast);
+		fireEvent.mouseEnter(toast);
+		advance(clock, TOAST_MS);
+		expect(screen.queryByRole('status')).toBeNull();
+	});
+});
+
+describe('what floats over the screens', () => {
+	it('is one column: what else is up, the toasts among it', () => {
+		const clock = fakeClock();
+		render(
+			<ClockProvider clock={clock}>
+				<NoticesProvider
+					overlays={
+						<>
+							<div className="celebration-region">Badge</div>
+							<div className="update-prompt">Update</div>
+						</>
+					}
+				>
+					<Emitter message="Saved." tone="success" />
+				</NoticesProvider>
+			</ClockProvider>
+		);
+		fireEvent.click(screen.getByRole('button', { name: 'Emit' }));
+
+		const columns = document.querySelectorAll('.overlays');
+		expect(columns).toHaveLength(1);
+		expect([...(columns[0]?.children ?? [])].map((child) => child.className)).toEqual([
+			'toast-stack',
+			'celebration-region',
+			'update-prompt',
+		]);
+		expect(screen.getByRole('status').closest('.overlays')).toBe(columns[0]);
+	});
+});

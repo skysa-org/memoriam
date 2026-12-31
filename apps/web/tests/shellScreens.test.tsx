@@ -146,6 +146,18 @@ describe('the reminder to back up', () => {
 	});
 });
 
+describe('the layout', () => {
+	it('draws the celebration and the toasts in one column over the screens, not in them', async () => {
+		open('/');
+		await screen.findByRole('navigation');
+		const column = document.querySelector('.overlays');
+
+		expect(column?.querySelector('.toast-stack')).not.toBeNull();
+		expect(column?.querySelector('.celebration-region')).not.toBeNull();
+		expect(document.querySelector('.app .celebration-region')).toBeNull();
+	});
+});
+
 describe('keeping the library', () => {
 	it('says when the browser may clear it, and asks again on request', async () => {
 		const persist = vi.fn(() => Promise.resolve(false));

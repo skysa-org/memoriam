@@ -17,13 +17,18 @@ const Shortcuts = () => {
 const RootLayout = () => (
 	<CommandsProvider>
 		<Shortcuts />
-		<NoticesProvider>
+		<NoticesProvider
+			overlays={
+				<>
+					<BadgeKeeper />
+					<UpdatePrompt />
+				</>
+			}
+		>
 			<div className="app">
 				<InstallBanner />
 				<NavBar />
 				<Outlet />
-				<UpdatePrompt />
-				<BadgeKeeper />
 				<AppCommands />
 			</div>
 		</NoticesProvider>

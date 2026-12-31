@@ -9,8 +9,8 @@ import { useNotices } from './Notices.js';
 
 /**
  * A reminder on Today to export a backup, while the library is only in this
- * browser (`store/backup.ts`). The export is a download, which the browser
- * shows; only an export that could not be made is said here.
+ * browser (`store/backup.ts`). The export is a download; a toast says the
+ * name it was saved as, or that it could not be made.
  */
 export const BackupReminder = () => {
 	const db = useDb();

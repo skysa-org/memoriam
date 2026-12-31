@@ -861,8 +861,8 @@ It exists because a shortcut nobody can see is one nobody has: each row prints i
 - A press on the page around a dialog closes it only if it began and was let go there: not a drag begun in the dialog (across a field's text, or a palette row) that ends outside, nor one begun outside that ends in it.
   A press let go on the dialog still sends its `click` to the element that holds both, so where it was let go is noted on `pointerup`.
   The handler is read as the press ends, since a draw between its start and its end would make a new one.
-- A `dialog` element may lack `showModal` and `close` (jsdom has neither), so the clean-paste preview opens it by its `open` attribute there.
-  Its second control takes the focus: Cleaned in the comparison, Cancel in the prompt to discard (`components/CleanPreview.tsx`).
+- The clean-paste preview is drawn like the other dialogs, over a backdrop through `useModal`, not as a `dialog` element (jsdom has neither `showModal` nor `close`).
+  Cleaned takes the focus in the comparison, Cancel in the prompt to discard (`components/CleanPreview.tsx`).
 
 <a id="notices-timing"></a>
 **Notices** (`components/Notices.tsx`, `components/UndoNotice.tsx`, `components/BadgeKeeper.tsx`).
@@ -872,14 +872,15 @@ The notices are held above the screens, because the screen a delete was made on 
 - A touch sends `mouseenter` and never `mouseleave`, which held the notice up for good; so a `mouseenter` within a second of a `touchstart` (`TOUCH_ECHO_MS`) is the touch's own, and a mouse on the same device later still holds it.
 - A second delete is a new notice with a new clock, not the first one's running on.
 - The badge notice stays 8 seconds (`SHOWN_MS`).
-- A toast has a tone. A problem (`error`, the default) stays until it is dismissed; news (`info`, `success`, such as a backup saved from the reminder or the palette) goes after 5 seconds (`TOAST_MS`).
-- What is fixed over the screens is kept apart. The celebration is said at the top; the toasts sit above the update prompt, both above the bar of screens on a phone. During practice on a phone the update prompt, the celebration and the toasts stack down from the top in that order, out of the way of the practice controls and the keyboard.
   The badges last tried are remembered, so a file that cannot be written is not tried again on every change.
+- A toast has a tone. A problem (`error`, the default) stays until it is dismissed; news (`info`, `success`, such as a backup saved from the reminder or the palette) goes after 5 seconds (`TOAST_MS`), its clock held by the pointer or the focus as the undo notice's is (`components/hold.ts`).
+- What floats over the screens is one fixed column (`.overlays`, drawn by `NoticesProvider`): the celebration, then the toasts, then the update prompt nearest the edge, with a gap between them. Each takes the room it needs, so none is drawn over another whatever is up at once, and none has an offset of its own to keep in step with the others' heights.
+  It is over the bottom of the screen, above the bar of screens on a phone, and so clear of the install banner at the top. During practice on a phone, where the bottom holds the practice controls and the keyboard, it moves to the top, the update prompt first.
 
 <a id="screen-boundaries"></a>
 **Errors and boundaries** (`routes/__root.tsx`, `routes/index.tsx`, `components/shell/`, pinned in `apps/web/tests/errorScreen.test.tsx`).
 - The root route's boundary is the last there is: a route without one lands there, and so does anything the layout throws.
-- Each screen has its own boundary under the root's layout, so the layout, and the update prompt in it, outlive a screen that throws.
+- Each screen has its own boundary under the root's layout, so the layout, and the update prompt over it, outlive a screen that throws.
 - `throw` takes anything, and the error screen is the one place that must not throw over what it was handed ("does not throw over something that is not an Error").
 - Try again draws the same screen again, which is enough when what failed has since passed: the other tab closed, the space freed.
 - The stale-tab gate is outside the router, so no route's error screen can take its place: once the database has closed, every query under it fails.

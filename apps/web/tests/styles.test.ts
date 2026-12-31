@@ -86,8 +86,7 @@ describe('the stylesheet', () => {
 		'.library-filter',
 		'.stats-passage-row',
 		'.conflict-reference',
-		'.app:has(> .practice) > .update-prompt',
-		'.app:has(> .practice) ~ .toast-stack',
+		'.app:has(> .practice) ~ .overlays',
 	])('draws %s', (selector) => {
 		expect(withoutComments(allStyles())).toContain(selector);
 	});
@@ -108,6 +107,30 @@ describe('the stylesheet', () => {
 			expect(blocks).toContain('min-height: var(--control)');
 		}
 	);
+
+	it('places what floats over the screens as one column, so no offset has to match another’s height', () => {
+		const rules = (selector: string): string =>
+			withoutComments(allStyles())
+				.split('}')
+				.filter((block) =>
+					(block.split('{')[0] ?? '')
+						.split(',')
+						.map((listed) => listed.trim())
+						.some((listed) => listed === selector || listed.endsWith(` ${selector}`))
+				)
+				.map((block) => block.split('{')[1] ?? '')
+				.join(' ');
+
+		expect(rules('.overlays')).toContain('position: fixed');
+		expect(rules('.overlays')).toContain('flex-direction: column');
+		expect(rules('.overlays')).toContain('gap:');
+		expect(rules('.overlays > .update-prompt')).toContain('position: static');
+		expect(
+			['.toast-stack', '.celebration-region'].filter((selector) =>
+				/position:|inset/.test(rules(selector))
+			)
+		).toEqual([]);
+	});
 
 	it('gives a danger button the same weight as a primary one', () => {
 		const buttons = withoutComments(readFileSync(join(STYLES_FOLDER, 'buttons.css'), 'utf8'));
