@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
 import { createAppRouter } from '../src/router.js';
+import { createCollection } from '../src/store/collections.js';
 import { db } from '../src/store/db.js';
 import { createPassage } from '../src/store/passages.js';
 import { over } from './support/database.js';
@@ -160,6 +161,85 @@ describe('the Library', () => {
 	it('says so when a passage is not there', async () => {
 		open('/passage/no-such-id');
 		expect(await screen.findByRole('heading', { name: 'Not in your library' })).toBeTruthy();
+	});
+
+	it('filters passages by title, source, and collection, with clear and empty state', async () => {
+		const user = userEvent.setup();
+		const psalms = await createCollection(db, 'Psalms');
+		await createPassage(db, {
+			title: 'Psalm 23',
+			reference: 'KJV',
+			collection: psalms.path,
+			text: 'The Lord is my shepherd',
+		});
+		await createPassage(db, {
+			title: 'Ozymandias',
+			reference: 'Shelley',
+			collection: '',
+			text: 'I met a traveller from an antique land',
+		});
+		open('/library');
+
+		const filter = await screen.findByRole('searchbox', { name: 'Filter passages' });
+		await user.type(filter, 'shelley');
+		expect(screen.getByRole('link', { name: /Ozymandias/ })).toBeTruthy();
+		expect(screen.queryByRole('link', { name: /Psalm 23/ })).toBeNull();
+
+		await user.click(screen.getByRole('button', { name: 'Clear filter' }));
+		expect(screen.getByRole('link', { name: /Psalm 23/ })).toBeTruthy();
+		expect(screen.getByRole('link', { name: /Ozymandias/ })).toBeTruthy();
+
+		await user.type(filter, 'psalms');
+		expect(screen.getByRole('link', { name: /Psalm 23/ })).toBeTruthy();
+		expect(screen.queryByRole('link', { name: /Ozymandias/ })).toBeNull();
+
+		await user.clear(filter);
+		await user.type(filter, 'kingfisher');
+		expect(screen.getByRole('status').textContent).toBe('No passages match “kingfisher”.');
+	});
+
+	it('shows a live word and part count in the editor, disables Save until changed, and saves on Mod+S', async () => {
+		const user = userEvent.setup();
+		const passage = await createPassage(db, {
+			title: 'Psalm 23',
+			reference: '',
+			collection: '',
+			text: 'The Lord is my shepherd',
+		});
+		open(`/edit/${passage.id}`);
+
+		const save = await screen.findByRole('button', { name: 'Save' });
+		expect((save as HTMLButtonElement).disabled).toBe(true);
+		expect(screen.getByText('5 words · 1 part')).toBeTruthy();
+
+		await user.type(screen.getByRole('textbox', { name: 'Text' }), '\n\nI shall not want');
+		expect(screen.getByText('9 words · 2 parts')).toBeTruthy();
+		expect((save as HTMLButtonElement).disabled).toBe(false);
+
+		await user.keyboard('{Control>}s{/Control}');
+		expect(await screen.findByRole('heading', { name: 'Psalm 23' })).toBeTruthy();
+		expect(screen.getByText('9 words · 2 parts')).toBeTruthy();
+	});
+
+	it('returns to the previous screen on Cancel from /new, or /library with no history', async () => {
+		const user = userEvent.setup();
+		open('/');
+		await screen.findByRole('heading', { name: 'Today' });
+		await user.keyboard('{Control>}k{/Control}');
+		await user.type(await screen.findByRole('combobox'), 'new passage');
+		await user.keyboard('{Enter}');
+		await screen.findByRole('heading', { name: 'New passage' });
+
+		await user.click(screen.getByRole('button', { name: 'Cancel' }));
+		expect(await screen.findByRole('heading', { name: 'Today' })).toBeTruthy();
+	});
+
+	it('falls back to /library on Cancel from /new when there is no history', async () => {
+		const user = userEvent.setup();
+		open('/new');
+		await screen.findByRole('heading', { name: 'New passage' });
+		await user.click(screen.getByRole('button', { name: 'Cancel' }));
+		expect(await screen.findByRole('heading', { name: 'Library' })).toBeTruthy();
 	});
 });
 

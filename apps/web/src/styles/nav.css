@@ -31,10 +31,29 @@
 }
 
 @media (hover: hover) {
-	.nav-item:not([aria-current='page']):hover {
+	.nav-item:not([aria-current='page']):hover,
+	.nav-palette:hover {
 		color: var(--fg);
 		background: var(--hover-bg);
 	}
+}
+
+.nav-palette {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--space-2xs);
+	margin-inline-start: var(--space-s);
+	padding: var(--space-xs) var(--space-s);
+	border: 1px solid var(--border);
+	border-radius: var(--radius-s);
+	background: none;
+	color: var(--muted);
+	cursor: pointer;
+}
+
+.nav-palette-chord {
+	font-family: inherit;
+	font-size: var(--text-xs);
 }
 
 @media (max-width: 48rem) {
@@ -59,6 +78,10 @@
 
 	.nav-item[aria-current='page'] {
 		background: none;
+	}
+
+	.nav-palette {
+		display: none;
 	}
 
 	/* Room under the last of a screen for the bar over it. */

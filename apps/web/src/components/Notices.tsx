@@ -20,8 +20,8 @@ interface Undoable {
 export interface Notices {
 	/** Offer the way back from what was just done, in place of any offered before. */
 	readonly offerUndo: (undoable: Undoable) => void;
-	/** Say what went wrong, until it is dismissed. */
-	readonly tell: (problem: string) => void;
+	/** Say what went wrong, or confirm something done, until it is dismissed. */
+	readonly tell: (message: string, tone?: 'error' | 'info') => void;
 }
 
 const NoticesContext = createContext<Notices | undefined>(undefined);
@@ -37,16 +37,23 @@ interface Offered extends Undoable {
 	readonly key: number;
 }
 
+interface Told {
+	readonly message: string;
+	readonly tone: 'error' | 'info';
+}
+
 export const NoticesProvider = ({ children }: { children: ReactNode }) => {
 	const [offered, setOffered] = useState<Offered | null>(null);
-	const [problem, setProblem] = useState<string | null>(null);
+	const [told, setTold] = useState<Told | null>(null);
 
 	const notices = useMemo<Notices>(
 		() => ({
 			offerUndo: (undoable) => {
 				setOffered({ ...undoable, key: Date.now() });
 			},
-			tell: setProblem,
+			tell: (message, tone = 'error') => {
+				setTold({ message, tone });
+			},
 		}),
 		[]
 	);
@@ -54,8 +61,8 @@ export const NoticesProvider = ({ children }: { children: ReactNode }) => {
 	const dismissOffered = useCallback(() => {
 		setOffered(null);
 	}, []);
-	const dismissProblem = useCallback(() => {
-		setProblem(null);
+	const dismissTold = useCallback(() => {
+		setTold(null);
 	}, []);
 
 	return (
@@ -69,16 +76,20 @@ export const NoticesProvider = ({ children }: { children: ReactNode }) => {
 						onUndo={() => {
 							setOffered(null);
 							offered.undo().catch(() => {
-								setProblem(t('shell.undo.failed'));
+								setTold({ message: t('shell.undo.failed'), tone: 'error' });
 							});
 						}}
 						onDismiss={dismissOffered}
 					/>
 				)}
-				{problem !== null && (
-					<div className="toast" data-toast-tone="error" role="alert">
-						<span>{problem}</span>
-						<button type="button" className="ghost" onClick={dismissProblem}>
+				{told !== null && (
+					<div
+						className="toast"
+						data-toast-tone={told.tone === 'error' ? 'error' : undefined}
+						role={told.tone === 'error' ? 'alert' : 'status'}
+					>
+						<span>{told.message}</span>
+						<button type="button" className="ghost" onClick={dismissTold}>
 							{t('common.dismiss')}
 						</button>
 					</div>

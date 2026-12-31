@@ -106,3 +106,35 @@ a.icon-link {
 	color: var(--muted);
 	font-size: var(--text-m);
 }
+
+.passage-row-started {
+	color: var(--muted);
+	font-size: var(--text-s);
+}
+
+.library-filter {
+	position: relative;
+	display: flex;
+	align-items: center;
+	margin-block-end: var(--space-l);
+}
+
+.library-filter > .icon-glyph {
+	position: absolute;
+	inset-inline-start: var(--space-s);
+	color: var(--muted);
+	pointer-events: none;
+}
+
+.library-filter input {
+	padding-inline: 2.25rem;
+}
+
+.library-filter input::-webkit-search-cancel-button {
+	display: none;
+}
+
+.library-filter-clear {
+	position: absolute;
+	inset-inline-end: var(--space-2xs);
+}

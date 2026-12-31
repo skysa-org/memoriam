@@ -27,6 +27,8 @@ export interface Measure {
 	readonly mastery: number;
 	/** Mean recall now of the chunks learnt, by their words: 0 to 1; none before any is learnt. */
 	readonly health?: number;
+	/** Practised at least once, even if no chunk is learnt yet. */
+	readonly started: boolean;
 	/** Every chunk learnt. */
 	readonly learnt: boolean;
 	readonly mastered: boolean;
@@ -68,6 +70,7 @@ export const measure = (chunked: ChunkedPassage, progress: Progress, now: Date):
 		learntWords,
 		mastery: words === 0 ? 0 : learntWords / words,
 		...(health === undefined ? {} : { health }),
+		started: chunks.some((chunk) => chunk.entry !== undefined),
 		learnt: all,
 		mastered:
 			all && chunks.every((chunk) => (chunk.entry?.stability ?? 0) >= MASTERED_STABILITY),

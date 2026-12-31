@@ -3,6 +3,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import * as archive from '../src/archive/exportLibrary.js';
 import { createAppRouter } from '../src/router.js';
 import { db } from '../src/store/db.js';
 import { createPassage, rowFor } from '../src/store/passages.js';
@@ -59,6 +60,23 @@ describe('the command palette', () => {
 		await waitFor(() => {
 			expect(router.state.location.pathname).toBe(`/practice/${passage.id}`);
 		});
+	});
+
+	it('opens from the NavBar button and shows a notice when exporting a backup', async () => {
+		const exported = vi
+			.spyOn(archive, 'exportLibrary')
+			.mockResolvedValue({ ok: true, name: 'memoriam-backup.zip' });
+		const user = userEvent.setup();
+		open('/');
+		await screen.findByRole('heading', { name: 'Today' });
+
+		await user.click(screen.getByRole('button', { name: 'Show all commands' }));
+		await user.type(await screen.findByRole('combobox'), 'export');
+		await user.keyboard('{Enter}');
+
+		expect(exported).toHaveBeenCalledOnce();
+		const notice = await screen.findByRole('status');
+		expect(notice.textContent).toContain('Saved as memoriam-backup.zip.');
 	});
 });
 

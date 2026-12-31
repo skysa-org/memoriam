@@ -25,9 +25,21 @@
 
 /* A word missed: underlined, the darker the more often. */
 .passage-missed {
+	display: inline;
+	padding: 0;
+	border: 0;
+	background: none;
+	font: inherit;
+	color: inherit;
+	cursor: pointer;
 	text-decoration-line: underline;
 	text-decoration-thickness: 2px;
 	text-underline-offset: 0.2em;
+}
+
+.passage-missed[aria-pressed='true'] {
+	background: var(--missed-bg);
+	border-radius: var(--radius-xs);
 }
 
 .passage-missed[data-heat='1'] {

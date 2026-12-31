@@ -3,6 +3,11 @@ export const library = {
 	title: 'Library',
 	newPassage: 'New passage',
 	newCollection: 'New collection',
+	filter: 'Filter passages',
+	clearFilter: 'Clear filter',
+	noMatch: 'No passages match “{query}”.',
+	/** Shown on a passage that has been practised, before its first part is learnt. */
+	started: 'Started',
 	/** Before anything has been added. */
 	empty: 'Your library is empty. Add a passage you want to learn by heart: a poem, a speech, a verse, anything.',
 	/** Offered then: one tap adds it and opens practice. */

@@ -1,7 +1,10 @@
 import { Link, useRouterState } from '@tanstack/react-router';
 
+import { chordLabel, parseChord } from '../../commands/chord.js';
 import { t } from '../../i18n/t.js';
 import { Icon } from '../Icon.js';
+
+const PALETTE = parseChord('Mod+K');
 
 /**
  * The bar of screens: across the bottom of a phone, within reach of a thumb,
@@ -20,7 +23,7 @@ const SECTIONS: Readonly<Record<string, 'today' | 'stats' | 'settings'>> = {
 const sectionOf = (pathname: string): 'today' | 'library' | 'stats' | 'settings' =>
 	SECTIONS[pathname] ?? 'library';
 
-export const NavBar = () => {
+export const NavBar = ({ onOpenPalette }: Readonly<{ onOpenPalette: () => void }>) => {
 	const pathname = useRouterState({ select: (state) => state.location.pathname });
 	const section = sectionOf(pathname);
 	return (
@@ -57,6 +60,16 @@ export const NavBar = () => {
 				<Icon name="settings" size={20} />
 				<span>{t('shell.nav.settings')}</span>
 			</Link>
+			<button
+				type="button"
+				className="nav-palette"
+				aria-label={t('shell.commands.palette')}
+				title={t('shell.commands.palette')}
+				onClick={onOpenPalette}
+			>
+				<Icon name="search" size={16} />
+				<kbd className="nav-palette-chord">{chordLabel(PALETTE)}</kbd>
+			</button>
 		</nav>
 	);
 };

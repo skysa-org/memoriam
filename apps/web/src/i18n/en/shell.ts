@@ -27,7 +27,7 @@ export const shell = {
 		waiting:
 			'Waiting for an older tab of this app to finish. If this does not go away, close the other tabs.',
 	},
-	/** The bar of screens: across the bottom of a phone, down the side of a wider window. */
+	/** The bar of screens: across the bottom of a phone, across the top of a wider window. */
 	nav: {
 		label: 'Screens',
 		today: 'Today',
@@ -66,6 +66,7 @@ export const shell = {
 		palette: 'Show all commands',
 		today: 'Go to Today',
 		library: 'Go to the library',
+		filterLibrary: 'Filter library',
 		stats: 'Go to your progress',
 		settings: 'Go to Settings',
 		/** The whole library as a ZIP, downloaded. */
@@ -75,5 +76,6 @@ export const shell = {
 		/** On a passage's page, about that passage. */
 		practisePassage: 'Practise this passage',
 		editPassage: 'Edit this passage',
+		savePassage: 'Save passage',
 	},
 } as const;

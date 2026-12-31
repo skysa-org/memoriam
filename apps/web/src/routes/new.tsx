@@ -1,5 +1,5 @@
 import { ROOT } from '@skysa/storage';
-import { createFileRoute, useNavigate } from '@tanstack/react-router';
+import { createFileRoute, useCanGoBack, useNavigate, useRouter } from '@tanstack/react-router';
 
 import { PassageEditor } from '../components/PassageEditor.js';
 import { ErrorScreen } from '../components/shell/ErrorScreen.js';
@@ -19,6 +19,8 @@ const NewPassage = () => {
 	const { collection = ROOT } = Route.useSearch();
 	const library = useLibrary();
 	const navigate = useNavigate();
+	const router = useRouter();
+	const canGoBack = useCanGoBack();
 
 	if (library === undefined) return <main className="screen" aria-busy="true" />;
 
@@ -34,7 +36,11 @@ const NewPassage = () => {
 					await navigate({ to: '/passage/$id', params: { id: added.id }, replace: true });
 				}}
 				onCancel={() => {
-					void navigate({ to: '/library' });
+					if (canGoBack) {
+						router.history.back();
+					} else {
+						void navigate({ to: '/library' });
+					}
 				}}
 			/>
 		</main>

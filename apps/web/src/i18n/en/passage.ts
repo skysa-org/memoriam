@@ -5,6 +5,10 @@ export const passage = {
 		one: 'Missed {count} time',
 		other: 'Missed {count} times',
 	},
+	missedWord: {
+		one: '“{word}”: missed {count} time',
+		other: '“{word}”: missed {count} times',
+	},
 	missedHint:
 		'Underlined words are the ones you have missed: the darker the line, the more often.',
 	back: 'Back to the library',

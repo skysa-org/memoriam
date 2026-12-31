@@ -1,5 +1,5 @@
 import { type DayActivity, heatmap, type Kept } from '@memoriam/core';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 
 import { formatDay } from '../i18n/dates.js';
 import { t } from '../i18n/t.js';
@@ -38,31 +38,50 @@ export const Heatmap = ({
 		() => heatmap(days, today, { weeks, kept }).flat(),
 		[days, today, weeks, kept]
 	);
+	const [selected, setSelected] = useState<string | null>(null);
 	const practised = cells.filter((cell) => cell.words > 0).length;
+	const active = selected === null ? undefined : cells.find((cell) => cell.day === selected);
 	return (
 		<figure className="heatmap">
 			<div
 				className="heatmap-grid"
-				role="img"
+				role="group"
 				aria-label={t('stats.heat.label', { weeks, count: practised })}
 				style={{ gridTemplateColumns: `repeat(${String(weeks)}, 1fr)` }}
 			>
-				{cells.map((cell) => (
-					<span
-						key={cell.day}
-						className="heatmap-cell"
-						data-level={cell.level}
-						data-kept={cell.kept}
-						title={titleOf(cell.day, cell.words, cell.kept)}
-					/>
-				))}
+				{cells.map((cell) => {
+					const label = titleOf(cell.day, cell.words, cell.kept);
+					return (
+						<button
+							key={cell.day}
+							type="button"
+							className="heatmap-cell"
+							data-level={cell.level}
+							data-kept={cell.kept}
+							title={label}
+							aria-label={label}
+							aria-pressed={selected === cell.day}
+							onClick={() => {
+								setSelected(cell.day);
+							}}
+							onFocus={() => {
+								setSelected(cell.day);
+							}}
+						/>
+					);
+				})}
 			</div>
-			<figcaption className="heatmap-legend" aria-hidden="true">
-				<span>{t('stats.heat.less')}</span>
-				{[0, 1, 2, 3, 4].map((level) => (
-					<span key={level} className="heatmap-cell" data-level={level} />
-				))}
-				<span>{t('stats.heat.more')}</span>
+			<figcaption className="heatmap-footer">
+				<span className="heatmap-detail" aria-live="polite">
+					{active === undefined ? '' : titleOf(active.day, active.words, active.kept)}
+				</span>
+				<span className="heatmap-legend" aria-hidden="true">
+					<span>{t('stats.heat.less')}</span>
+					{[0, 1, 2, 3, 4].map((level) => (
+						<span key={level} className="heatmap-cell" data-level={level} />
+					))}
+					<span>{t('stats.heat.more')}</span>
+				</span>
 			</figcaption>
 		</figure>
 	);

@@ -87,7 +87,7 @@ describe('Progress', () => {
 		open('/');
 		await user.click(await screen.findByRole('link', { name: 'Progress' }));
 		expect(await screen.findByText('3 days in a row')).toBeTruthy();
-		const heatmap = screen.getByRole('img', {
+		const heatmap = screen.getByRole('group', {
 			name: 'Practice over the last 26 weeks: 3 days practised.',
 		});
 		// Each day says how much by an attribute, which the stylesheet colours.
@@ -95,6 +95,9 @@ describe('Progress', () => {
 			(cell) => cell.dataset.level !== '0'
 		);
 		expect(practisedDays).toHaveLength(3);
+		// Clicking a day cell shows its date and count in the live caption.
+		await user.click(practisedDays[0] as HTMLElement);
+		expect(document.querySelector('.heatmap-detail')?.textContent).toContain('30 words typed');
 		expect(screen.getByText('First passage learnt')).toBeTruthy();
 		expect(screen.getAllByText('Not yet earned').length).toBeGreaterThan(0);
 	});
@@ -105,12 +108,28 @@ describe('Progress', () => {
 		await practised(9, 8, 7, 6, 5, 4, 3, 1);
 		open('/');
 		await user.click(await screen.findByRole('link', { name: 'Progress' }));
-		const heatmap = await screen.findByRole('img', {
+		const heatmap = await screen.findByRole('group', {
 			name: /^Practice over the last 26 weeks/,
 		});
 		const kept = [...heatmap.querySelectorAll<HTMLElement>('.heatmap-cell[data-kept]')];
 		expect(kept.map((cell) => cell.dataset.kept)).toEqual(['freeze']);
 		expect(kept[0]?.dataset.level).toBe('0');
+	});
+
+	it('links each passage row as a whole, including its mastery bar', async () => {
+		await add(`{ level: 5, due: ${addDays(today(), 30)}, learnt: ${today()} }`);
+		open('/stats');
+		const row = await screen.findByRole('link', { name: /Jesus wept/ });
+		expect(row.textContent).toContain('100% learnt');
+		expect(row.querySelector('.mastery')).not.toBeNull();
+	});
+
+	it('shows a Started indicator in the library for a practised passage at 0% mastery', async () => {
+		await add('{ level: 1 }');
+		open('/library');
+		await screen.findByText('Started');
+		const row = screen.getByRole('link', { name: /Jesus wept/ });
+		expect(row.textContent).toContain('Started');
 	});
 });
 
@@ -142,14 +161,19 @@ describe('badges', () => {
 });
 
 describe('the passage’s page', () => {
-	it('marks the words most often missed', async () => {
+	it('marks the words most often missed, and lets tap or focus inspect them', async () => {
+		const user = userEvent.setup();
 		const passage = await add('{ level: 2, misses: "0,3" }');
 		open(`/passage/${passage.id}`);
-		const marked = await screen.findByTitle('Missed 3 times');
+		const marked = await screen.findByRole('button', { name: '“wept”: missed 3 times' });
 		expect(marked.textContent).toBe('wept');
+		expect(marked.getAttribute('title')).toBe('Missed 3 times');
 		expect(marked.dataset.heat).toBe('2');
 		// The line still reads as it is written.
 		expect(marked.closest('.passage-line')?.textContent).toBe('Jesus wept.');
+
+		await user.click(marked);
+		expect(screen.getByText('“wept”: missed 3 times')).toBeTruthy();
 	});
 });
 
@@ -221,8 +245,8 @@ describe('quiet mode', () => {
 		await user.click(box);
 		await waitFor(async () => {
 			expect((await readSettings(db)).quiet).toBe(true);
+			expect(screen.getByLabelText<HTMLInputElement>('Quiet mode').checked).toBe(true);
 		});
-		expect(screen.getByLabelText<HTMLInputElement>('Quiet mode').checked).toBe(true);
 	});
 
 	it('hides the streak and its freezes, and shows them again once it is off', async () => {
@@ -275,7 +299,7 @@ describe('quiet mode', () => {
 		expectQuiet();
 		expect(screen.getByText('100% learnt')).toBeTruthy();
 		expect(screen.getByText('Recall now: about 100%')).toBeTruthy();
-		const heatmap = screen.getByRole('img', { name: /^Practice over the last 26 weeks/ });
+		const heatmap = screen.getByRole('group', { name: /^Practice over the last 26 weeks/ });
 		const practisedDays = [...heatmap.querySelectorAll<HTMLElement>('.heatmap-cell')].filter(
 			(cell) => cell.dataset.level !== '0'
 		);

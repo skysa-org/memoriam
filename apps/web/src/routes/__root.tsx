@@ -1,4 +1,5 @@
 import { createRootRoute, Outlet } from '@tanstack/react-router';
+import { useState } from 'react';
 
 import { CommandsProvider, useShortcuts } from '../commands/context.js';
 import { AppCommands } from '../components/AppCommands.js';
@@ -16,23 +17,38 @@ const Shortcuts = () => {
 	return null;
 };
 
-const RootLayout = () => (
-	<CommandsProvider>
-		<Shortcuts />
-		<NoticesProvider>
-			<div className="app">
-				<InstallBanner />
-				<NavBar />
-				<Outlet />
-				<UpdatePrompt />
-				<BadgeKeeper />
-				<StorageKeeper />
-				<SyncKeeper />
-				<AppCommands />
-			</div>
-		</NoticesProvider>
-	</CommandsProvider>
-);
+const RootLayout = () => {
+	const [paletteOpen, setPaletteOpen] = useState(false);
+	return (
+		<CommandsProvider>
+			<Shortcuts />
+			<NoticesProvider>
+				<div className="app">
+					<InstallBanner />
+					<NavBar
+						onOpenPalette={() => {
+							setPaletteOpen(true);
+						}}
+					/>
+					<Outlet />
+					<UpdatePrompt />
+					<BadgeKeeper />
+					<StorageKeeper />
+					<SyncKeeper />
+					<AppCommands
+						paletteOpen={paletteOpen}
+						onOpenPalette={() => {
+							setPaletteOpen(true);
+						}}
+						onClosePalette={() => {
+							setPaletteOpen(false);
+						}}
+					/>
+				</div>
+			</NoticesProvider>
+		</CommandsProvider>
+	);
+};
 
 export const Route = createRootRoute({
 	component: RootLayout,

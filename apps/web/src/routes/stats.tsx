@@ -69,10 +69,10 @@ const Passages = ({ rewards }: Readonly<{ rewards: Rewards }>) => (
 			<ul className="stats-passages">
 				{rewards.passages.map(({ id, title, measure }) => (
 					<li key={id}>
-						<Link to="/passage/$id" params={{ id }}>
-							{title}
+						<Link to="/passage/$id" params={{ id }} className="stats-passage-row">
+							<span className="passage-row-title">{title}</span>
+							<MasteryBar measure={measure} />
 						</Link>
-						<MasteryBar measure={measure} />
 					</li>
 				))}
 			</ul>

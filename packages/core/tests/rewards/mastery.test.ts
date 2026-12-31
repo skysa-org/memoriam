@@ -38,9 +38,16 @@ describe('measure', () => {
 			words: 40,
 			learntWords: 0,
 			mastery: 0,
+			started: false,
 			learnt: false,
 			mastered: false,
 		});
+	});
+
+	it('marks a passage as started once any chunk has been practised', () => {
+		const begun = measure(PASSAGE, progressOf({ level: 1 }), NOW);
+		expect(begun.mastery).toBe(0);
+		expect(begun.started).toBe(true);
 	});
 
 	it('counts the words of chunks learnt, and not one forgotten since', () => {

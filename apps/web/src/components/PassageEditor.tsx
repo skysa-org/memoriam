@@ -1,10 +1,15 @@
+import { chunkPassage, CURRENT_CHUNKER } from '@memoriam/core';
 import { ROOT } from '@skysa/storage';
 import { useBlocker } from '@tanstack/react-router';
-import { type SyntheticEvent, useId, useRef, useState } from 'react';
+import { type SyntheticEvent, useId, useMemo, useRef, useState } from 'react';
 
+import { parseChord } from '../commands/chord.js';
+import { useCommand } from '../commands/context.js';
 import { t } from '../i18n/t.js';
 import type { PassageDetails } from '../store/passages.js';
 import { ConfirmDialog } from './ui/ConfirmDialog.js';
+
+const SAVE = parseChord('Mod+S');
 
 /**
  * A passage's words and details, as they are added or edited: a title, where
@@ -55,6 +60,8 @@ export const PassageEditor = ({
 	const hints = { title: useId(), reference: useId(), text: useId() };
 
 	const changed = !same(details, start);
+	const canSave = details.text.trim() !== '' && changed && !saving;
+	const preview = useMemo(() => chunkPassage(details.text, CURRENT_CHUNKER), [details.text]);
 	const blocker = useBlocker({
 		shouldBlockFn: () => changed && !leaving.current,
 		enableBeforeUnload: () => changed && !leaving.current,
@@ -67,9 +74,8 @@ export const PassageEditor = ({
 			setDetails((now) => ({ ...now, [field]: event.target.value }));
 		};
 
-	const submit = (event: SyntheticEvent) => {
-		event.preventDefault();
-		if (details.text.trim() === '' || saving) return;
+	const save = () => {
+		if (!canSave) return;
 		setSaving(true);
 		leaving.current = true;
 		onSave(details)
@@ -78,6 +84,20 @@ export const PassageEditor = ({
 				leaving.current = false;
 				setSaving(false);
 			});
+	};
+
+	useCommand({
+		id: 'passage.save',
+		label: t('shell.commands.savePassage'),
+		group: t('shell.commands.group.passage'),
+		chord: SAVE,
+		enabled: canSave,
+		run: save,
+	});
+
+	const submit = (event: SyntheticEvent) => {
+		event.preventDefault();
+		save();
 	};
 
 	// Known collections, and the one being edited into if it is somehow not
@@ -152,6 +172,13 @@ export const PassageEditor = ({
 					rows={14}
 					required
 				/>
+				{preview !== undefined && preview.words.length > 0 && (
+					<p className="field-hint" aria-live="polite">
+						{t('passage.words', { count: preview.words.length })}
+						{' · '}
+						{t('passage.parts', { count: preview.chunks.length })}
+					</p>
+				)}
 				<p id={hints.text} className="field-hint">
 					{t('passage.editor.textHint')}
 				</p>
@@ -164,11 +191,7 @@ export const PassageEditor = ({
 			)}
 
 			<div className="form-actions">
-				<button
-					type="submit"
-					className="button primary"
-					disabled={details.text.trim() === '' || saving}
-				>
+				<button type="submit" className="button primary" disabled={!canSave}>
 					{saveLabel}
 				</button>
 				<button type="button" className="button" onClick={onCancel}>

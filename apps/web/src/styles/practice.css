@@ -158,15 +158,6 @@
 	margin: 0 0 var(--space-s);
 }
 
-.today-counts {
-	margin-block-end: var(--space-l);
-	font-size: var(--text-l);
-}
-
-.today-counts p {
-	margin: 0 0 var(--space-xs);
-}
-
 .practice-hint {
 	margin: 0;
 	color: var(--muted);

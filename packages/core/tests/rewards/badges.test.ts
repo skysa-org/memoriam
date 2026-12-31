@@ -10,6 +10,7 @@ const passage = (more: Partial<Measure> = {}): Measure => ({
 	words: 100,
 	learntWords: 0,
 	mastery: 0,
+	started: false,
 	learnt: false,
 	mastered: false,
 	...more,

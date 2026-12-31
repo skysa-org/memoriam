@@ -1,5 +1,4 @@
 import { useNavigate } from '@tanstack/react-router';
-import { useState } from 'react';
 
 import { exportLibrary } from '../archive/exportLibrary.js';
 import { parseChord } from '../commands/chord.js';
@@ -20,11 +19,18 @@ import { CommandPalette } from './shell/CommandPalette.js';
 
 const PALETTE = parseChord('Mod+K');
 
-export const AppCommands = () => {
+export const AppCommands = ({
+	paletteOpen,
+	onOpenPalette,
+	onClosePalette,
+}: Readonly<{
+	paletteOpen: boolean;
+	onOpenPalette: () => void;
+	onClosePalette: () => void;
+}>) => {
 	const db = useDb();
 	const navigate = useNavigate();
 	const notices = useNotices();
-	const [open, setOpen] = useState(false);
 	const app = t('shell.commands.group.app');
 
 	useCommand({
@@ -33,9 +39,7 @@ export const AppCommands = () => {
 		group: app,
 		chord: PALETTE,
 		enabled: true,
-		run: () => {
-			setOpen(true);
-		},
+		run: onOpenPalette,
 	});
 	useCommand({
 		id: 'app.today',
@@ -72,7 +76,12 @@ export const AppCommands = () => {
 		enabled: true,
 		run: () => {
 			void exportLibrary(db).then((exported) => {
-				if (!exported.ok) notices.tell(t('settings.backup.tooLarge'));
+				notices.tell(
+					exported.ok
+						? t('settings.backup.exported', { name: exported.name })
+						: t('settings.backup.tooLarge'),
+					exported.ok ? 'info' : 'error'
+				);
 			});
 		},
 	});
@@ -91,11 +100,5 @@ export const AppCommands = () => {
 		run: () => void navigate({ to: '/session' }),
 	});
 
-	return open ? (
-		<CommandPalette
-			onClose={() => {
-				setOpen(false);
-			}}
-		/>
-	) : null;
+	return paletteOpen ? <CommandPalette onClose={onClosePalette} /> : null;
 };
