@@ -8,6 +8,7 @@ export const sync = {
 	settings: {
 		title: 'Sync',
 		hint: 'Keep your library in your own Dropbox, Google Drive or OneDrive, and on every device you use. Your passages are kept on this device as well, and you can practise without a connection.',
+		checking: 'Checking available storage providers…',
 		unavailable: 'Sync is not available here: the server could not be reached.',
 		none: 'This server is not set up to sync with any storage provider.',
 		connect: 'Connect {provider}',
@@ -57,6 +58,8 @@ export const sync = {
 		retrying: 'Sync could not finish ({error}). It will try again shortly.',
 		attention: 'Sync needs attention: {error}',
 		reconnect: '{provider} needs to be connected again before your library can sync.',
+		reconnectGeneric:
+			'Your storage account needs to be connected again before your library can sync.',
 		stuck: 'A change to {path} could not be sent ({error}).',
 		/**
 		 * The server's policy would not mint a token for the account, by the kind
@@ -118,6 +121,11 @@ export const sync = {
 	disconnect: {
 		title: 'Stop syncing with {provider}?',
 		body: 'Your passages stay on this device, and in {provider}. This device stops sending changes there, and other devices go on syncing.',
+		unsent: {
+			one: 'You have {count} unsent local change that has not reached {provider} yet. If you disconnect now, it will stay on this device and will not be sent to {provider}.',
+			other: 'You have {count} unsent local changes that have not reached {provider} yet. If you disconnect now, they will stay on this device and will not be sent to {provider}.',
+		},
+		syncFirst: 'Sync first',
 		confirm: 'Disconnect',
 		done: 'Disconnected. Your passages are still here.',
 		refused:

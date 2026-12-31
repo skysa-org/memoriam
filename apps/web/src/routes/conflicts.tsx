@@ -1,9 +1,11 @@
+import { measure } from '@memoriam/core';
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { type ReactNode, useState } from 'react';
 
 import { Icon } from '../components/Icon.js';
 import { useNotices } from '../components/Notices.js';
 import { ErrorScreen } from '../components/shell/ErrorScreen.js';
+import { LoadingScreen } from '../components/shell/LoadingScreen.js';
 import { formatMoment } from '../i18n/dates.js';
 import { t } from '../i18n/t.js';
 import {
@@ -20,6 +22,7 @@ import {
 import { useDb } from '../store/database.js';
 import type { NoteRecord } from '../store/db.js';
 import { deletePassage, type Edited, passageText, restorePassages } from '../store/passages.js';
+import { readied } from '../store/schedule.js';
 
 /**
  * Passages changed in two places at once (docs/ARCHITECTURE.md §10,
@@ -28,7 +31,7 @@ import { deletePassage, type Edited, passageText, restorePassages } from '../sto
  * can be taken back from its notice.
  */
 
-/** One version: its details and its words, marked against the other's. */
+/** One version: its details, metadata and words, marked against the other's. */
 const Version = ({
 	label,
 	note,
@@ -39,14 +42,33 @@ const Version = ({
 	note: NoteRecord;
 	other?: NoteRecord;
 	children: ReactNode;
-}>) => (
-	<article className="conflict-version">
-		<h3 className="passage-label">{label}</h3>
-		<p className="conflict-title">{note.title}</p>
-		{note.reference !== undefined && <p className="passage-reference">{note.reference}</p>}
-		<div className="passage-text conflict-text">
-			{linesAgainst(passageText(note.source), passageText(other?.source ?? note.source)).map(
-				({ line, differs }, at) =>
+}>) => {
+	const ready = readied(note);
+	const stats =
+		ready === undefined ? undefined : measure(ready.chunked, ready.progress, new Date());
+	return (
+		<article className="conflict-version">
+			<h3 className="passage-label">{label}</h3>
+			<p className="conflict-title">{note.title}</p>
+			{note.reference !== undefined && <p className="passage-reference">{note.reference}</p>}
+			{ready !== undefined && stats !== undefined && (
+				<ul className="conflict-meta">
+					<li>{t('conflicts.meta.words', { count: stats.words })}</li>
+					<li>{t('conflicts.meta.chunks', { count: ready.chunked.chunks.length })}</li>
+					<li>
+						{stats.mastery > 0
+							? t('conflicts.meta.mastery', {
+									percent: Math.round(stats.mastery * 100),
+								})
+							: t('conflicts.meta.unstarted')}
+					</li>
+				</ul>
+			)}
+			<div className="passage-text conflict-text">
+				{linesAgainst(
+					passageText(note.source),
+					passageText(other?.source ?? note.source)
+				).map(({ line, differs }, at) =>
 					differs ? (
 						<mark key={at} className="conflict-line">
 							{line}
@@ -58,11 +80,12 @@ const Version = ({
 							{'\n'}
 						</span>
 					)
-			)}
-		</div>
-		<div className="form-actions">{children}</div>
-	</article>
-);
+				)}
+			</div>
+			<div className="form-actions">{children}</div>
+		</article>
+	);
+};
 
 const ConflictView = ({ conflict }: Readonly<{ conflict: Conflict }>) => {
 	const db = useDb();
@@ -191,7 +214,7 @@ const ConflictView = ({ conflict }: Readonly<{ conflict: Conflict }>) => {
 
 const Conflicts = () => {
 	const conflicts = useConflicts();
-	if (conflicts === undefined) return <main className="screen" aria-busy="true" />;
+	if (conflicts === undefined) return <LoadingScreen />;
 	return (
 		<main className="screen">
 			<header className="screen-header">

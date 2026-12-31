@@ -14,4 +14,5 @@ export const common = {
 	save: 'Save',
 	delete: 'Delete',
 	back: 'Back',
+	loading: 'Loading…',
 } as const;

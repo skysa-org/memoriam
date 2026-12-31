@@ -17,7 +17,7 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from '
 
 import { formatMoment } from '../i18n/dates.js';
 import { t } from '../i18n/t.js';
-import { boundConnection } from '../store/connection.js';
+import { boundConnection, unsentCount } from '../store/connection.js';
 import { useDb } from '../store/database.js';
 import type { SyncStateRecord } from '../store/db.js';
 import {
@@ -33,6 +33,7 @@ import { syncScheduler, useSyncStatus } from '../sync/runtime.js';
 import { needsReconnect } from '../sync/status.js';
 import { ConflictsBanner } from './ConflictsBanner.js';
 import { Icon } from './Icon.js';
+import { ProviderIcon } from './ProviderIcon.js';
 import { CodeBeside, SyncGate } from './SyncGate.js';
 import { ConfirmDialog } from './ui/ConfirmDialog.js';
 import { RunProgress } from './ui/RunProgress.js';
@@ -331,6 +332,49 @@ const Refused = ({
 	</>
 );
 
+const DisconnectConfirm = ({
+	provider,
+	unsent,
+	canSyncFirst,
+	onSyncFirst,
+	onConfirm,
+	onCancel,
+}: Readonly<{
+	provider: string;
+	unsent: number;
+	canSyncFirst: boolean;
+	onSyncFirst: () => void;
+	onConfirm: () => void;
+	onCancel: () => void;
+}>) => (
+	<ConfirmDialog
+		title={t('sync.disconnect.title', { provider })}
+		confirmLabel={t('sync.disconnect.confirm')}
+		tone={unsent > 0 ? 'danger' : 'primary'}
+		extraAction={
+			unsent > 0 && canSyncFirst ? (
+				<button type="button" className="button primary" onClick={onSyncFirst}>
+					<Icon name="sync" />
+					{t('sync.disconnect.syncFirst')}
+				</button>
+			) : undefined
+		}
+		onConfirm={onConfirm}
+		onCancel={onCancel}
+	>
+		{unsent > 0 ? (
+			<>
+				<p className="modal-warning">
+					{t('sync.disconnect.unsent', { count: unsent, provider })}
+				</p>
+				<p>{t('sync.disconnect.body', { provider })}</p>
+			</>
+		) : (
+			t('sync.disconnect.body', { provider })
+		)}
+	</ConfirmDialog>
+);
+
 const Connected = ({
 	bound,
 	kind,
@@ -358,12 +402,18 @@ const Connected = ({
 	const syncable = CONNECTABLE.includes(kind);
 	const standing = useStanding(scheduler, syncable, bound.connectionId);
 	const reconnect = standing?.kind === 'reconnect';
-	const [asking, setAsking] = useState(false);
+	const [asking, setAsking] = useState<Readonly<{ unsent: number }> | null>(null);
 	const [held, setHeld] = useState<Held | undefined>(undefined);
 	const provider = PROVIDER_LABELS[kind];
 
+	const askDisconnect = async () => {
+		setHeld(undefined);
+		const unsent = await unsentCount(db);
+		setAsking({ unsent });
+	};
+
 	const disconnect = async () => {
-		setAsking(false);
+		setAsking(null);
 		const outcome = await disconnectAccount(db, client, bound.connectionId).catch(
 			() => undefined
 		);
@@ -377,6 +427,9 @@ const Connected = ({
 		}
 		tell(t('sync.disconnect.done'));
 	};
+
+	const canSyncFirst =
+		status.phase !== 'offline' && status.phase !== 'syncing' && !needsReconnect(status);
 
 	return (
 		<>
@@ -451,8 +504,7 @@ const Connected = ({
 					type="button"
 					className="button"
 					onClick={() => {
-						setHeld(undefined);
-						setAsking(true);
+						void askDisconnect();
 					}}
 				>
 					{t('sync.settings.disconnect')}
@@ -480,20 +532,22 @@ const Connected = ({
 					</div>
 				</div>
 			)}
-			{asking && (
-				<ConfirmDialog
-					title={t('sync.disconnect.title', { provider })}
-					confirmLabel={t('sync.disconnect.confirm')}
-					tone="primary"
+			{asking !== null && (
+				<DisconnectConfirm
+					provider={provider}
+					unsent={asking.unsent}
+					canSyncFirst={canSyncFirst}
+					onSyncFirst={() => {
+						setAsking(null);
+						void scheduler.syncNow();
+					}}
 					onConfirm={() => {
 						void disconnect();
 					}}
 					onCancel={() => {
-						setAsking(false);
+						setAsking(null);
 					}}
-				>
-					{t('sync.disconnect.body', { provider })}
-				</ConfirmDialog>
+				/>
 			)}
 		</>
 	);
@@ -508,7 +562,13 @@ const Offered = ({
 	connect: (provider: ProviderKind) => void;
 	busy: ProviderKind | undefined;
 }>) => {
-	if (offer.kind === 'asking') return <p className="field-hint" aria-busy="true" />;
+	if (offer.kind === 'asking') {
+		return (
+			<p className="field-hint sync-asking" role="status" aria-busy="true">
+				{t('sync.settings.checking')}
+			</p>
+		);
+	}
 	if (offer.kind === 'unavailable') {
 		return <p className="field-hint">{t('sync.settings.unavailable')}</p>;
 	}
@@ -526,6 +586,7 @@ const Offered = ({
 						connect(kind);
 					}}
 				>
+					<ProviderIcon kind={kind} />
 					{busy === kind
 						? t('sync.settings.connecting', { provider: PROVIDER_LABELS[kind] })
 						: t('sync.settings.connect', { provider: PROVIDER_LABELS[kind] })}

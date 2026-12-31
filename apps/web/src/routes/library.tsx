@@ -7,6 +7,7 @@ import { Icon } from '../components/Icon.js';
 import { MasteryBar } from '../components/MasteryBar.js';
 import { useNotices } from '../components/Notices.js';
 import { ErrorScreen } from '../components/shell/ErrorScreen.js';
+import { LoadingScreen } from '../components/shell/LoadingScreen.js';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog.js';
 import { NameDialog } from '../components/ui/NameDialog.js';
 import { t } from '../i18n/t.js';
@@ -74,7 +75,7 @@ const Library = () => {
 		});
 	};
 
-	if (library === undefined) return <main className="screen" aria-busy="true" />;
+	if (library === undefined) return <LoadingScreen />;
 
 	return (
 		<main className="screen">

@@ -23,7 +23,10 @@ import { act, cleanup, render, screen, waitFor, within } from '@testing-library/
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { LoadingScreen } from '../src/components/shell/LoadingScreen.js';
+import { NavBar } from '../src/components/shell/NavBar.js';
 import { SyncKeeper } from '../src/components/SyncKeeper.js';
+import { SyncReconnectBanner } from '../src/components/SyncReconnectBanner.js';
 import { SyncSettings } from '../src/components/SyncSettings.js';
 import { createAppRouter } from '../src/router.js';
 import { bindLibrary, boundConnection } from '../src/store/connection.js';
@@ -181,16 +184,19 @@ const bound = async () => {
 };
 
 describe('connecting', () => {
-	it('offers the providers the server can connect, and leaves for the one chosen', async () => {
+	it('offers the providers the server can connect, with icons, and leaves for the one chosen', async () => {
 		const { client, startConnect } = fakes();
 		const leave = vi.fn();
 		const user = userEvent.setup();
 		showSettings({ client, scheduler: schedulerShowing(), connectReturn: holding(), leave });
 
-		await user.click(await screen.findByRole('button', { name: 'Connect Dropbox' }));
-
-		expect(screen.getByRole('button', { name: 'Connect Google Drive' })).toBeTruthy();
+		const dropboxButton = await screen.findByRole('button', { name: 'Connect Dropbox' });
+		expect(dropboxButton.querySelector('img.provider-icon')).toBeTruthy();
+		const driveButton = screen.getByRole('button', { name: 'Connect Google Drive' });
+		expect(driveButton.querySelector('img.provider-icon')).toBeTruthy();
 		expect(screen.queryByRole('button', { name: 'Connect OneDrive' })).toBeNull();
+		await user.click(dropboxButton);
+
 		await waitFor(() => {
 			expect(leave).toHaveBeenCalledWith('https://provider.example/consent');
 		});
@@ -198,6 +204,16 @@ describe('connecting', () => {
 		const pending = await pendingCredential(database);
 		expect(pending?.provider).toBe('dropbox');
 		expect(startConnect).toHaveBeenCalledWith('dropbox', expect.any(String), '/', undefined);
+	});
+
+	it('announces that it is checking available storage providers while config loads', async () => {
+		const { client, config } = fakes();
+		config.mockReturnValue(new Promise<never>(() => undefined));
+		showSettings({ client, scheduler: schedulerShowing(), connectReturn: holding() });
+
+		const status = await screen.findByRole('status');
+		expect(status.textContent).toBe('Checking available storage providers…');
+		expect(status.getAttribute('aria-busy')).toBe('true');
 	});
 
 	it('says so when the server cannot be reached', async () => {
@@ -1133,6 +1149,53 @@ describe('connected', () => {
 		expect(await screen.findByRole('button', { name: 'Connect Dropbox' })).toBeTruthy();
 	});
 
+	it('warns about unsent local changes before disconnecting, and offers syncing first', async () => {
+		await bound();
+		await createPassage(database, {
+			title: 'Psalm 23',
+			reference: '',
+			collection: ROOT,
+			text: 'The Lord is my shepherd.\n',
+		});
+		const { client } = fakes();
+		const scheduler = schedulerShowing({ phase: 'idle' });
+		const user = userEvent.setup();
+		showSettings({ client, scheduler, connectReturn: holding() });
+
+		await user.click(await screen.findByRole('button', { name: 'Disconnect' }));
+		const dialog = await screen.findByRole('alertdialog', {
+			name: 'Stop syncing with Dropbox?',
+		});
+		expect(dialog.textContent).toContain(
+			'You have 1 unsent local change that has not reached Dropbox yet.'
+		);
+		await user.click(within(dialog).getByRole('button', { name: 'Sync first' }));
+		expect(scheduler.syncNow).toHaveBeenCalledOnce();
+		expect(screen.queryByRole('alertdialog')).toBeNull();
+		cleanup();
+
+		// Offline: still warns, but does not offer Sync first.
+		showSettings({
+			client,
+			scheduler: schedulerShowing({ phase: 'offline' }),
+			connectReturn: holding(),
+		});
+		await user.click(await screen.findByRole('button', { name: 'Disconnect' }));
+		const offlineDialog = await screen.findByRole('alertdialog');
+		expect(offlineDialog.textContent).toContain('unsent local change');
+		expect(within(offlineDialog).queryByRole('button', { name: 'Sync first' })).toBeNull();
+		cleanup();
+
+		// Clean library: no unsent-changes warning.
+		await database.opQueue.clear();
+		await database.notes.toCollection().modify({ dirty: 0 });
+		showSettings({ client, scheduler: schedulerShowing(), connectReturn: holding() });
+		await user.click(await screen.findByRole('button', { name: 'Disconnect' }));
+		const cleanDialog = await screen.findByRole('alertdialog');
+		expect(cleanDialog.textContent).not.toContain('unsent local change');
+		expect(within(cleanDialog).queryByRole('button', { name: 'Sync first' })).toBeNull();
+	});
+
 	it('offers to stop syncing here alone when the server cannot be reached', async () => {
 		await bound();
 		const { client, signOut } = fakes();
@@ -1249,13 +1312,33 @@ describe('the conflicts screen', () => {
 		expect(router.state.location.pathname).toBe('/conflicts');
 	});
 
-	it('shows both versions with the lines that differ marked', async () => {
+	it('is announced on Today as well as in the Library', async () => {
+		await conflict();
+		const user = userEvent.setup();
+		const router = open('/');
+
+		expect(
+			await screen.findByText(
+				'A passage was changed in two places at once, and both versions are kept.'
+			)
+		).toBeTruthy();
+		await user.click(screen.getByRole('link', { name: 'Choose which to keep' }));
+		expect(router.state.location.pathname).toBe('/conflicts');
+	});
+
+	it('shows both versions with metadata and the lines that differ marked', async () => {
 		await conflict();
 		open('/conflicts');
 
 		const section = await screen.findByRole('region', { name: 'Psalm 23' });
 		const marked = [...section.querySelectorAll('mark')].map((mark) => mark.textContent.trim());
 		expect(marked).toEqual(['I shall not want.', 'I lack nothing.']);
+		const metas = [...section.querySelectorAll('.conflict-meta')].map((el) => el.textContent);
+		expect(metas[0]).toContain('9 words');
+		expect(metas[0]).toContain('1 chunk');
+		expect(metas[0]).toContain('Not yet learnt');
+		expect(metas[1]).toContain('8 words');
+		expect(metas[1]).toContain('1 chunk');
 	});
 
 	it('keeps the copy’s version in the original’s place, and takes it back', async () => {
@@ -1296,5 +1379,73 @@ describe('the conflicts screen', () => {
 		expect(
 			await screen.findByText('Nothing to choose between: every passage has one version.')
 		).toBeTruthy();
+	});
+});
+
+describe('sync visibility in navigation and Today', () => {
+	const renderWithRouter = (element: React.ReactElement) => {
+		const rootRoute = createRootRoute({ component: () => element });
+		const router = createRouter({
+			routeTree: rootRoute,
+			history: createMemoryHistory({ initialEntries: ['/'] }),
+		});
+		return render(<RouterProvider router={router} />, over(database));
+	};
+
+	it('shows an attention indicator on Settings in NavBar when sync needs attention or is paused', async () => {
+		const scheduler = schedulerSaying({ phase: 'idle' });
+		renderWithRouter(<NavBar scheduler={scheduler} />);
+
+		const settingsLink = await screen.findByRole('link', { name: 'Settings' });
+		expect(settingsLink.querySelector('.nav-dot')).toBeNull();
+
+		act(() => {
+			scheduler.say({ phase: 'attention', refusal: 'reauthorize_required' });
+		});
+		const attentionLink = screen.getByRole('link', {
+			name: 'Settings — sync needs attention',
+		});
+		expect(attentionLink.querySelector('.nav-dot')?.getAttribute('data-tone')).toBe('bad');
+
+		act(() => {
+			scheduler.say({ phase: 'paused' });
+		});
+		const pausedLink = screen.getByRole('link', { name: 'Settings — syncing is paused' });
+		expect(pausedLink.querySelector('.nav-dot')?.getAttribute('data-tone')).toBe('warn');
+	});
+
+	it('shows an actionable reconnect banner when reconnect is needed', async () => {
+		await bound();
+		const scheduler = schedulerSaying({ phase: 'idle' });
+		renderWithRouter(<SyncReconnectBanner scheduler={scheduler} />);
+
+		await waitFor(() => {
+			expect(screen.queryByRole('alert')).toBeNull();
+		});
+
+		act(() => {
+			scheduler.say({ phase: 'attention', refusal: 'reauthorize_required' });
+		});
+		expect(
+			await screen.findByText(
+				'Dropbox needs to be connected again before your library can sync.'
+			)
+		).toBeTruthy();
+		const alert = screen.getByRole('alert');
+		expect(within(alert).getByRole('link', { name: 'Connect again' })).toBeTruthy();
+	});
+
+	it('delays showing the loading indicator on LoadingScreen', () => {
+		vi.useFakeTimers();
+		try {
+			render(<LoadingScreen />);
+			expect(screen.queryByRole('status')).toBeNull();
+			act(() => {
+				vi.advanceTimersByTime(150);
+			});
+			expect(screen.getByRole('status').textContent).toBe('Loading…');
+		} finally {
+			vi.useRealTimers();
+		}
 	});
 });

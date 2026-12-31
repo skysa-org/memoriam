@@ -790,6 +790,7 @@ apps/web/              the PWA
     sync/              the kit's scheduler over this app's Dexie SyncStore and ports, its lock,
                        the account
     archive/           zip export and import
+    assets/            vendor marks for the storage providers (Dropbox, Google Drive, OneDrive)
     commands/          command registry, chords, palette
     i18n/              t(), rich(), and the English catalog
     sample/            Psalm 23, offered when the library is empty

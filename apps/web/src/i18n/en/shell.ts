@@ -34,6 +34,8 @@ export const shell = {
 		library: 'Library',
 		stats: 'Progress',
 		settings: 'Settings',
+		settingsAttention: 'Settings — sync needs attention',
+		settingsPaused: 'Settings — syncing is paused',
 	},
 	palette: {
 		search: 'Search commands',

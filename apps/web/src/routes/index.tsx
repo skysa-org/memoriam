@@ -2,8 +2,11 @@ import type { Streak } from '@memoriam/core';
 import { createFileRoute, Link } from '@tanstack/react-router';
 
 import { BackupReminder } from '../components/BackupReminder.js';
+import { ConflictsBanner } from '../components/ConflictsBanner.js';
 import { Icon } from '../components/Icon.js';
 import { ErrorScreen } from '../components/shell/ErrorScreen.js';
+import { LoadingScreen } from '../components/shell/LoadingScreen.js';
+import { SyncReconnectBanner } from '../components/SyncReconnectBanner.js';
 import { formatDay } from '../i18n/dates.js';
 import { t } from '../i18n/t.js';
 import { SampleOffer } from '../sample/SampleOffer.js';
@@ -97,13 +100,15 @@ const Today = () => {
 		rewards === undefined ||
 		settings === undefined
 	) {
-		return <main className="screen" aria-busy="true" />;
+		return <LoadingScreen />;
 	}
 	return (
 		<main className="screen">
 			<header className="screen-header">
 				<h1>{t('today.title')}</h1>
 			</header>
+			<SyncReconnectBanner />
+			<ConflictsBanner />
 			{!settings.quiet && <StreakLine streak={rewards.streak} />}
 			{library.count === 0 && (
 				<>

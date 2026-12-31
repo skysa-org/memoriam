@@ -51,6 +51,24 @@ export const boundConnection = async (
 ): Promise<SyncStateRecord | undefined> => (await db.syncState.toArray())[0];
 
 /**
+ * How many local changes have not yet reached the remote: queued operations
+ * plus any dirty passages not already represented in the queue.
+ */
+export const unsentCount = async (
+	db: Pick<MemoriamDatabase, 'notes' | 'opQueue'>
+): Promise<number> => {
+	const [ops, dirtyNotes] = await Promise.all([
+		rowsOf(db.opQueue, LOCAL_CONNECTION_ID).toArray(),
+		rowsOf(db.notes, LOCAL_CONNECTION_ID)
+			.filter((note) => note.dirty === 1)
+			.toArray(),
+	]);
+	const queuedNotes = new Set(ops.flatMap((op) => (op.noteId === undefined ? [] : [op.noteId])));
+	const extraDirty = dirtyNotes.filter((note) => !queuedNotes.has(note.id)).length;
+	return ops.length + extraDirty;
+};
+
+/**
  * How many times the library has been bound or let go, here. A sync or a
  * question to the server that began before the count moved is about a binding
  * that has gone, whatever connection is bound now — the same one again

@@ -3,6 +3,7 @@ import { useState } from 'react';
 
 import { Icon } from '../components/Icon.js';
 import { ErrorScreen } from '../components/shell/ErrorScreen.js';
+import { LoadingScreen } from '../components/shell/LoadingScreen.js';
 import { t } from '../i18n/t.js';
 import { Finished } from '../practice/Finished.js';
 import { Session, type Tally } from '../practice/Session.js';
@@ -49,7 +50,7 @@ const Planned = ({ plan }: Readonly<{ plan: DayPlan }>) => {
 
 const DaySession = () => {
 	const plan = useDayPlan();
-	if (plan === undefined) return <main className="screen" aria-busy="true" />;
+	if (plan === undefined) return <LoadingScreen />;
 	return <Planned plan={plan} />;
 };
 

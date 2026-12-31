@@ -25,6 +25,26 @@
 	text-decoration: none;
 }
 
+.nav-icon {
+	position: relative;
+	display: inline-flex;
+}
+
+.nav-dot {
+	position: absolute;
+	inset-block-start: -2px;
+	inset-inline-end: -2px;
+	width: 0.5rem;
+	height: 0.5rem;
+	border-radius: 50%;
+	background: var(--bad);
+	box-shadow: 0 0 0 1.5px var(--bg);
+}
+
+.nav-dot[data-tone='warn'] {
+	background: var(--warn);
+}
+
 .nav-item[aria-current='page'] {
 	color: var(--brand);
 	background: var(--brand-wash);

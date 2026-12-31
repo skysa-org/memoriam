@@ -5,6 +5,7 @@ import { Heatmap } from '../components/Heatmap.js';
 import { Icon } from '../components/Icon.js';
 import { MasteryBar } from '../components/MasteryBar.js';
 import { ErrorScreen } from '../components/shell/ErrorScreen.js';
+import { LoadingScreen } from '../components/shell/LoadingScreen.js';
 import { formatDay } from '../i18n/dates.js';
 import { t } from '../i18n/t.js';
 import { type Rewards, useRewards } from '../store/rewards.js';
@@ -107,7 +108,7 @@ const Stats = () => {
 	const rewards = useRewards();
 	const settings = useSettings();
 	if (rewards === undefined || settings === undefined) {
-		return <main className="screen" aria-busy="true" />;
+		return <LoadingScreen />;
 	}
 	return (
 		<main className="screen">

@@ -7,6 +7,7 @@ import { MasteryBar } from '../components/MasteryBar.js';
 import { MissingPassage } from '../components/MissingPassage.js';
 import { useNotices } from '../components/Notices.js';
 import { ErrorScreen } from '../components/shell/ErrorScreen.js';
+import { LoadingScreen } from '../components/shell/LoadingScreen.js';
 import { t } from '../i18n/t.js';
 import { useDb } from '../store/database.js';
 import { usePassage } from '../store/hooks.js';
@@ -41,7 +42,7 @@ const Passage = () => {
 		run: () => void navigate({ to: '/edit/$id', params: { id } }),
 	});
 
-	if (passage === undefined) return <main className="screen" aria-busy="true" />;
+	if (passage === undefined) return <LoadingScreen />;
 	if (passage === null) return <MissingPassage />;
 
 	const remove = async () => {

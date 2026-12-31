@@ -1,6 +1,8 @@
+import type { SyncScheduler } from '@skysa/client';
 import { Link, useRouterState } from '@tanstack/react-router';
 
 import { t } from '../../i18n/t.js';
+import { syncScheduler, useSyncStatus } from '../../sync/runtime.js';
 import { Icon } from '../Icon.js';
 
 /**
@@ -20,9 +22,14 @@ const SECTIONS: Readonly<Record<string, 'today' | 'stats' | 'settings'>> = {
 const sectionOf = (pathname: string): 'today' | 'library' | 'stats' | 'settings' =>
 	SECTIONS[pathname] ?? 'library';
 
-export const NavBar = () => {
+export const NavBar = ({
+	scheduler = syncScheduler,
+}: Readonly<{ scheduler?: Pick<SyncScheduler, 'status' | 'subscribe'> }> = {}) => {
 	const pathname = useRouterState({ select: (state) => state.location.pathname });
 	const section = sectionOf(pathname);
+	const status = useSyncStatus(scheduler);
+	const settingsNotice =
+		status.phase === 'attention' ? 'attention' : status.phase === 'paused' ? 'paused' : null;
 	return (
 		<nav className="nav-bar" aria-label={t('shell.nav.label')}>
 			<Link
@@ -53,8 +60,24 @@ export const NavBar = () => {
 				to="/settings"
 				className="nav-item"
 				aria-current={section === 'settings' ? 'page' : undefined}
+				aria-label={
+					settingsNotice === null
+						? undefined
+						: settingsNotice === 'attention'
+							? t('shell.nav.settingsAttention')
+							: t('shell.nav.settingsPaused')
+				}
 			>
-				<Icon name="settings" size={20} />
+				<span className="nav-icon">
+					<Icon name="settings" size={20} />
+					{settingsNotice !== null && (
+						<span
+							className="nav-dot"
+							data-tone={settingsNotice === 'paused' ? 'warn' : 'bad'}
+							aria-hidden="true"
+						/>
+					)}
+				</span>
 				<span>{t('shell.nav.settings')}</span>
 			</Link>
 		</nav>

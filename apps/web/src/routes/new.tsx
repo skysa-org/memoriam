@@ -3,6 +3,7 @@ import { createFileRoute, useNavigate } from '@tanstack/react-router';
 
 import { PassageEditor } from '../components/PassageEditor.js';
 import { ErrorScreen } from '../components/shell/ErrorScreen.js';
+import { LoadingScreen } from '../components/shell/LoadingScreen.js';
 import { t } from '../i18n/t.js';
 import { useDb } from '../store/database.js';
 import { useLibrary } from '../store/hooks.js';
@@ -20,7 +21,7 @@ const NewPassage = () => {
 	const library = useLibrary();
 	const navigate = useNavigate();
 
-	if (library === undefined) return <main className="screen" aria-busy="true" />;
+	if (library === undefined) return <LoadingScreen />;
 
 	return (
 		<main className="screen">

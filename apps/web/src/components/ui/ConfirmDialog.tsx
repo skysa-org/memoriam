@@ -27,6 +27,8 @@ export interface ConfirmDialogProps {
 	tone: 'primary' | 'danger';
 	onConfirm: () => void;
 	onCancel: () => void;
+	/** Optional action button shown beside the confirm and cancel buttons. */
+	extraAction?: ReactNode;
 	/**
 	 * Where the focus goes when the dialog does. Without it, back to whatever
 	 * had it before, if that is still on the page.
@@ -41,6 +43,7 @@ export const ConfirmDialog = ({
 	tone,
 	onConfirm,
 	onCancel,
+	extraAction,
 	returnFocus,
 }: ConfirmDialogProps) => {
 	const titleId = useId();
@@ -87,8 +90,11 @@ export const ConfirmDialog = ({
 				aria-describedby={textId}
 			>
 				<h2 id={titleId}>{title}</h2>
-				<p id={textId}>{children}</p>
+				<div id={textId} className="modal-body">
+					{typeof children === 'string' ? <p>{children}</p> : children}
+				</div>
 				<div className="modal-actions">
+					{extraAction}
 					<button type="button" className={`button ${tone}`} onClick={onConfirm}>
 						{confirmLabel}
 					</button>

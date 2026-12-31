@@ -5,6 +5,7 @@ import { useId } from 'react';
 import { Backup } from '../components/Backup.js';
 import { QuietMode } from '../components/QuietMode.js';
 import { ErrorScreen } from '../components/shell/ErrorScreen.js';
+import { LoadingScreen } from '../components/shell/LoadingScreen.js';
 import { SyncSettings } from '../components/SyncSettings.js';
 import { weekdayName } from '../i18n/dates.js';
 import { t } from '../i18n/t.js';
@@ -37,7 +38,7 @@ const SettingsScreen = () => {
 	const db = useDb();
 	const settings = useSettings();
 	const id = useId();
-	if (settings === undefined) return <main className="screen" aria-busy="true" />;
+	if (settings === undefined) return <LoadingScreen />;
 	const ids = {
 		retention: `${id}-retention`,
 		newWords: `${id}-new-words`,

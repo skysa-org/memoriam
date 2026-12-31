@@ -38,6 +38,15 @@
 	font-size: var(--text-l);
 }
 
+.modal-body p {
+	margin: 0 0 var(--space-s);
+}
+
+.modal-warning {
+	color: var(--warn);
+	font-weight: 500;
+}
+
 .tab-notice button {
 	padding: var(--space-xs) var(--space-m);
 }

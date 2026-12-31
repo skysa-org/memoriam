@@ -5,6 +5,7 @@ import { useMemo, useState } from 'react';
 import { Icon } from '../components/Icon.js';
 import { MissingPassage } from '../components/MissingPassage.js';
 import { ErrorScreen } from '../components/shell/ErrorScreen.js';
+import { LoadingScreen } from '../components/shell/LoadingScreen.js';
 import { t } from '../i18n/t.js';
 import { Finished } from '../practice/Finished.js';
 import { Session, type Tally } from '../practice/Session.js';
@@ -126,7 +127,7 @@ const Practice = () => {
 	const settings = useSettings();
 	const passage = useMemo(() => (row ? readied(row) : undefined), [row]);
 	if (row === undefined || settings === undefined) {
-		return <main className="screen" aria-busy="true" />;
+		return <LoadingScreen />;
 	}
 	if (row === null) return <MissingPassage />;
 	// Keyed by passage, so going from one to another starts afresh.

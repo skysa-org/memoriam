@@ -18,4 +18,16 @@ export const conflicts = {
 	missing: 'This passage has changed meanwhile. Look again.',
 	unreadable: 'This copy’s details cannot be read safely, so its title was not changed.',
 	differs: 'Lines that differ are marked.',
+	meta: {
+		words: {
+			one: '{count} word',
+			other: '{count} words',
+		},
+		chunks: {
+			one: '{count} chunk',
+			other: '{count} chunks',
+		},
+		mastery: '{percent}% learnt',
+		unstarted: 'Not yet learnt',
+	},
 } as const;

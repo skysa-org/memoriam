@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { MissingPassage } from '../components/MissingPassage.js';
 import { PassageEditor } from '../components/PassageEditor.js';
 import { ErrorScreen } from '../components/shell/ErrorScreen.js';
+import { LoadingScreen } from '../components/shell/LoadingScreen.js';
 import { t } from '../i18n/t.js';
 import { useDb } from '../store/database.js';
 import { useLibrary, usePassage } from '../store/hooks.js';
@@ -21,7 +22,7 @@ const EditPassage = () => {
 	const [problem, setProblem] = useState<string | undefined>(undefined);
 
 	if (passage === undefined || library === undefined) {
-		return <main className="screen" aria-busy="true" />;
+		return <LoadingScreen />;
 	}
 	if (passage === null) return <MissingPassage />;
 
